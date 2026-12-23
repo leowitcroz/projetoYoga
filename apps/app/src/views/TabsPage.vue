@@ -81,7 +81,7 @@ const tabs = [
 
 /* A barra segue a paleta da marca: fundo claro e o item atual em verde. */
 ion-tab-bar {
-  --background: #fff;
+  --background: var(--life-superficie);
   --color: var(--life-texto-suave);
   --color-selected: var(--life-verde);
   border-top: 1px solid var(--life-borda);

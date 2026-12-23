@@ -114,14 +114,14 @@ onMounted(async () => {
   padding: 0;
   background: none;
   border: 0;
-  color: var(--life-verde);
+  color: var(--life-verde-texto);
   font-size: 0.85rem;
   cursor: pointer;
 }
 
 .capa {
   margin-bottom: 14px;
-  border-radius: 14px;
+  border-radius: var(--life-raio);
 }
 
 .tema {
@@ -208,7 +208,7 @@ onMounted(async () => {
   padding: 12px;
   background: var(--life-cartao);
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--life-raio-pequeno);
   text-align: left;
   cursor: pointer;
 }
@@ -220,7 +220,7 @@ onMounted(async () => {
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: #fff;
+  background: var(--life-superficie);
   color: var(--life-texto-medio);
   font-size: 0.8rem;
 }

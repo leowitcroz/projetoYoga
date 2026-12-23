@@ -11,11 +11,15 @@
         <p v-else-if="erro" class="recado">{{ erro }}</p>
 
         <template v-else-if="aula">
-          <h1 class="titulo">{{ ehARecomendada ? 'Sua prática de hoje' : aula.titulo }}</h1>
-          <p class="tempo">{{ aula.duracaoMin }} minutos</p>
-          <p v-if="ehARecomendada" class="chamada">
-            Uma sequência pensada para hoje, a partir do seu perfil e do seu check-in.
-          </p>
+          <!-- A marca d'água só entra na prática recomendada: é a tela que a
+               pessoa abre todo dia, e é onde a assinatura faz sentido. -->
+          <header :class="{ 'com-marca-dagua': ehARecomendada }">
+            <h1 class="titulo">{{ ehARecomendada ? 'Sua prática de hoje' : aula.titulo }}</h1>
+            <p class="tempo">{{ aula.duracaoMin }} minutos</p>
+            <p v-if="ehARecomendada" class="chamada">
+              Uma sequência pensada para hoje, a partir do seu perfil e do seu check-in.
+            </p>
+          </header>
 
           <!-- PRA-03: a capa segura o play até a pessoa pedir; só então o -->
           <!-- vídeo é carregado, para o YouTube não ser contatado antes disso. -->
@@ -214,7 +218,7 @@ function voltar() {
   padding: 0;
   background: none;
   border: 0;
-  color: var(--life-verde);
+  color: var(--life-verde-texto);
   font-size: 0.85rem;
 }
 
@@ -272,7 +276,7 @@ function voltar() {
   aspect-ratio: 16 / 9;
   margin-bottom: 16px;
   background: #000;
-  border-radius: 14px;
+  border-radius: var(--life-raio);
   overflow: hidden;
 }
 
@@ -286,9 +290,9 @@ function voltar() {
 
 .cartao {
   padding: 14px 16px;
-  background: #fff;
+  background: var(--life-superficie);
   border: 1px solid var(--life-borda);
-  border-radius: 14px;
+  border-radius: var(--life-raio);
 }
 
 .identificacao {
@@ -319,7 +323,7 @@ function voltar() {
   border-radius: 999px;
   background: var(--life-verde-suave);
   font-size: 0.78rem;
-  color: var(--life-verde);
+  color: var(--life-verde-texto);
 }
 
 .bloco {
@@ -420,14 +424,14 @@ function voltar() {
   margin-bottom: 22px;
   padding: 15px 16px;
   background: var(--life-apoio);
-  border-radius: 14px;
+  border-radius: var(--life-raio);
 }
 
 .lampada {
   flex: none;
   margin-top: 2px;
   font-size: 1.2rem;
-  color: var(--life-verde);
+  color: var(--life-verde-texto);
 }
 
 .porque-titulo {
@@ -455,7 +459,7 @@ function voltar() {
 
 .objetivos li {
   padding: 5px 12px;
-  background: #fff;
+  background: var(--life-superficie);
   border: 1px solid var(--life-borda);
   border-radius: 999px;
   font-size: 0.82rem;
@@ -467,7 +471,7 @@ function voltar() {
   padding: 12px 14px;
   background: var(--life-atencao-fundo);
   border: 1px solid var(--life-atencao-borda);
-  border-radius: 12px;
+  border-radius: var(--life-raio-pequeno);
   font-size: 0.85rem;
   color: var(--life-texto-medio);
 }

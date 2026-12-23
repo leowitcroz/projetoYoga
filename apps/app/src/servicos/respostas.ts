@@ -2,7 +2,7 @@ import { reactive } from 'vue';
 import { apagar, guardar, ler } from './armazenamento.js';
 
 /**
- * Respostas dos 5 passos de perguntas. Elas são respondidas antes de existir
+ * Respostas dos 6 passos de perguntas. Elas são respondidas antes de existir
  * conta, então ficam guardadas no aparelho até o cadastro (aí vão para a API).
  * Se o app fechar no meio, nada se perde (ONB-08).
  */
@@ -15,6 +15,9 @@ export interface RespostasOnboarding {
   estilos?: string[];
   temas?: string[];
   horarioPreferido?: string;
+  /** Passo 6 (ONB-06, COZ-01). Vazia + respondido = "não tenho alergia". */
+  alergias?: string[];
+  alergiasRespondido?: boolean;
   passoConcluido?: number;
 }
 

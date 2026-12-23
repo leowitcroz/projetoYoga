@@ -186,7 +186,7 @@ function limpar() {
   padding: 0;
   background: none;
   border: 0;
-  color: var(--life-verde);
+  color: var(--life-verde-texto);
   font-size: 0.85rem;
   cursor: pointer;
 }
@@ -270,7 +270,7 @@ function limpar() {
   padding: 10px;
   background: var(--life-cartao);
   border: 0;
-  border-radius: 14px;
+  border-radius: var(--life-raio);
   text-align: left;
   cursor: pointer;
 }

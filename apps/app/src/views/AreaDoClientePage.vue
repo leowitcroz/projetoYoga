@@ -2,7 +2,7 @@
   <ion-page>
     <ion-content :fullscreen="true" class="tela">
       <div class="conteudo">
-        <header class="topo">
+        <header class="topo com-marca-dagua">
           <div class="saudacao">
             <h1 class="titulo">{{ saudacao }}, {{ primeiroNome }}</h1>
             <p class="acolhimento">“{{ acolhimento }}”</p>
@@ -421,7 +421,7 @@ function escolherSozinho() {
 .pergunta-icone {
   flex: none;
   font-size: 1.3rem;
-  color: var(--life-verde);
+  color: var(--life-verde-texto);
 }
 
 .opcoes {
@@ -444,9 +444,9 @@ function escolherSozinho() {
   display: grid;
   place-items: center;
   padding: 20px 6px;
-  background: #fff;
+  background: var(--life-superficie);
   border: 1px solid var(--life-borda);
-  border-radius: 14px;
+  border-radius: var(--life-raio);
   color: var(--life-texto-medio);
   font-size: 0.82rem;
   line-height: 1.25;
@@ -542,15 +542,15 @@ function escolherSozinho() {
   align-items: center;
   gap: 5px;
   padding: 13px 5px;
-  background: #fff;
+  background: var(--life-superficie);
   border: 1px solid var(--life-borda);
-  border-radius: 14px;
+  border-radius: var(--life-raio);
   text-align: center;
 }
 
 .cartao-icone {
   font-size: 1.4rem;
-  color: var(--life-verde);
+  color: var(--life-verde-texto);
 }
 
 .cartao-nome {
@@ -583,9 +583,9 @@ function escolherSozinho() {
   flex: 1;
   min-width: 0;
   padding: 11px 2px;
-  background: #fff;
+  background: var(--life-superficie);
   border: 1px solid var(--life-borda);
-  border-radius: 12px;
+  border-radius: var(--life-raio-pequeno);
   color: var(--life-texto-medio);
   font-size: 0.85rem;
 }
@@ -626,7 +626,7 @@ function escolherSozinho() {
   padding: 11px 13px;
   background: var(--life-atencao-fundo);
   border: 1px solid var(--life-atencao-borda);
-  border-radius: 12px;
+  border-radius: var(--life-raio-pequeno);
   font-size: 0.8rem;
   line-height: 1.45;
   color: #6b5a42;
@@ -634,9 +634,9 @@ function escolherSozinho() {
 
 .pratica {
   padding: 18px 16px;
-  background: #fff;
+  background: var(--life-superficie);
   border: 1px solid var(--life-borda);
-  border-radius: 16px;
+  border-radius: var(--life-raio);
 }
 
 .pratica + .pratica {
@@ -648,7 +648,7 @@ function escolherSozinho() {
   font-size: 0.66rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--life-verde);
+  color: var(--life-verde-texto);
 }
 
 .pratica-titulo {
@@ -687,7 +687,7 @@ function escolherSozinho() {
   padding: 6px 4px;
   background: none;
   border: 0;
-  color: var(--life-verde);
+  color: var(--life-verde-texto);
   font-size: 0.85rem;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -699,7 +699,7 @@ function escolherSozinho() {
   margin: 0;
   padding: 18px 16px;
   background: var(--life-creme);
-  border-radius: 16px;
+  border-radius: var(--life-raio);
   text-align: center;
 }
 

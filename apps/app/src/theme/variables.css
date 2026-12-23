@@ -23,14 +23,37 @@
    * de musgo, sóbrio, que recua atrás do azul da marca em vez de disputar
    * com ele. A intenção de 29/09 continua valendo; o tom é que estava longe.
    */
-  --life-verde: #42624d;
-  --life-verde-claro: #5e7d68;
-  --life-verde-suave: #e9eeea;
+  --life-verde: #4a6250;
+  /*
+   * O verde quando ele é texto, e não preenchimento.
+   *
+   * Em cima da folhagem o `--life-verde` dá 4,2:1 — passa raspando por baixo
+   * do AA. Como fundo de botão com texto branco ele vai bem (6,7:1); o que
+   * precisava de um grau a mais era o verde escrito: links e etiquetas.
+   */
+  --life-verde-texto: #445a4a;
+  --life-verde-claro: #6b8471;
+  --life-verde-suave: #e6ebe5;
 
   /* Textos, do mais forte ao mais discreto. */
-  --life-texto: #14304f;
-  --life-texto-medio: #4d627a;
-  --life-texto-suave: #7a8da0;
+  /*
+   * Tinta. Continua sendo o azul da logo — é ele que dá identidade — só que
+   * um grau mais quente, para não gelar em cima do linho.
+   */
+  --life-texto: #1e3344;
+  /*
+   * Escurecido na conferência de contraste: com folhagem no fundo, o texto
+   * secundário cai em cima das nervuras. Medido o pixel mais escuro das três
+   * moitas, este tom mantém 4,5:1 até ali — o anterior (`#5a6a72`) dava 2,9.
+   */
+  --life-texto-medio: #4e5a54;
+  /*
+   * O cinza das legendas passou de `#8d9790` para cá na conferência de
+   * contraste: o tom claro dava 2,75 sobre o linho, e o anterior (`#7a8da0`)
+   * já dava 3,31 sobre o branco antigo — os dois reprovavam no AA. Este dá
+   * 5,14 sobre o fundo e 4,74 sobre o cartão.
+   */
+  --life-texto-suave: #4c564f;
 
   /*
    * Fundos e traços.
@@ -40,10 +63,17 @@
    * de leve quente, sem borda. Antes eram brancas com contorno, e o contorno
    * pesava mais que o conteúdo.
    */
-  --life-fundo: #f8fcff;
-  --life-cartao: #f1f3ee;
-  --life-ficha: #ecf1ed;
-  --life-borda: rgba(20, 48, 79, 0.08);
+  /*
+   * Superfícies (23/11, repaginação): o app saiu do branco azulado para uma
+   * base de linho e areia. A tinta e a logo continuam azuis; o que esquentou
+   * foi o papel embaixo delas, que é o que faz a tela parecer acolhedora em
+   * vez de clínica.
+   */
+  --life-fundo: #f7f4ee;
+  --life-superficie: #fffdfa;
+  --life-cartao: #efebe3;
+  --life-ficha: #e8e4da;
+  --life-borda: rgba(90, 106, 114, 0.12);
 
   /*
    * Superfícies de apoio, também conferidas nas referências.
@@ -53,8 +83,16 @@
    * faixa do ditado. Os dois eram um creme alaranjado com contorno, que
    * puxava o olho para o aviso em vez de para a prática.
    */
-  --life-apoio: #ebeae5;
-  --life-creme: #eeeadf;
+  --life-apoio: #eae5da;
+  --life-creme: #efe7d8;
+
+  /*
+   * Raio dos cartões. Num token só porque a repaginação mexeu nele por toda
+   * parte: 14px era o canto de um aplicativo qualquer, 20px é o de um lugar
+   * onde se vai para desacelerar.
+   */
+  --life-raio: 20px;
+  --life-raio-pequeno: 14px;
 
   /* Mantidos para o aviso de segurança, onde chamar atenção é o objetivo. */
   --life-atencao-fundo: #fbf3ea;
@@ -77,9 +115,119 @@
  * conteúdo — as folhas ficam onde estão enquanto a tela anda, como no desenho.
  */
 ion-content.tela {
+  /*
+   * Duas manchas difusas — sálvia no alto à direita, areia embaixo à
+   * esquerda — no lugar do degradê reto que havia antes. São gradientes
+   * radiais bem abertos e bem fracos: de perto não se vê nenhuma forma, e o
+   * que fica é a sensação de profundidade.
+   *
+   * Sobre elas, quatro moitas de folhas: o canto de cima à esquerda, o meio
+   * da lateral direita, a lateral esquerda mais abaixo e o rodapé à direita.
+   * Ficam alternadas de propósito — nunca duas na mesma altura —, e todas
+   * sangram para fora da tela, o que faz a folhagem parecer parte de algo
+   * maior em vez de adesivo colado no canto. Cada uma tem giro próprio pelo
+   * mesmo motivo.
+   *
+   * O alfa de todas é limitado pixel a pixel na geração, não no olho: a folha
+   * não pode escurecer além do ponto em que o texto por cima dela perde o
+   * contraste AA. As nervuras mais escuras são suavizadas; o corpo da folha
+   * mantém a força.
+   */
   --background:
     url('../assets/folhas-rodape.png') right bottom / 124px auto no-repeat,
-    linear-gradient(180deg, #e8f1f7 0%, var(--life-fundo) 46%);
+    url('../assets/folhas-topo.png') left -34px top -56px / 168px auto no-repeat,
+    url('../assets/folhas-lado.png') right -62px center / 190px auto no-repeat,
+    url('../assets/folhas-esquerda.png') left -74px top 66% / 182px auto no-repeat,
+    radial-gradient(70% 38% at 88% -4%, rgba(122, 146, 124, 0.20) 0%, transparent 70%),
+    radial-gradient(64% 34% at -12% 72%, rgba(199, 178, 148, 0.24) 0%, transparent 72%),
+    var(--life-fundo);
+}
+
+/*
+ * Micro-interações.
+ *
+ * O toque tem de dar resposta: o elemento recua um pouco e volta, em 180ms —
+ * tempo de perceber sem esperar. A regra vale para tudo que é tocável dentro
+ * do app, por isso fica aqui e não repetida em cada tela.
+ *
+ * `prefers-reduced-motion` desliga o movimento: para quem tem enjoo de
+ * animação, uma tela que se mexe a cada toque é um problema de acesso, não um
+ * detalhe de estilo.
+ */
+.tela button,
+.tela .opcao,
+.tela .ficha,
+.tela .area,
+.tela .cartao,
+.tela .aula {
+  transition:
+    transform 180ms ease,
+    background-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.tela button:active,
+.tela .opcao:active,
+.tela .ficha:active,
+.tela .area:active,
+.tela .cartao:active,
+.tela .aula:active {
+  transform: scale(0.975);
+}
+
+/* A opção marcada ganha peso: antes ela só trocava de cor. */
+.tela .opcao.escolhida,
+.tela .tempo.escolhido,
+.tela .ficha.ativa {
+  box-shadow: 0 6px 16px rgba(74, 98, 80, 0.26);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tela button,
+  .tela .opcao,
+  .tela .ficha,
+  .tela .area,
+  .tela .cartao,
+  .tela .aula {
+    transition: none;
+  }
+
+  .tela button:active,
+  .tela .opcao:active,
+  .tela .ficha:active,
+  .tela .area:active,
+  .tela .cartao:active,
+  .tela .aula:active {
+    transform: none;
+  }
+}
+
+/*
+ * A marca d'água do anel da logo.
+ *
+ * Fica atrás do conteúdo, no alto à direita, a 8% — o bastante para a marca
+ * estar presente e pouco para competir com o texto. Só nas telas que a pessoa
+ * abre todo dia (o check-in e a prática recomendada); repetida em toda tela,
+ * deixaria de ser assinatura e viraria papel de parede.
+ *
+ * `pointer-events: none` porque ela não é um botão, e o avatar fica por cima.
+ */
+.com-marca-dagua {
+  position: relative;
+}
+
+.com-marca-dagua::before {
+  content: '';
+  position: absolute;
+  /* Sangra para fora do canto: o que aparece é um arco, não um logotipo
+     inteiro disputando espaço com o avatar, que fica no mesmo canto. */
+  top: -46px;
+  right: -56px;
+  width: 168px;
+  height: 168px;
+  background: url('../assets/logo-anel.png') center / contain no-repeat;
+  opacity: 0.06;
+  pointer-events: none;
 }
 
 /*
@@ -98,7 +246,7 @@ ion-content.tela {
  */
 @media (min-width: 620px) {
   body {
-    background: #dde8ed;
+    background: #e4ded2;
   }
 
   ion-app {

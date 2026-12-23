@@ -164,7 +164,7 @@ async function marcarConcluida() {
   padding: 0;
   background: none;
   border: 0;
-  color: var(--life-verde);
+  color: var(--life-verde-texto);
   font-size: 0.85rem;
   cursor: pointer;
 }
@@ -175,7 +175,7 @@ async function marcarConcluida() {
 }
 
 .capa {
-  border-radius: 14px;
+  border-radius: var(--life-raio);
 }
 
 .play {
@@ -202,7 +202,7 @@ async function marcarConcluida() {
   aspect-ratio: 16 / 9;
   margin-bottom: 16px;
   background: #000;
-  border-radius: 14px;
+  border-radius: var(--life-raio);
   overflow: hidden;
 }
 
@@ -258,8 +258,8 @@ async function marcarConcluida() {
 .leitura {
   margin-bottom: 18px;
   padding: 16px;
-  background: #fff;
-  border-radius: 14px;
+  background: var(--life-superficie);
+  border-radius: var(--life-raio);
 }
 
 .leitura p {
@@ -278,7 +278,7 @@ async function marcarConcluida() {
   padding: 12px 14px;
   background: var(--life-atencao-fundo);
   border: 1px solid var(--life-atencao-borda);
-  border-radius: 12px;
+  border-radius: var(--life-raio-pequeno);
   font-size: 0.85rem;
   color: var(--life-texto-medio);
 }
@@ -301,7 +301,7 @@ async function marcarConcluida() {
 
 .concluir.feita {
   background: var(--life-verde-suave);
-  color: var(--life-verde);
+  color: var(--life-verde-texto);
 }
 
 .concluir[disabled] {

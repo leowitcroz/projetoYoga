@@ -281,9 +281,9 @@ function abrir(id: string) {
   gap: 8px;
   margin-bottom: 18px;
   padding: 12px 14px;
-  background: #fff;
+  background: var(--life-superficie);
   border: 1px solid var(--life-borda);
-  border-radius: 14px;
+  border-radius: var(--life-raio);
   color: var(--life-texto-suave);
 }
 
@@ -318,7 +318,7 @@ function abrir(id: string) {
   padding: 14px 6px 12px;
   background: var(--life-cartao);
   border: 0;
-  border-radius: 14px;
+  border-radius: var(--life-raio);
   cursor: pointer;
 }
 
@@ -463,7 +463,7 @@ function abrir(id: string) {
   padding: 0;
   background: none;
   border: 0;
-  color: var(--life-verde);
+  color: var(--life-verde-texto);
   font-size: 0.85rem;
   cursor: pointer;
 }
@@ -491,7 +491,7 @@ function abrir(id: string) {
   padding: 10px;
   background: var(--life-cartao);
   border: 0;
-  border-radius: 14px;
+  border-radius: var(--life-raio);
   text-align: left;
   cursor: pointer;
 }
@@ -532,7 +532,7 @@ function abrir(id: string) {
   gap: 4px;
   margin-top: 2px;
   font-size: 0.76rem;
-  color: var(--life-verde);
+  color: var(--life-verde-texto);
 }
 
 .recado {

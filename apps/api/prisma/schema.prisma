@@ -37,6 +37,7 @@ model User {
   trilhas        Track[]
   cursos         Course[]
   aulasConcluidas LessonEvent[]
+  receitasSalvas  SavedRecipe[]
 }
 
 /// O que a pessoa fez com a prática (F2.18).
@@ -184,6 +185,17 @@ model OnboardingProfile {
   estilos          String[] @default([])
   temas            String[] @default([])
   horarioPreferido String?
+
+  /// Passo 6 — alergias e intolerâncias (ONB-06, COZ-01).
+  ///
+  /// `gluten`, `lactose`, `oleaginosas`, `amendoim`, `soja`, `ovo`,
+  /// `frutos-do-mar`, `gergelim`.
+  ///
+  /// Lista vazia tem dois significados que a tela separa, e o banco não:
+  /// "não tenho alergia" e "pulei o passo". Por isso existe o campo abaixo —
+  /// sem ele, não dá para saber se vale perguntar de novo.
+  alergias          String[] @default([])
+  alergiasRespondido Boolean @default(false)
 
   /// Último passo concluído, para retomar de onde parou (ONB-08).
   passoConcluido Int      @default(0)
@@ -377,6 +389,126 @@ model LessonEvent {
   @@index([userId])
 }
 
+/// Receita da Cozinha (COZ-01, COZ-02).
+model Recipe {
+  id        String  @id
+  titulo    String
+  subtitulo String?
+  imagemUrl String?
+
+  tempoMin    Int
+  /// `facil`, `medio` ou `dificil`.
+  dificuldade String @default("facil")
+  /// A frase curta da etiqueta: "Equilíbrio e energia", "Digestão e leveza".
+  destaqueTag String?
+
+  categoriaId String
+
+  ingredientes String[] @default([])
+  preparo      String[] @default([])
+
+  /// COZ-02 e seção 9: os dois blocos ficam em campos separados, e não num
+  /// texto só. Misturados, a leitura tradicional passaria por ciência.
+  nutricao String?
+  ayurveda String?
+
+  /// COZ-01: do que a receita leva, para sumir de quem não pode comer.
+  /// `gluten`, `lactose`, `oleaginosas`, `ovo`, `soja`, `mel`.
+  alergenos String[] @default([])
+
+  /// Entra em "Para você hoje".
+  destaqueHoje Boolean @default(false)
+
+  criadoEm     DateTime @default(now())
+  atualizadoEm DateTime @updatedAt
+
+  salvaPor  SavedRecipe[]
+  categoria RecipeCategory       @relation(fields: [categoriaId], references: [id])
+  objetivos RecipeObjectiveLink[]
+
+  @@index([categoriaId])
+  @@index([destaqueHoje])
+}
+
+/// Categoria de receita (COZ-01).
+///
+/// Virou tabela para o master poder criar novas sem alguém mexer no código.
+/// As seis originais continuam lá, criadas pela própria migração.
+model RecipeCategory {
+  id    String  @id @default(uuid())
+  nome  String
+  slug  String  @unique
+  /// Nome de um ícone do conjunto do app. Vazio = o app escolhe um genérico.
+  icone String?
+  ordem Int     @default(0)
+  /// Aposentar sem apagar: a receita que já usa continua válida.
+  ativo Boolean @default(true)
+
+  criadoEm DateTime @default(now())
+
+  receitas Recipe[]
+
+  @@index([ativo, ordem])
+}
+
+/// Objetivo de uma receita (COZ-01). Mesma história da categoria.
+model RecipeObjective {
+  id    String  @id @default(uuid())
+  nome  String
+  slug  String  @unique
+  icone String?
+  ordem Int     @default(0)
+  ativo Boolean @default(true)
+
+  criadoEm DateTime @default(now())
+
+  receitas RecipeObjectiveLink[]
+
+  @@index([ativo, ordem])
+}
+
+/// Uma receita atende vários objetivos, e um objetivo tem várias receitas.
+model RecipeObjectiveLink {
+  recipeId    String
+  objectiveId String
+
+  receita  Recipe          @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  objetivo RecipeObjective @relation(fields: [objectiveId], references: [id], onDelete: Cascade)
+
+  @@id([recipeId, objectiveId])
+  @@index([objectiveId])
+}
+
+/// Conteúdo de "Aprenda na cozinha".
+model KitchenLesson {
+  id        String  @id
+  titulo    String
+  resumo    String
+  conteudo  String
+  imagemUrl String?
+
+  tempoLeituraMin Int    @default(4)
+  /// `tecnica`, `ingredientes`, `ayurveda` ou `rotina`.
+  categoria       String @default("tecnica")
+
+  criadoEm     DateTime @default(now())
+  atualizadoEm DateTime @updatedAt
+}
+
+/// Receita salva pelo aluno (COZ-03).
+model SavedRecipe {
+  id       String   @id @default(uuid())
+  userId   String
+  recipeId String
+  criadoEm DateTime @default(now())
+
+  user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  receita Recipe @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, recipeId])
+  @@index([userId])
+}
+
 /// Fluxo de aprovação do conteúdo (ADM-06).
 enum ContentStatus {
   RASCUNHO
@@ -433,4 +565,48 @@ model Recommendation {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, dia])
+}
+
+/// Orientação do dia da aba Ayurveda (AYV-03).
+///
+/// A explicação vem partida em dois campos de propósito. O AYV-03 pede
+/// "separando tradição de evidência biomédica", e a seção 9 manda identificar
+/// Ayurveda sempre como leitura tradicional: num campo só, as duas coisas
+/// chegariam ao aluno com o mesmo peso. `fisiologia` é opcional porque nem
+/// toda orientação tradicional tem leitura biomédica honesta — e inventar uma
+/// seria exatamente o que a regra proíbe.
+model AyurvedaGuidance {
+  id String @id
+
+  /// `vata`, `pitta`, `kapha` ou `geral` — os mesmos slugs do perfil (ONB-05).
+  dosha   String
+  titulo  String
+  /// O texto curto do cartão.
+  resumo  String
+
+  tradicao   String
+  fisiologia String?
+  /// De 2 a 4 ações para aplicar no dia.
+  acoes      String[] @default([])
+
+  imagemUrl String?
+  ativo     Boolean  @default(true)
+  criadoEm  DateTime @default(now())
+
+  @@index([ativo, dosha])
+}
+
+/// Dica rápida da aba Ayurveda (AYV-03). Mesma rotação da orientação.
+model AyurvedaTip {
+  id String @id
+
+  dosha String
+  texto String
+  /// Nome de um ícone do app. Vazio = o app escolhe um genérico.
+  icone String?
+
+  ativo    Boolean  @default(true)
+  criadoEm DateTime @default(now())
+
+  @@index([ativo, dosha])
 }

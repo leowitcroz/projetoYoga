@@ -4,13 +4,15 @@ import { PapeisGuard } from '../auth/papeis.guard.js';
 import { PainelController } from './painel.controller.js';
 import { AlunosController } from './alunos.controller.js';
 import { TrilhasController } from './trilhas.controller.js';
+import { TaxonomiaDaCozinhaController } from './taxonomia-da-cozinha.controller.js';
 import { PainelService } from './painel.service.js';
 import { AlunosService } from './alunos.service.js';
 import { TrilhasService } from './trilhas.service.js';
+import { TaxonomiaDaCozinhaService } from './taxonomia-da-cozinha.service.js';
 
 @Module({
   imports: [AuthModule],
-  controllers: [PainelController, TrilhasController, AlunosController],
-  providers: [PainelService, TrilhasService, AlunosService, PapeisGuard],
+  controllers: [PainelController, TrilhasController, AlunosController, TaxonomiaDaCozinhaController],
+  providers: [PainelService, TrilhasService, AlunosService, TaxonomiaDaCozinhaService, PapeisGuard],
 })
 export class PainelModule {}

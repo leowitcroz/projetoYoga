@@ -4,7 +4,6 @@ import TabsPage from '../views/TabsPage.vue';
 import { carregarSessaoSalva, estaLogado } from '@/servicos/sessao';
 
 // Abas vazias da Fase 0. As telas reais chegam nas Fases 4 e 5.
-const placeholder = () => import('@/views/PlaceholderPage.vue');
 
 const routes: RouteRecordRaw[] = [
   { path: '/', component: () => import('@/views/WelcomePage.vue') },
@@ -14,6 +13,7 @@ const routes: RouteRecordRaw[] = [
   { path: '/onboarding/saude', component: () => import('@/views/SaudePage.vue') },
   { path: '/onboarding/ayurveda', component: () => import('@/views/AyurvedaPage.vue') },
   { path: '/onboarding/preferencias', component: () => import('@/views/PreferenciasPage.vue') },
+  { path: '/onboarding/alergias', component: () => import('@/views/AlergiasPage.vue') },
   { path: '/criar-conta', component: () => import('@/views/CriarContaPage.vue') },
   { path: '/verificar-email', component: () => import('@/views/VerificarEmailPage.vue') },
   { path: '/redefinir-senha', component: () => import('@/views/RecuperarSenhaPage.vue') },
@@ -37,8 +37,15 @@ const routes: RouteRecordRaw[] = [
       { path: 'aprender/cursos', component: () => import('@/views/CursosPage.vue') },
       { path: 'aprender/curso/:id', component: () => import('@/views/CursoPage.vue') },
       { path: 'aprender/aula/:id', component: () => import('@/views/AulaDeCursoPage.vue') },
-      { path: 'ayurveda', component: placeholder, props: { title: 'Ayurveda' } },
-      { path: 'cozinha', component: placeholder, props: { title: 'Cozinha' } },
+      { path: 'ayurveda', component: () => import('@/views/AyurvedaHojePage.vue') },
+      { path: 'ayurveda/orientacao/:id', component: () => import('@/views/OrientacaoPage.vue') },
+      { path: 'cozinha', component: () => import('@/views/CozinhaPage.vue') },
+      { path: 'cozinha/receitas', component: () => import('@/views/ReceitasPage.vue') },
+      { path: 'cozinha/receita/:id', component: () => import('@/views/ReceitaPage.vue') },
+      { path: 'cozinha/ensinos', component: () => import('@/views/EnsinosPage.vue') },
+      { path: 'cozinha/ensino/:id', component: () => import('@/views/EnsinoPage.vue') },
+      { path: 'eu/receitas', component: () => import('@/views/MinhasReceitasPage.vue') },
+      { path: 'eu/editar', component: () => import('@/views/EditarPerfilPage.vue') },
       { path: 'eu', component: () => import('@/views/PerfilPage.vue') },
     ],
   },

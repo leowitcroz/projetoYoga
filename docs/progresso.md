@@ -29,6 +29,50 @@ O plano completo está em [plano-de-desenvolvimento.md](plano-de-desenvolvimento
 
 ## Linha do tempo
 
+### 23/12/2026 (aba Ayurveda)
+
+- **A aba Ayurveda saiu do nada (F5.2a, AYV-03)**, antecipada da Fase 5: "Ayurveda hoje" com a orientação do dia, a dica rápida e a tela "Entenda por quê". Era um `PlaceholderPage`.
+- **A explicação é dois blocos, não um texto só.** O AYV-03 pede separar tradição de evidência biomédica, e a seção 9 manda identificar Ayurveda sempre como leitura tradicional — num campo único as duas chegariam ao aluno com o mesmo peso. O campo da fisiologia é **opcional**: orientação sem leitura biomédica honesta fica sem o bloco, porque inventar uma seria exatamente o que a regra proíbe.
+- **O dosha já existia:** `constituicao`, do passo 4 do cadastro (ONB-05). Mantive os slugs minúsculos que o banco já usa, em vez das maiúsculas do pedido, para não haver duas grafias da mesma coisa.
+- **Quem pulou o passo 4 recebe conteúdo, não uma tela vazia.** As orientações `geral` existem para isso, e a tela diz que responder o perfil aproxima a leitura — sem virar cobrança. Um teste cobre esse caminho.
+- **O sorteio é preso ao par pessoa + dia**, com o mesmo helper do "Aprenda hoje". Sementes diferentes para orientação e dica: com a mesma, as duas andariam em par e repetiriam juntas. Quatro testes guardam isso — não muda no mesmo dia, troca na virada, e duas pessoas não veem sempre o mesmo.
+- **Seis testes de linguagem sobre o conteúdo do seed**, antes de qualquer tela: nada promete resultado, nada traz porcentagem, e o bloco de fisiologia não pode falar em doṣa. O primeiro deles **pegou uma frase minha** — "a tradição trata a refeição como..." — e reescrevi o texto em vez de afrouxar a regra.
+- **Fotos:** capa desenhada por dosha, com `imagemUrl` pronto no banco e na tela. Decisão combinada depois do que aconteceu na Cozinha, onde inventar URLs do Unsplash de memória trouxe imagem errada em cerca de 40% dos casos. Foto que falha ao carregar também cai na capa desenhada, em vez de deixar o retângulo cinza no maior elemento da tela.
+- **O resto do F5.2 continua na Fase 5:** Meu Ayurveda (AYV-01), check-in semanal (AYV-02) e refazer o questionário (AYV-04).
+- 19 testes novos; **332 no total** (185 ponta a ponta na API).
+
+### 23/12/2026 (categorias e objetivos da Cozinha no banco)
+
+- **Categoria e objetivo de receita saíram do código e viraram tabela (COZ-04, F5.3d).** O painel ganhou a tela **Cozinha**: criar, renomear, reordenar, desativar e apagar; o app carrega os chips da API em vez da lista fixa que tinha.
+- **A migração religou as 18 receitas já cadastradas** pelo slug que elas guardavam, antes de derrubar as colunas antigas. Conferido no banco: as mesmas contagens por categoria (3/5/3/2/3/2) e por objetivo (Digestão 10, Energia 6, Sono 4, Proteína 5, Leveza 6, Imunidade 4).
+- **O slug nasce do nome, não é digitado.** É o slug que o app manda no filtro; deixar os dois divergirem só criaria "Café da manhã" filtrando bebidas.
+- **Apagar termo em uso é recusado, não avisado.** A chave estrangeira levaria as receitas junto. Para aposentar sem quebrar nada existe `ativo: false` — o app para de oferecer o filtro e a receita continua.
+- **Termo desativado responde 400 no filtro**, como um que nunca existiu: senão um link antigo continuaria entregando a lista depois de a equipe tirar o filtro do ar.
+- **Não entregue: o "+ Nova categoria" dentro do formulário de receita.** Esse formulário **não existe** — receita ainda só entra pelo seed. Virou a pendência **P-08**; o cadastro dos termos ficou em tela própria.
+- **A semeadura da cozinha virou função única**, usada pelo seed e pelos testes: eram duas cópias, e mudar o formato da receita quebrava o teste num lugar que ninguém lembrava de olhar.
+- **Os testes ponta a ponta deixaram de falhar por relógio:** cada arquivo sobe uma aplicação Nest inteira, os onze sobem juntos, e os 10s que o vitest dá por padrão faziam a suíte passar ou falhar conforme a máquina estivesse ocupada. O limite subiu para 60s — continua existindo, só dispara quando algo travou de verdade.
+- 9 testes novos; **313 no total** (172 ponta a ponta na API).
+
+### 23/12/2026 (alergias, salvar receita e avisos)
+
+- **O cadastro passou a perguntar alergias** (passo 6, opcional, com "Não tenho alergias" e "Pular"), e a aba Eu ganhou **Editar perfil** para preencher ou mudar depois. Isso **fecha a metade do ONB-06 que nunca existiu** e, com ela, o **COZ-01**.
+- **Decisão de segurança registrada:** a especificação pedia mostrar a receita com selo e um filtro opcional para ocultar; o COZ-01 manda nunca mostrar. Ficou **esconder por padrão, com botão visível para mostrar mesmo assim** — e, mostradas, elas vêm sempre com o selo na lista e o banner no detalhe, antes de qualquer ingrediente.
+- **"Não tenho alergia" é diferente de "pulei".** O banco guarda os dois casos (`alergiasRespondido`), senão o app ou insiste com quem já respondeu, ou — o erro perigoso — trata quem pulou como quem não tem alergia nenhuma.
+- **Minhas Receitas (COZ-03):** salvar e remover com o mesmo toque, resposta imediata na tela e volta atrás se a chamada falhar. Receita salva que depois vira conflito **continua guardada, mas avisada** — tirá-la sem dizer nada seria perder a receita da pessoa.
+- **A regra de esconder vale em todos os caminhos**, não só na lista inicial: busca, categoria, objetivo e destaque. Um teste cobre os quatro, porque regra de segurança que vale só numa tela não vale nada.
+- **Não entregue: as fotos reais das receitas.** Ver a nota abaixo.
+- 9 testes novos; 163 ponta a ponta na API.
+
+### 23/12/2026 (aba Cozinha)
+
+- **A aba Cozinha saiu do nada (F5.3, COZ-01 parcial e COZ-02),** antecipada da Fase 5: busca, grade das 6 categorias, "Para você hoje", chips dos 6 objetivos, "Aprenda na cozinha", as duas telas de "Ver todos" e os detalhes. Tocar numa categoria ou objetivo abre a lista já filtrada.
+- **Receita e conteúdo de cozinha entraram como entidades próprias**, com 18 receitas e 7 conteúdos de teste. Todos os 6 objetivos e as 6 categorias têm receita — um teste cobra isso, porque filtro que abre lista vazia é pior do que filtro nenhum.
+- **Os dois saberes ficam em campos separados (COZ-02):** "Nutrição & Fisiologia" e "Visão Ayurvédica" são colunas diferentes no banco e blocos diferentes na tela. Juntos num texto só, a leitura tradicional passaria por ciência.
+- **O filtro de alérgeno (COZ-01) está escrito e ligado, mas não esconde nada:** o cadastro nunca passou a perguntar alergias (ONB-06). Enquanto isso **o COZ-01 não está cumprido** — virou F5.3c, e um teste documenta o buraco em vez de deixá-lo passar despercebido.
+- **Um teste pegou o meu próprio texto:** a regra da seção 9 proíbe afirmar causa, e uma receita dizia "quando o frio reduz a vontade de beber água". Reescrita.
+- **Colisão de CSS com escopo:** as classes de tom da grade de categorias vazavam para dentro do componente da capa e lavavam as cores — o elemento raiz de um filho recebe também o escopo do pai.
+- 19 testes novos; 154 ponta a ponta na API.
+
 ### 23/11/2026 (auditoria de identidade visual)
 
 - **Confronto das telas com as 15 referências de `docs/midias de flow/`,** com as cores amostradas dos arquivos em vez de estimadas no olho. Cinco divergências reais, todas corrigidas.

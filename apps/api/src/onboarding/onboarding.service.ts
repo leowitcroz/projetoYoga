@@ -41,4 +41,22 @@ export class OnboardingService {
     // Não devolvemos as condições: a resposta da API também não precisa carregá-las.
     return { salvo: true };
   }
+
+  /**
+   * Guarda as alergias (ONB-06, COZ-01).
+   *
+   * Marca `alergiasRespondido` mesmo quando a lista vem vazia: "não tenho
+   * alergia" é uma resposta, e precisa ser distinguível de "ainda não
+   * perguntei" — senão o app volta a perguntar para sempre, ou pior, trata
+   * quem pulou como quem não tem alergia nenhuma.
+   */
+  async salvarAlergias(usuarioId: string, alergias: string[]) {
+    await this.prisma.onboardingProfile.upsert({
+      where: { userId: usuarioId },
+      create: { userId: usuarioId, alergias, alergiasRespondido: true },
+      update: { alergias, alergiasRespondido: true },
+    });
+
+    return { alergias, respondido: true };
+  }
 }

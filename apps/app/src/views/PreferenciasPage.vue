@@ -142,14 +142,14 @@ function pular() {
   router.push('/criar-conta');
 }
 
-// No fim das perguntas vem a criação da conta (AUTH-01).
+// Depois das preferências vem o passo das alergias (ONB-06), que é opcional.
 async function continuar() {
   await guardarPasso(5, {
     estilos: estilosEscolhidos.value,
     temas: temasEscolhidos.value,
     horarioPreferido: horarioEscolhido.value,
   });
-  router.push('/criar-conta');
+  router.push('/onboarding/alergias');
 }
 </script>
 

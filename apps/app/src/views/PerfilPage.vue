@@ -9,9 +9,31 @@
         <h1 class="titulo">{{ usuario?.nome }}</h1>
         <p class="email">{{ usuario?.email }}</p>
 
+        <ul class="atalhos">
+          <li>
+            <button type="button" class="atalho" @click="router.push('/tabs/eu/receitas')">
+              <ion-icon :icon="bookmarkOutline" />
+              <span>
+                <strong>Minhas Receitas</strong>
+                <small>O que você guardou na Cozinha</small>
+              </span>
+              <ion-icon :icon="chevronForwardOutline" class="seta" />
+            </button>
+          </li>
+          <li>
+            <button type="button" class="atalho" @click="router.push('/tabs/eu/editar')">
+              <ion-icon :icon="createOutline" />
+              <span>
+                <strong>Editar perfil</strong>
+                <small>Alergias e intolerâncias</small>
+              </span>
+              <ion-icon :icon="chevronForwardOutline" class="seta" />
+            </button>
+          </li>
+        </ul>
+
         <p class="aviso">
-          Editar o perfil, rever as respostas do cadastro e acompanhar a sua constância chegam nas
-          próximas fases.
+          Rever as respostas do cadastro e acompanhar a sua constância chegam nas próximas fases.
         </p>
 
         <button type="button" class="sair" @click="encerrar">Sair da conta</button>
@@ -44,7 +66,12 @@
 
 <script setup lang="ts">
 import { IonContent, IonIcon, IonPage } from '@ionic/vue';
-import { personOutline } from 'ionicons/icons';
+import {
+  bookmarkOutline,
+  chevronForwardOutline,
+  createOutline,
+  personOutline,
+} from 'ionicons/icons';
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { excluirConta, sair } from '@/servicos/conta';
@@ -87,6 +114,55 @@ async function confirmar() {
 </script>
 
 <style scoped>
+.atalhos {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  width: 100%;
+  margin: 22px 0 18px;
+  padding: 0;
+  list-style: none;
+}
+
+.atalho {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  background: var(--life-cartao);
+  border: 0;
+  border-radius: var(--life-raio);
+  color: var(--life-azul-profundo);
+  font-size: 1.15rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.atalho span {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.atalho strong {
+  font-size: 0.95rem;
+  color: var(--life-texto);
+}
+
+.atalho small {
+  font-size: 0.8rem;
+  color: var(--life-texto-suave);
+}
+
+.seta {
+  flex: none;
+  font-size: 1rem;
+  color: var(--life-texto-suave);
+}
+
 /* O fundo (luz do alto + folhas) vem da regra de `ion-content.tela` no tema:
    é uma atmosfera só, igual em todas as abas. */
 
@@ -162,7 +238,7 @@ async function confirmar() {
   padding: 16px;
   background: #fbf0f0;
   border: 1px solid #e0b9b9;
-  border-radius: 14px;
+  border-radius: var(--life-raio);
 }
 
 .confirmacao-texto {
@@ -180,7 +256,7 @@ async function confirmar() {
 
 .cancelar {
   padding: 11px;
-  background: #fff;
+  background: var(--life-superficie);
   border: 1px solid var(--life-borda);
   border-radius: 999px;
   color: var(--life-texto);

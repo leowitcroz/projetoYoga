@@ -210,8 +210,8 @@ function abrirCurso(id: string) {
 
 .destaque {
   margin-bottom: 22px;
-  background: #fff;
-  border-radius: 16px;
+  background: var(--life-superficie);
+  border-radius: var(--life-raio);
   overflow: hidden;
 }
 
@@ -317,7 +317,7 @@ function abrirCurso(id: string) {
   padding: 12px;
   background: var(--life-cartao);
   border: 0;
-  border-radius: 14px;
+  border-radius: var(--life-raio);
   text-align: left;
   cursor: pointer;
 }
@@ -357,7 +357,7 @@ function abrirCurso(id: string) {
   flex: 1;
   height: 4px;
   min-width: 40px;
-  background: #fff;
+  background: var(--life-superficie);
   border-radius: 999px;
   overflow: hidden;
 }
@@ -447,14 +447,14 @@ function abrirCurso(id: string) {
   margin-bottom: 18px;
   padding: 15px 16px;
   background: var(--life-apoio);
-  border-radius: 14px;
+  border-radius: var(--life-raio);
 }
 
 .lampada {
   flex: none;
   margin-top: 2px;
   font-size: 1.2rem;
-  color: var(--life-verde);
+  color: var(--life-verde-texto);
 }
 
 .dica-titulo {

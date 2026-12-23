@@ -16,6 +16,7 @@ import {
   MinLength,
   ValidateNested,
 } from 'class-validator';
+import { ALERGIAS } from '../../onboarding/dto/alergias.dto.js';
 
 /** Respostas dos passos 1, 2, 4 e 5 (ONB-01, ONB-02, ONB-05, ONB-06). */
 export class RespostasOnboardingDto {
@@ -49,6 +50,23 @@ export class RespostasOnboardingDto {
   @IsArray()
   @IsString({ each: true })
   estilos?: string[];
+
+  /**
+   * Alergias e intolerâncias (ONB-06, COZ-01).
+   *
+   * Vem do passo opcional do cadastro. Lista vazia com `alergiasRespondido`
+   * quer dizer "não tenho"; sem o segundo campo, quer dizer que a pessoa
+   * pulou — e o app pode perguntar de novo depois.
+   */
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(8)
+  @IsIn(ALERGIAS, { each: true })
+  alergias?: string[];
+
+  @IsOptional()
+  @IsBoolean()
+  alergiasRespondido?: boolean;
 
   @IsOptional()
   @IsArray()

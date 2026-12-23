@@ -4,6 +4,8 @@ import { CATALOGO_DE_TESTE } from '@life/motor';
 import { PrismaService } from './prisma/prisma.service.js';
 import { paraLinha } from './hoje/tradutor.js';
 import { CURSOS_DE_TESTE } from './aprender/cursos-de-teste.js';
+import { semearCozinha } from './cozinha/semear-cozinha.js';
+import { semearAyurveda } from './ayurveda/semear-ayurveda.js';
 
 /**
  * Popula o banco com o catálogo de teste da Fase 1 (F2.2).
@@ -121,13 +123,20 @@ async function main(): Promise<void> {
       }
     }
 
+    await semearCozinha(prisma);
+    await semearAyurveda(prisma);
+
     const total = await prisma.content.count();
     const trilhas = await prisma.track.count();
     const cursos = await prisma.course.count();
     const aulas = await prisma.lesson.count();
     console.log(
       `Catálogo de teste no banco: ${total} conteúdos em ${trilhas} trilha(s), ` +
-        `${cursos} curso(s) com ${aulas} aulas.`,
+        `${cursos} curso(s) com ${aulas} aulas, ` +
+        `${await prisma.recipe.count()} receitas e ` +
+        `${await prisma.kitchenLesson.count()} conteudos de cozinha, ` +
+        `${await prisma.ayurvedaGuidance.count()} orientacoes e ` +
+        `${await prisma.ayurvedaTip.count()} dicas de ayurveda.`,
     );
   } finally {
     await prisma.$disconnect();
