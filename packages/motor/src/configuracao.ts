@@ -83,6 +83,43 @@ export interface JanelaDeTempo {
   penalidadeMaxima: number;
 }
 
+/** Etapa 7 — Aprenda Hoje (aba 06 da Matriz). */
+export interface ConfigAprender {
+  /** APR-007: aula anterior da trilha concluída pesa a favor da seguinte. */
+  bonusTrilha: number;
+}
+
+/** Etapa 8 — Ayurveda Hoje (aba 04 da Matriz). */
+export interface ConfigAyurveda {
+  /**
+   * Quantos sinais concordantes bastam para exibir a leitura (MOT-16).
+   *
+   * AYU-002 diz em prosa que "um sinal isolado não define dosha", sem dar o
+   * número. Dois é a leitura mínima dessa frase, e fica aqui para o professor
+   * poder subir no painel sem mexer em código.
+   */
+  sinaisParaConfiar: number;
+}
+
+/** Etapa 9 — Cozinha Hoje (aba 08, etapa 9). */
+export interface ConfigCozinha {
+  /** Somam 100, como os pesos da aba 05. */
+  pesos: { objetivo: number; digestao: number; ayurveda: number; horario: number };
+}
+
+/** Camada de jornada (aba 11 da Matriz). */
+export interface ConfigJornada {
+  /**
+   * Meta semanal de quem não declarou frequência (JOR-002).
+   *
+   * O cadastro ainda não faz essa pergunta; até o ONB-06 fazer, todo mundo
+   * começa em três sessões, que é a meta mais citada na aba 11.
+   */
+  sessoesPadrao: number;
+  /** JOR-001: o objetivo estratégico é revisto nesta janela, não todo dia. */
+  janelaDeRevisaoDias: number;
+}
+
 export interface EngineConfig {
   versao: string;
   pesos: PesosDoRanking;
@@ -94,6 +131,10 @@ export interface EngineConfig {
   demandaMaximaConservadora: number;
   /** A partir de quantos dias seguidos com dor o motor avisa (SEG-R03). */
   diasParaPersistencia: number;
+  aprender: ConfigAprender;
+  ayurveda: ConfigAyurveda;
+  cozinha: ConfigCozinha;
+  jornada: ConfigJornada;
 }
 
 /** Bloco 1 — Segurança. Cada item é uma linha da aba 01 da Matriz. */
@@ -368,4 +409,43 @@ export const CONFIG_V1: EngineConfig = {
   estado,
   demandaMaximaConservadora: 2,
   diasParaPersistencia: 3,
+  // Aba 06 — APR-007.
+  aprender: { bonusTrilha: 10 },
+  // Aba 04 — AYU-002.
+  ayurveda: { sinaisParaConfiar: 2 },
+  // Aba 08, etapa 9: "Nutrição + digestão + Ayurveda + restrições".
+  cozinha: { pesos: { objetivo: 40, digestao: 25, ayurveda: 20, horario: 15 } },
+  // Aba 11 — JOR-002 e JOR-001.
+  jornada: { sessoesPadrao: 3, janelaDeRevisaoDias: 30 },
 };
+
+/**
+ * Lê uma config guardada e devolve uma completa.
+ *
+ * A `EngineConfig` é persistida desde a F2.2 e vai ser editável no painel
+ * (F3.11), então a linha que está no banco é sempre mais velha que o código
+ * que a lê: uma seção criada hoje não existe na config gravada no mês
+ * passado. Esta função preenche o que falta com `CONFIG_V1` em vez de deixar
+ * o motor achar `undefined` no meio de uma conta.
+ *
+ * Não valida o resto de propósito: conferir se os pesos somam 100 é trabalho
+ * do editor do painel, onde há uma pessoa para avisar. Aqui, recusar uma
+ * config só deixaria a pessoa sem recomendação nenhuma.
+ */
+export function lerConfig(parcial: unknown): EngineConfig {
+  const lida =
+    typeof parcial === 'object' && parcial !== null ? (parcial as Partial<EngineConfig>) : {};
+
+  return {
+    ...CONFIG_V1,
+    ...lida,
+    aprender: { ...CONFIG_V1.aprender, ...lida.aprender },
+    ayurveda: { ...CONFIG_V1.ayurveda, ...lida.ayurveda },
+    cozinha: {
+      ...CONFIG_V1.cozinha,
+      ...lida.cozinha,
+      pesos: { ...CONFIG_V1.cozinha.pesos, ...lida.cozinha?.pesos },
+    },
+    jornada: { ...CONFIG_V1.jornada, ...lida.jornada },
+  };
+}

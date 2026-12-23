@@ -7,6 +7,11 @@
 export { recomendarDia, type OpcoesDoMotor } from './recomendar.js';
 export {
   CONFIG_V1,
+  lerConfig,
+  type ConfigAprender,
+  type ConfigAyurveda,
+  type ConfigCozinha,
+  type ConfigJornada,
   type EngineConfig,
   type Modificadores,
   type PesosDoRanking,
