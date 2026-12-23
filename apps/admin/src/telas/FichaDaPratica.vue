@@ -202,9 +202,9 @@
         <legend>Estrutura da prática</legend>
 
         <p class="explicacao largo">
-          O aluno vê esta divisão antes de começar. Os minutos precisam somar a duração da prática
-          — se não baterem, a tela passa a mentir sobre a aula. Pode deixar vazio enquanto não
-          souber: aí a seção simplesmente não aparece para ele.
+          O aluno vê esta divisão antes de começar. Os minutos precisam somar a duração da prática —
+          se não baterem, a tela passa a mentir sobre a aula. Pode deixar vazio enquanto não souber:
+          aí a seção simplesmente não aparece para ele.
         </p>
 
         <div class="partes largo">
@@ -224,7 +224,11 @@
           <button type="button" class="acrescentar" @click="acrescentarBloco">
             + Acrescentar bloco
           </button>
-          <span v-if="estrutura.length" class="soma" :class="{ bate: somaDosBlocos === ficha.duracaoMin }">
+          <span
+            v-if="estrutura.length"
+            class="soma"
+            :class="{ bate: somaDosBlocos === ficha.duracaoMin }"
+          >
             {{ somaDosBlocos }} de {{ ficha.duracaoMin }} min
           </span>
         </div>

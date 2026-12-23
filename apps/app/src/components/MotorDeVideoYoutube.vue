@@ -42,10 +42,7 @@ interface PlayerDoYoutube {
 }
 
 interface ApiDoYoutube {
-  Player: new (
-    elemento: HTMLElement,
-    opcoes: Record<string, unknown>,
-  ) => PlayerDoYoutube;
+  Player: new (elemento: HTMLElement, opcoes: Record<string, unknown>) => PlayerDoYoutube;
   PlayerState: { ENDED: number; PLAYING: number; PAUSED: number };
 }
 

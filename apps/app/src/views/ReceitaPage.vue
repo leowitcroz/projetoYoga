@@ -102,9 +102,7 @@
             <p class="ressalva">Leitura tradicional, sem valor de diagnóstico.</p>
           </section>
 
-          <p class="aviso">
-            Esta receita não substitui orientação de nutricionista ou médico.
-          </p>
+          <p class="aviso">Esta receita não substitui orientação de nutricionista ou médico.</p>
         </template>
       </div>
     </ion-content>

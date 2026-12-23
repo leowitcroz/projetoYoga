@@ -12,8 +12,8 @@
         <section class="bloco">
           <h2 class="bloco-titulo">Alergias e intolerâncias</h2>
           <p class="explicacao">
-            Receitas com o que você não pode comer deixam de aparecer na Cozinha. Você pode ligar
-            a exibição delas lá, com o aviso à vista.
+            Receitas com o que você não pode comer deixam de aparecer na Cozinha. Você pode ligar a
+            exibição delas lá, com o aviso à vista.
           </p>
 
           <p v-if="carregando" class="recado">Carregando...</p>

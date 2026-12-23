@@ -59,11 +59,7 @@ export class TrilhasController {
   }
 
   @Delete(':id')
-  remover(
-    @Param('id') id: string,
-    @UsuarioId() usuarioId: string,
-    @PapelDoUsuario() papel: Papel,
-  ) {
+  remover(@Param('id') id: string, @UsuarioId() usuarioId: string, @PapelDoUsuario() papel: Papel) {
     return this.trilhas.remover(id, usuarioId, papel);
   }
 }

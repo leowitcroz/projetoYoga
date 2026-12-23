@@ -137,7 +137,13 @@ export class TaxonomiaDaCozinhaService {
     dados: EdicaoDeTermoDaCozinhaDto,
     procurarPorSlug: (slug: string) => Promise<{ id: string; nome: string } | null>,
   ) {
-    const mudanca: { nome?: string; slug?: string; icone?: string | null; ordem?: number; ativo?: boolean } = {};
+    const mudanca: {
+      nome?: string;
+      slug?: string;
+      icone?: string | null;
+      ordem?: number;
+      ativo?: boolean;
+    } = {};
     if (dados.nome !== undefined && dados.nome.trim() !== atual.nome) {
       const slug = this.conferirSlug(dados.nome);
       const outro = await procurarPorSlug(slug);

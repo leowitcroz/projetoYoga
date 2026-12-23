@@ -5,12 +5,7 @@
       pessoa que não tem alergia nenhuma não teria como dizer isso, e o app
       ficaria perguntando para sempre.
     -->
-    <button
-      type="button"
-      class="nenhuma"
-      :class="{ ativa: nenhuma }"
-      @click="marcarNenhuma"
-    >
+    <button type="button" class="nenhuma" :class="{ ativa: nenhuma }" @click="marcarNenhuma">
       <ion-icon :icon="nenhuma ? checkmarkCircle : ellipseOutline" />
       Não tenho alergias nem intolerâncias
     </button>

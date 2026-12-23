@@ -62,12 +62,7 @@
               {{ textoDoBotao }}
             </button>
 
-            <button
-              v-if="aula.proximaAula"
-              type="button"
-              class="proxima"
-              @click="irParaProxima"
-            >
+            <button v-if="aula.proximaAula" type="button" class="proxima" @click="irParaProxima">
               Próxima aula
               <ion-icon :icon="arrowForwardOutline" aria-hidden="true" />
             </button>
@@ -233,11 +228,7 @@ async function aoChegarAoFim() {
   const posicao = player.value?.posicaoAtual();
   if (!aula.value || !posicao) return;
   try {
-    const resposta = await salvarProgressoDaAula(
-      aula.value.id,
-      posicao.segundos,
-      posicao.duracao,
-    );
+    const resposta = await salvarProgressoDaAula(aula.value.id, posicao.segundos, posicao.duracao);
     aula.value = { ...aula.value, concluida: resposta.concluida };
     if (resposta.concluida) await recarregarCurso();
   } catch {

@@ -171,8 +171,8 @@ const termo = ref('');
 /** A tela abre já filtrada quando vem de uma categoria ou objetivo da aba. */
 const escondidas = ref(0);
 const escolha = reactive<{ categoria?: string; objetivo?: string; comAlergenos?: boolean }>({});
-const temFiltro = computed(
-  () => Boolean(escolha.categoria || escolha.objetivo || termo.value.trim()),
+const temFiltro = computed(() =>
+  Boolean(escolha.categoria || escolha.objetivo || termo.value.trim()),
 );
 
 onMounted(async () => {

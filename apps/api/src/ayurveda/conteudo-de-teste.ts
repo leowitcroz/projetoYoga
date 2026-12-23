@@ -144,8 +144,7 @@ export const ORIENTACOES_DE_TESTE: OrientacaoDeTeste[] = [
     id: 'AYU-008',
     dosha: 'pitta',
     titulo: 'Uma pausa antes de responder',
-    resumo:
-      'Entre o que te incomodou e a sua resposta, hoje, caiba uma respiração inteira.',
+    resumo: 'Entre o que te incomodou e a sua resposta, hoje, caiba uma respiração inteira.',
     tradicao:
       'Irritação e pressa aparecem nos textos clássicos entre os sinais de Pitta aumentado. A sugestão tradicional é simples e antiga: esperar, respirar, e só então falar.',
     fisiologia:
@@ -191,8 +190,7 @@ export const ORIENTACOES_DE_TESTE: OrientacaoDeTeste[] = [
     id: 'AYU-011',
     dosha: 'kapha',
     titulo: 'Variar a rotina',
-    resumo:
-      'Hoje, troque uma coisa de lugar: o caminho, o horário, a ordem das tarefas.',
+    resumo: 'Hoje, troque uma coisa de lugar: o caminho, o horário, a ordem das tarefas.',
     tradicao:
       'Onde Vāta pede constância, Kapha pede o contrário: os textos clássicos associam o excesso de Kapha à acomodação, e indicam novidade e estímulo como contrapeso.',
     acoes: [
@@ -306,38 +304,179 @@ export const ORIENTACOES_DE_TESTE: OrientacaoDeTeste[] = [
 
 export const DICAS_DE_TESTE: DicaDeTeste[] = [
   // Vāta
-  { id: 'AYD-001', dosha: 'vata', texto: 'Uma refeição quente e tranquila ajuda a assentar o dia.', icone: 'restaurant-outline' },
-  { id: 'AYD-002', dosha: 'vata', texto: 'Água morna no lugar da gelada é a troca mais simples de hoje.', icone: 'water-outline' },
-  { id: 'AYD-003', dosha: 'vata', texto: 'A tradição liga Vāta ao seco: um fio de azeite no prato pronto é o contrapeso.', icone: 'nutrition-outline' },
-  { id: 'AYD-004', dosha: 'vata', texto: 'Fique mais tempo em menos posições, em vez de encadear muitas.', icone: 'leaf-outline' },
-  { id: 'AYD-005', dosha: 'vata', texto: 'Luz mais baixa na última hora do dia costuma acompanhar um adormecer mais fácil.', icone: 'moon-outline' },
-  { id: 'AYD-006', dosha: 'vata', texto: 'Se o dia for ficar cheio, escolha agora o horário de parar.', icone: 'time-outline' },
+  {
+    id: 'AYD-001',
+    dosha: 'vata',
+    texto: 'Uma refeição quente e tranquila ajuda a assentar o dia.',
+    icone: 'restaurant-outline',
+  },
+  {
+    id: 'AYD-002',
+    dosha: 'vata',
+    texto: 'Água morna no lugar da gelada é a troca mais simples de hoje.',
+    icone: 'water-outline',
+  },
+  {
+    id: 'AYD-003',
+    dosha: 'vata',
+    texto: 'A tradição liga Vāta ao seco: um fio de azeite no prato pronto é o contrapeso.',
+    icone: 'nutrition-outline',
+  },
+  {
+    id: 'AYD-004',
+    dosha: 'vata',
+    texto: 'Fique mais tempo em menos posições, em vez de encadear muitas.',
+    icone: 'leaf-outline',
+  },
+  {
+    id: 'AYD-005',
+    dosha: 'vata',
+    texto: 'Luz mais baixa na última hora do dia costuma acompanhar um adormecer mais fácil.',
+    icone: 'moon-outline',
+  },
+  {
+    id: 'AYD-006',
+    dosha: 'vata',
+    texto: 'Se o dia for ficar cheio, escolha agora o horário de parar.',
+    icone: 'time-outline',
+  },
 
   // Pitta
-  { id: 'AYD-007', dosha: 'pitta', texto: 'Entre o que incomodou e a resposta, caiba uma respiração inteira.', icone: 'heart-outline' },
-  { id: 'AYD-008', dosha: 'pitta', texto: 'A tradição liga Pitta ao calor: procure a sombra no miolo do dia.', icone: 'sunny-outline' },
-  { id: 'AYD-009', dosha: 'pitta', texto: 'Folhas verdes e pepino são o que os textos clássicos indicam para o calor.', icone: 'leaf-outline' },
-  { id: 'AYD-010', dosha: 'pitta', texto: 'Hoje, pratique sem cronômetro e sem contagem.', icone: 'flame-outline' },
-  { id: 'AYD-011', dosha: 'pitta', texto: 'Vá com calma na pimenta quando o dia já estiver intenso.', icone: 'flame-outline' },
-  { id: 'AYD-012', dosha: 'pitta', texto: 'Parar antes do limite também é prática.', icone: 'heart-outline' },
+  {
+    id: 'AYD-007',
+    dosha: 'pitta',
+    texto: 'Entre o que incomodou e a resposta, caiba uma respiração inteira.',
+    icone: 'heart-outline',
+  },
+  {
+    id: 'AYD-008',
+    dosha: 'pitta',
+    texto: 'A tradição liga Pitta ao calor: procure a sombra no miolo do dia.',
+    icone: 'sunny-outline',
+  },
+  {
+    id: 'AYD-009',
+    dosha: 'pitta',
+    texto: 'Folhas verdes e pepino são o que os textos clássicos indicam para o calor.',
+    icone: 'leaf-outline',
+  },
+  {
+    id: 'AYD-010',
+    dosha: 'pitta',
+    texto: 'Hoje, pratique sem cronômetro e sem contagem.',
+    icone: 'flame-outline',
+  },
+  {
+    id: 'AYD-011',
+    dosha: 'pitta',
+    texto: 'Vá com calma na pimenta quando o dia já estiver intenso.',
+    icone: 'flame-outline',
+  },
+  {
+    id: 'AYD-012',
+    dosha: 'pitta',
+    texto: 'Parar antes do limite também é prática.',
+    icone: 'heart-outline',
+  },
 
   // Kapha
-  { id: 'AYD-013', dosha: 'kapha', texto: 'Movimento logo ao acordar costuma acompanhar mais disposição na manhã.', icone: 'sunny-outline' },
-  { id: 'AYD-014', dosha: 'kapha', texto: 'A tradição liga Kapha ao peso: o gengibre aparece nos textos como contrapeso.', icone: 'flame-outline' },
-  { id: 'AYD-015', dosha: 'kapha', texto: 'Deixe a porção maior para o almoço, e não para o jantar.', icone: 'restaurant-outline' },
-  { id: 'AYD-016', dosha: 'kapha', texto: 'Trocar o caminho de sempre já é novidade suficiente para hoje.', icone: 'flower-outline' },
-  { id: 'AYD-017', dosha: 'kapha', texto: 'Uma folha amarga no prato é o sabor que os clássicos indicam aqui.', icone: 'nutrition-outline' },
-  { id: 'AYD-018', dosha: 'kapha', texto: 'Levantar sem voltar a deitar é a decisão mais difícil da manhã.', icone: 'bed-outline' },
+  {
+    id: 'AYD-013',
+    dosha: 'kapha',
+    texto: 'Movimento logo ao acordar costuma acompanhar mais disposição na manhã.',
+    icone: 'sunny-outline',
+  },
+  {
+    id: 'AYD-014',
+    dosha: 'kapha',
+    texto: 'A tradição liga Kapha ao peso: o gengibre aparece nos textos como contrapeso.',
+    icone: 'flame-outline',
+  },
+  {
+    id: 'AYD-015',
+    dosha: 'kapha',
+    texto: 'Deixe a porção maior para o almoço, e não para o jantar.',
+    icone: 'restaurant-outline',
+  },
+  {
+    id: 'AYD-016',
+    dosha: 'kapha',
+    texto: 'Trocar o caminho de sempre já é novidade suficiente para hoje.',
+    icone: 'flower-outline',
+  },
+  {
+    id: 'AYD-017',
+    dosha: 'kapha',
+    texto: 'Uma folha amarga no prato é o sabor que os clássicos indicam aqui.',
+    icone: 'nutrition-outline',
+  },
+  {
+    id: 'AYD-018',
+    dosha: 'kapha',
+    texto: 'Levantar sem voltar a deitar é a decisão mais difícil da manhã.',
+    icone: 'bed-outline',
+  },
 
   // Geral
-  { id: 'AYD-019', dosha: 'geral', texto: 'Uma refeição sem tela muda mais o dia do que parece.', icone: 'restaurant-outline' },
-  { id: 'AYD-020', dosha: 'geral', texto: 'Apoiar o garfo entre um bocado e outro é o jeito mais simples de comer devagar.', icone: 'time-outline' },
-  { id: 'AYD-021', dosha: 'geral', texto: 'Um copo de água morna antes do café é uma das rotinas mais antigas dos textos.', icone: 'water-outline' },
-  { id: 'AYD-022', dosha: 'geral', texto: 'Expirações mais longas que as inspirações costumam acompanhar mais quietude.', icone: 'leaf-outline' },
-  { id: 'AYD-023', dosha: 'geral', texto: 'Dormir sempre no mesmo horário pesa mais do que dormir muito numa noite.', icone: 'moon-outline' },
-  { id: 'AYD-024', dosha: 'geral', texto: 'Cinco minutos de silêncio não precisam ter finalidade nenhuma.', icone: 'heart-outline' },
-  { id: 'AYD-025', dosha: 'geral', texto: 'Antes de mudar a rotina, passe um dia só reparando nela.', icone: 'time-outline' },
-  { id: 'AYD-026', dosha: 'geral', texto: 'Sentar para comer, em vez de comer em pé, já é atenção à refeição.', icone: 'restaurant-outline' },
-  { id: 'AYD-027', dosha: 'geral', texto: 'O que você sente hoje pode não ser o que a leitura geral descreve. Vale mais o que você observa.', icone: 'flower-outline' },
-  { id: 'AYD-028', dosha: 'geral', texto: 'Caminhar um trecho do caminho conta como prática do dia.', icone: 'walk-outline' },
+  {
+    id: 'AYD-019',
+    dosha: 'geral',
+    texto: 'Uma refeição sem tela muda mais o dia do que parece.',
+    icone: 'restaurant-outline',
+  },
+  {
+    id: 'AYD-020',
+    dosha: 'geral',
+    texto: 'Apoiar o garfo entre um bocado e outro é o jeito mais simples de comer devagar.',
+    icone: 'time-outline',
+  },
+  {
+    id: 'AYD-021',
+    dosha: 'geral',
+    texto: 'Um copo de água morna antes do café é uma das rotinas mais antigas dos textos.',
+    icone: 'water-outline',
+  },
+  {
+    id: 'AYD-022',
+    dosha: 'geral',
+    texto: 'Expirações mais longas que as inspirações costumam acompanhar mais quietude.',
+    icone: 'leaf-outline',
+  },
+  {
+    id: 'AYD-023',
+    dosha: 'geral',
+    texto: 'Dormir sempre no mesmo horário pesa mais do que dormir muito numa noite.',
+    icone: 'moon-outline',
+  },
+  {
+    id: 'AYD-024',
+    dosha: 'geral',
+    texto: 'Cinco minutos de silêncio não precisam ter finalidade nenhuma.',
+    icone: 'heart-outline',
+  },
+  {
+    id: 'AYD-025',
+    dosha: 'geral',
+    texto: 'Antes de mudar a rotina, passe um dia só reparando nela.',
+    icone: 'time-outline',
+  },
+  {
+    id: 'AYD-026',
+    dosha: 'geral',
+    texto: 'Sentar para comer, em vez de comer em pé, já é atenção à refeição.',
+    icone: 'restaurant-outline',
+  },
+  {
+    id: 'AYD-027',
+    dosha: 'geral',
+    texto:
+      'O que você sente hoje pode não ser o que a leitura geral descreve. Vale mais o que você observa.',
+    icone: 'flower-outline',
+  },
+  {
+    id: 'AYD-028',
+    dosha: 'geral',
+    texto: 'Caminhar um trecho do caminho conta como prática do dia.',
+    icone: 'walk-outline',
+  },
 ];

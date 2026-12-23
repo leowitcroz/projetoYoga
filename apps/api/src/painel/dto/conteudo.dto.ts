@@ -46,15 +46,7 @@ const AREAS = [
 ];
 
 /** Os blocos que uma prática pode ter, na linguagem da biblioteca (PRA-01). */
-const BLOCOS = [
-  'preparacao',
-  'asanas',
-  'pranayama',
-  'meditacao',
-  'nidra',
-  'relaxamento',
-  'kriyas',
-];
+const BLOCOS = ['preparacao', 'asanas', 'pranayama', 'meditacao', 'nidra', 'relaxamento', 'kriyas'];
 
 /**
  * O quanto a prática entrega de cada coisa (0 a 5).

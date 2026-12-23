@@ -48,7 +48,11 @@
           <section v-if="inicio?.continueEstudando" class="bloco">
             <h2 class="bloco-titulo">Continue estudando</h2>
 
-            <button type="button" class="retomar" @click="abrirAula(inicio.continueEstudando.proxima.id)">
+            <button
+              type="button"
+              class="retomar"
+              @click="abrirAula(inicio.continueEstudando.proxima.id)"
+            >
               <capa-de-curso
                 :url="inicio.continueEstudando.curso.capaUrl"
                 :tema="inicio.continueEstudando.curso.tema"

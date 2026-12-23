@@ -129,8 +129,18 @@ describe('Ayurveda hoje (e2e)', () => {
 
   describe('o perfil ayurvédico', () => {
     it('quem tem dosha recebe o dele ou o geral, nunca o de outro', async () => {
-      const dias = ['2026-12-20', '2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24',
-        '2026-12-25', '2026-12-26', '2026-12-27', '2026-12-28', '2026-12-29'];
+      const dias = [
+        '2026-12-20',
+        '2026-12-21',
+        '2026-12-22',
+        '2026-12-23',
+        '2026-12-24',
+        '2026-12-25',
+        '2026-12-26',
+        '2026-12-27',
+        '2026-12-28',
+        '2026-12-29',
+      ];
 
       for (const dia of dias) {
         const resposta = await pedir(`/ayurveda/hoje?dia=${dia}`, tokenComPerfil).expect(200);

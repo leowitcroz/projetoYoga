@@ -138,7 +138,7 @@ ion-content.tela {
     url('../assets/folhas-topo.png') left -34px top -56px / 168px auto no-repeat,
     url('../assets/folhas-lado.png') right -62px center / 190px auto no-repeat,
     url('../assets/folhas-esquerda.png') left -74px top 66% / 182px auto no-repeat,
-    radial-gradient(70% 38% at 88% -4%, rgba(122, 146, 124, 0.20) 0%, transparent 70%),
+    radial-gradient(70% 38% at 88% -4%, rgba(122, 146, 124, 0.2) 0%, transparent 70%),
     radial-gradient(64% 34% at -12% 72%, rgba(199, 178, 148, 0.24) 0%, transparent 72%),
     var(--life-fundo);
 }

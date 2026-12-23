@@ -25,9 +25,7 @@ function achatar<
     categoria: { slug: string; nome: string };
     objetivos: { objetivo: { slug: string } }[];
   },
->(
-  receita: T,
-) {
+>(receita: T) {
   const { categoria, objetivos, ...resto } = receita;
   return {
     ...resto,

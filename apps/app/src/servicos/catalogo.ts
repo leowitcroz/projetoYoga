@@ -97,10 +97,10 @@ export function buscarAula(id: string): Promise<Aula> {
  * o PRA-05 pede (F4.13).
  */
 export function salvarProgressoDaPratica(id: string, segundos: number, duracao: number) {
-  return chamar<{ progresso: ProgressoDoVideo }>(
-    `/catalogo/${encodeURIComponent(id)}/progresso`,
-    { metodo: 'PATCH', corpo: { segundos, duracao: Math.floor(duracao) } },
-  );
+  return chamar<{ progresso: ProgressoDoVideo }>(`/catalogo/${encodeURIComponent(id)}/progresso`, {
+    metodo: 'PATCH',
+    corpo: { segundos, duracao: Math.floor(duracao) },
+  });
 }
 
 /** Nomes que aparecem na tela, no lugar dos códigos do banco. */

@@ -9,7 +9,8 @@
 
         <h1 class="titulo">Minhas Receitas</h1>
         <p class="subtitulo">
-          {{ receitas.length }} {{ receitas.length === 1 ? 'receita guardada' : 'receitas guardadas' }}
+          {{ receitas.length }}
+          {{ receitas.length === 1 ? 'receita guardada' : 'receitas guardadas' }}
         </p>
 
         <p v-if="carregando" class="recado">Carregando...</p>
@@ -42,7 +43,8 @@
                   </span>
                   <span v-if="receita.alergenosEmConflito.length" class="selo">
                     <ion-icon :icon="alertCircleOutline" />
-                    Contém {{ receita.alergenosEmConflito.map((a) => NOME_DA_ALERGIA[a] ?? a).join(', ') }}
+                    Contém
+                    {{ receita.alergenosEmConflito.map((a) => NOME_DA_ALERGIA[a] ?? a).join(', ') }}
                   </span>
                 </span>
               </button>

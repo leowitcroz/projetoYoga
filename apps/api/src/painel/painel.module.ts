@@ -12,7 +12,12 @@ import { TaxonomiaDaCozinhaService } from './taxonomia-da-cozinha.service.js';
 
 @Module({
   imports: [AuthModule],
-  controllers: [PainelController, TrilhasController, AlunosController, TaxonomiaDaCozinhaController],
+  controllers: [
+    PainelController,
+    TrilhasController,
+    AlunosController,
+    TaxonomiaDaCozinhaController,
+  ],
   providers: [PainelService, TrilhasService, AlunosService, TaxonomiaDaCozinhaService, PapeisGuard],
 })
 export class PainelModule {}

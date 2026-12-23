@@ -39,12 +39,7 @@
           />
 
           <div v-else class="capa-area">
-            <capa-da-pratica
-              :url="aula.capaUrl"
-              :modalidade="aula.modalidade"
-              alta
-              class="capa"
-            />
+            <capa-da-pratica :url="aula.capaUrl" :modalidade="aula.modalidade" alta class="capa" />
             <button
               v-if="temVideo"
               type="button"
@@ -65,7 +60,9 @@
             <h2 class="aula-titulo">{{ aula.titulo }}</h2>
             <p v-if="aula.professor" class="professor">{{ aula.professor }}</p>
             <p class="marcas">
-              <span class="marca">{{ NOME_DA_MODALIDADE[aula.modalidade] ?? aula.modalidade }}</span>
+              <span class="marca">{{
+                NOME_DA_MODALIDADE[aula.modalidade] ?? aula.modalidade
+              }}</span>
               <span class="marca">Nível: {{ nomeDoNivel(aula.nivelTecnico) }}</span>
             </p>
           </article>
@@ -86,12 +83,7 @@
             </ul>
           </section>
 
-          <button
-            v-if="temVideo && !tocando"
-            type="button"
-            class="iniciar"
-            @click="comecar"
-          >
+          <button v-if="temVideo && !tocando" type="button" class="iniciar" @click="comecar">
             {{ retomarEm > 0 ? 'Continuar prática' : 'Iniciar prática' }}
             <ion-icon :icon="arrowForwardOutline" />
           </button>
@@ -118,7 +110,6 @@
               </li>
             </ul>
           </section>
-
         </template>
       </div>
     </ion-content>
@@ -196,8 +187,7 @@ onMounted(async () => {
     const carregada = await buscarAula(String(rota.params.id));
     aula.value = carregada;
     guarda = criarGuardaDeProgresso({
-      salvar: ({ segundos, duracao }) =>
-        salvarProgressoDaPratica(carregada.id, segundos, duracao),
+      salvar: ({ segundos, duracao }) => salvarProgressoDaPratica(carregada.id, segundos, duracao),
     });
   } catch (problema) {
     erro.value = problema instanceof Error ? problema.message : 'Não foi possível abrir a aula';

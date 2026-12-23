@@ -65,7 +65,6 @@
             <button type="button" class="link" @click="criarConta">Criar conta</button>
           </p>
 
-
           <footer class="rodape">
             <span class="linha"></span>
             <img :src="lotus" alt="" class="lotus" />

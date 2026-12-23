@@ -7,7 +7,14 @@
 
 <script setup lang="ts">
 import { IonIcon } from '@ionic/vue';
-import { cafeOutline, iceCreamOutline, leafOutline, nutritionOutline, restaurantOutline, waterOutline } from 'ionicons/icons';
+import {
+  cafeOutline,
+  iceCreamOutline,
+  leafOutline,
+  nutritionOutline,
+  restaurantOutline,
+  waterOutline,
+} from 'ionicons/icons';
 import { computed } from 'vue';
 import { tomDaCategoria } from '@/servicos/cozinha';
 
@@ -30,9 +37,7 @@ const SIMBOLO: Record<string, string> = {
 };
 
 const icone = computed(() => SIMBOLO[props.categoria] ?? restaurantOutline);
-const tom = computed(
-  () => tomDaCategoria(props.categoria),
-);
+const tom = computed(() => tomDaCategoria(props.categoria));
 </script>
 
 <style scoped>

@@ -289,8 +289,7 @@ export const RECEITAS_DE_TESTE: ReceitaDeTeste[] = [
     ],
     nutricao:
       'Infusões sem cafeína são uma escolha comum no fim do dia, quando bebidas estimulantes costumam atrapalhar quem tem sono sensível.',
-    ayurveda:
-      'A tradição descreve a hortelã como refrescante e a indica nos períodos de calor.',
+    ayurveda: 'A tradição descreve a hortelã como refrescante e a indica nos períodos de calor.',
     alergenos: [],
     destaqueHoje: false,
   },
@@ -469,12 +468,7 @@ export const RECEITAS_DE_TESTE: ReceitaDeTeste[] = [
     destaqueTag: 'Digestão e leveza',
     categoria: 'doces',
     objetivos: ['digestao', 'sono'],
-    ingredientes: [
-      '3 maçãs em cubos',
-      '2 cravos-da-índia',
-      '1 pau de canela',
-      '100 ml de água',
-    ],
+    ingredientes: ['3 maçãs em cubos', '2 cravos-da-índia', '1 pau de canela', '100 ml de água'],
     preparo: [
       'Cozinhe tudo em fogo baixo por 15 minutos, tampado.',
       'Amasse levemente com o garfo.',
@@ -509,8 +503,7 @@ export const RECEITAS_DE_TESTE: ReceitaDeTeste[] = [
       'Junte a abóbora e a água, e cozinhe por 20 minutos.',
       'Bata até ficar cremoso e acerte o sal.',
     ],
-    nutricao:
-      'Refeições líquidas e quentes à noite são uma opção leve para quem janta tarde.',
+    nutricao: 'Refeições líquidas e quentes à noite são uma opção leve para quem janta tarde.',
     ayurveda:
       'A tradição indica caldos quentes no fim do dia e descreve a abóbora como alimento doce e aconchegante.',
     alergenos: [],

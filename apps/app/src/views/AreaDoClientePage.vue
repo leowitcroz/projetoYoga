@@ -175,7 +175,6 @@
           <blockquote>“{{ ditado.texto }}”</blockquote>
           <figcaption>{{ ditado.fonte }}</figcaption>
         </figure>
-
       </div>
     </ion-content>
   </ion-page>
@@ -719,5 +718,4 @@ function escolherSozinho() {
   font-size: 0.72rem;
   color: var(--life-texto-suave);
 }
-
 </style>

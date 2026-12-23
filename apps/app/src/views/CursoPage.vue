@@ -33,7 +33,11 @@
 
           <ul class="aulas">
             <li v-for="aula in curso.aulas" :key="aula.id">
-              <button type="button" class="aula" @click="router.push(`/tabs/aprender/aula/${aula.id}`)">
+              <button
+                type="button"
+                class="aula"
+                @click="router.push(`/tabs/aprender/aula/${aula.id}`)"
+              >
                 <span class="posicao" :class="{ feita: aula.concluida }">
                   <ion-icon v-if="aula.concluida" :icon="checkmarkOutline" />
                   <template v-else>{{ aula.ordem }}</template>

@@ -1,10 +1,7 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
 import { JwtGuard } from '../auth/jwt.guard.js';
 import { Papeis, PapeisGuard } from '../auth/papeis.guard.js';
-import {
-  EdicaoDeTermoDaCozinhaDto,
-  TermoDaCozinhaDto,
-} from './dto/taxonomia-da-cozinha.dto.js';
+import { EdicaoDeTermoDaCozinhaDto, TermoDaCozinhaDto } from './dto/taxonomia-da-cozinha.dto.js';
 import { TaxonomiaDaCozinhaService } from './taxonomia-da-cozinha.service.js';
 
 /**

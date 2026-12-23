@@ -75,7 +75,11 @@
 
         <ul v-else class="lista">
           <li v-for="curso in cursos" :key="curso.id">
-            <button type="button" class="curso" @click="router.push(`/tabs/aprender/curso/${curso.id}`)">
+            <button
+              type="button"
+              class="curso"
+              @click="router.push(`/tabs/aprender/curso/${curso.id}`)"
+            >
               <capa-de-curso :url="curso.capaUrl" :tema="curso.tema" class="curso-capa" />
               <span class="curso-texto">
                 <span class="curso-tema">{{ NOME_DO_TEMA[curso.tema] ?? curso.tema }}</span>

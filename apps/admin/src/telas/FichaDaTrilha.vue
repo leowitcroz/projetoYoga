@@ -280,7 +280,12 @@ async function salvarOrdem() {
   salvandoOrdem.value = true;
   erroDaOrdem.value = '';
   try {
-    aplicar(await definirOrdem(id.value, aulas.value.map((aula) => aula.id)));
+    aplicar(
+      await definirOrdem(
+        id.value,
+        aulas.value.map((aula) => aula.id),
+      ),
+    );
     recado.value = 'Ordem salva.';
   } catch (problema) {
     erroDaOrdem.value =

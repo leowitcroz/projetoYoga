@@ -52,16 +52,18 @@ export class AprenderService {
       select: { ...RESUMO_DO_CURSO, aulas: { select: { tipo: true } } },
     });
 
-    return cursos
-      .map(({ aulas, ...curso }) => ({
-        ...curso,
-        totalAulas: aulas.length,
-        tipos: [...new Set(aulas.map((aula) => aula.tipo))],
-      }))
-      // O filtro por tipo é sobre as aulas, não sobre o curso: "quero ler" quer
-      // dizer "curso que tem aula de texto", e isso não dá para pedir ao banco
-      // sem uma consulta bem mais complicada do que o catálogo merece.
-      .filter((curso) => !filtros.tipo || curso.tipos.includes(filtros.tipo));
+    return (
+      cursos
+        .map(({ aulas, ...curso }) => ({
+          ...curso,
+          totalAulas: aulas.length,
+          tipos: [...new Set(aulas.map((aula) => aula.tipo))],
+        }))
+        // O filtro por tipo é sobre as aulas, não sobre o curso: "quero ler" quer
+        // dizer "curso que tem aula de texto", e isso não dá para pedir ao banco
+        // sem uma consulta bem mais complicada do que o catálogo merece.
+        .filter((curso) => !filtros.tipo || curso.tipos.includes(filtros.tipo))
+    );
   }
 
   /** Os temas e níveis que existem no catálogo, para montar os filtros. */
@@ -268,7 +270,16 @@ export class AprenderService {
         ...RESUMO_DA_AULA,
         descricao: true,
         videoId: true,
-        curso: { select: { id: true, titulo: true, professor: true, tema: true, nivel: true, capaUrl: true } },
+        curso: {
+          select: {
+            id: true,
+            titulo: true,
+            professor: true,
+            tema: true,
+            nivel: true,
+            capaUrl: true,
+          },
+        },
       },
     });
     if (aulas.length === 0) return null;

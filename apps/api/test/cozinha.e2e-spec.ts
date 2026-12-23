@@ -97,7 +97,14 @@ describe('Cozinha (e2e)', () => {
     it('as seis categorias e os seis objetivos têm receita', async () => {
       // O que a tela oferece tem de levar a algum lugar: filtro que abre uma
       // lista vazia é pior do que filtro nenhum.
-      for (const categoria of ['cafe-da-manha', 'refeicoes', 'lanches', 'bebidas', 'chas', 'doces']) {
+      for (const categoria of [
+        'cafe-da-manha',
+        'refeicoes',
+        'lanches',
+        'bebidas',
+        'chas',
+        'doces',
+      ]) {
         const resposta = await pedir(`/cozinha/receitas?categoria=${categoria}`).expect(200);
         expect(resposta.body.receitas.length, `categoria vazia: ${categoria}`).toBeGreaterThan(0);
       }
@@ -152,7 +159,8 @@ describe('Cozinha (e2e)', () => {
     it('nenhum texto promete resultado (seção 9 do plano)', async () => {
       // A regra é não afirmar causa. Estes verbos são os que mais escapam ao
       // escrever receita: "melhora a digestão", "fortalece a imunidade".
-      const proibidos = /\b(reduz|melhora|cura|elimina|garante|previne|trata|fortalece|desintoxica)\b/i;
+      const proibidos =
+        /\b(reduz|melhora|cura|elimina|garante|previne|trata|fortalece|desintoxica)\b/i;
 
       for (const receita of RECEITAS_DE_TESTE) {
         expect(receita.nutricao, `promete em ${receita.id}`).not.toMatch(proibidos);
@@ -235,9 +243,7 @@ describe('Cozinha (e2e)', () => {
 
       // Nenhuma volta calada: tudo que conflita vem com o conflito dito.
       for (const receita of resposta.body.receitas) {
-        const conflito = receita.alergenos.filter((a: string) =>
-          ['gluten', 'lactose'].includes(a),
-        );
+        const conflito = receita.alergenos.filter((a: string) => ['gluten', 'lactose'].includes(a));
         expect(receita.alergenosEmConflito.sort()).toEqual(conflito.sort());
       }
     });

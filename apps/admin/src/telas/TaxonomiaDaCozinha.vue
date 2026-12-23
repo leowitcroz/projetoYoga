@@ -5,8 +5,8 @@
         <h1 class="titulo">Cozinha: categorias e objetivos</h1>
         <p class="subtitulo">
           São os filtros que o aluno vê na aba Cozinha. O endereço de cada um (o
-          <em>slug</em>) nasce do nome, então renomear muda o filtro no app. Para aposentar um termo,
-          desative em vez de apagar: as receitas que já o usam continuam de pé.
+          <em>slug</em>) nasce do nome, então renomear muda o filtro no app. Para aposentar um
+          termo, desative em vez de apagar: as receitas que já o usam continuam de pé.
         </p>
       </div>
     </header>
@@ -97,7 +97,12 @@
             </td>
             <td class="acoes">
               <template v-if="editando === termo.id">
-                <button type="button" class="link" :disabled="salvando" @click="salvarEdicao(grupo.tipo, termo)">
+                <button
+                  type="button"
+                  class="link"
+                  :disabled="salvando"
+                  @click="salvarEdicao(grupo.tipo, termo)"
+                >
                   Salvar
                 </button>
                 <button type="button" class="link" @click="editando = null">Cancelar</button>

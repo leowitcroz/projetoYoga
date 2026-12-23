@@ -207,7 +207,8 @@ onMounted(async () => {
     paraVoce.value = recomendadas.aulas;
     objetivoDoPerfil.value = recomendadas.objetivo;
   } catch (problema) {
-    erro.value = problema instanceof Error ? problema.message : 'Não foi possível abrir a biblioteca';
+    erro.value =
+      problema instanceof Error ? problema.message : 'Não foi possível abrir a biblioteca';
   }
 });
 

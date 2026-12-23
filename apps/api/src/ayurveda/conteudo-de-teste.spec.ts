@@ -41,10 +41,9 @@ describe('conteúdo do Ayurveda hoje (AYV-03)', () => {
     // ao aluno com o mesmo peso — é o que o AYV-03 manda separar.
     for (const orientacao of ORIENTACOES_DE_TESTE) {
       if (!orientacao.fisiologia) continue;
-      expect(
-        orientacao.fisiologia,
-        `fisiologia fala de doṣa: ${orientacao.id}`,
-      ).not.toMatch(/doṣa|dosha|vāta|vata|pitta|kapha|ayurv/i);
+      expect(orientacao.fisiologia, `fisiologia fala de doṣa: ${orientacao.id}`).not.toMatch(
+        /doṣa|dosha|vāta|vata|pitta|kapha|ayurv/i,
+      );
     }
   });
 
