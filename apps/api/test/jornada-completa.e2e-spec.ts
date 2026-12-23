@@ -2,11 +2,10 @@ import { Test, type TestingModule } from '@nestjs/testing';
 import { ValidationPipe, type INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
-import { CATALOGO_DE_TESTE } from '@life/motor';
 import { AppModule } from './../src/app.module.js';
 import { PrismaService } from './../src/prisma/prisma.service.js';
 import { TokensService } from './../src/auth/tokens.service.js';
-import { paraLinha } from './../src/hoje/tradutor.js';
+import { semearCatalogo } from './semear-catalogo.js';
 
 /**
  * F2.19 — a jornada inteira, do jeito que uma pessoa faz:
@@ -59,10 +58,7 @@ describe('Jornada completa (e2e)', () => {
     prisma = app.get(PrismaService);
     tokens = app.get(TokensService);
 
-    for (const conteudo of CATALOGO_DE_TESTE) {
-      const linha = paraLinha(conteudo);
-      await prisma.content.upsert({ where: { id: linha.id }, create: linha, update: linha });
-    }
+    await semearCatalogo(prisma);
   });
 
   afterAll(async () => {

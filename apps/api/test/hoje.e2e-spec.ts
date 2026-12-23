@@ -2,10 +2,9 @@ import { Test, type TestingModule } from '@nestjs/testing';
 import { ValidationPipe, type INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
-import { CATALOGO_DE_TESTE } from '@life/motor';
 import { AppModule } from './../src/app.module.js';
 import { PrismaService } from './../src/prisma/prisma.service.js';
-import { paraLinha } from './../src/hoje/tradutor.js';
+import { semearCatalogo } from './semear-catalogo.js';
 import { criarContaVerificada } from './conta-de-teste.js';
 
 /**
@@ -36,10 +35,7 @@ describe('Prática de hoje (e2e)', () => {
     prisma = app.get(PrismaService);
 
     // O catálogo precisa existir no banco para o motor ter o que escolher.
-    for (const conteudo of CATALOGO_DE_TESTE) {
-      const linha = paraLinha(conteudo);
-      await prisma.content.upsert({ where: { id: linha.id }, create: linha, update: linha });
-    }
+    await semearCatalogo(prisma);
 
     const conta = await criarContaVerificada(app, {
       nome: 'Ana de Teste',
