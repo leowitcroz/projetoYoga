@@ -31,7 +31,12 @@ export function criarTermo(tipo: Vocabulario, ficha: FichaDeTermo) {
   return chamar<TermoDaCozinha>(`/painel/cozinha/${tipo}`, { metodo: 'POST', corpo: ficha });
 }
 
-export function atualizarTermo(tipo: Vocabulario, id: string, ficha: FichaDeTermo) {
+/**
+ * `Partial` de propósito: o `PATCH /painel/cozinha/:tipo/:id` aceita todos os
+ * campos opcionais (`EdicaoDeTermoDaCozinhaDto`), e `alternarAtivo` manda só
+ * `{ ativo }`. Exigir `nome` aqui deixava o cliente mais restrito que a API.
+ */
+export function atualizarTermo(tipo: Vocabulario, id: string, ficha: Partial<FichaDeTermo>) {
   return chamar<TermoDaCozinha>(`/painel/cozinha/${tipo}/${id}`, {
     metodo: 'PATCH',
     corpo: ficha,
