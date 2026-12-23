@@ -11,32 +11,26 @@
         <p v-else-if="erro" class="recado">{{ erro }}</p>
 
         <template v-else-if="aula">
-          <!-- O vídeo só é carregado quando a pessoa toca: antes disso, o
-               YouTube não precisa ser contatado por quem só abriu a ficha. -->
-          <div v-if="tocando && urlDoVideo" class="player">
-            <iframe
-              :src="urlDoVideo"
-              :title="aula.titulo"
-              allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen"
-              allowfullscreen
-              referrerpolicy="strict-origin-when-cross-origin"
-            ></iframe>
-          </div>
+          <!-- EDU-07: o player fica na tela, em 16:9, e retoma de onde parou. -->
+          <video-player
+            v-if="aula.tipo !== 'texto'"
+            ref="player"
+            class="palco"
+            :provedor="aula.videoProvedor"
+            :fonte="aula.videoId"
+            :titulo="aula.titulo"
+            :retomar-em="aula.progresso.retomarEm"
+            @tocou="aoComecar"
+            @progresso="aoProgredir"
+            @parou="aoParar"
+            @fim="aoChegarAoFim"
+          />
 
-          <div v-else-if="aula.tipo !== 'texto'" class="capa-area">
-            <capa-de-curso :tema="aula.curso.tema" alta class="capa" :sem-simbolo="urlDoVideo !== null" />
-            <button
-              v-if="urlDoVideo"
-              type="button"
-              class="play"
-              :aria-label="`Assistir ${aula.titulo}`"
-              @click="tocando = true"
-            >
-              <ion-icon :icon="playSharp" />
-            </button>
-          </div>
+          <p v-if="retomou" class="retomada">
+            Você voltou de {{ relogio(aula.progresso.retomarEm) }}.
+          </p>
 
-          <button type="button" class="curso-link" @click="router.push(`/tabs/aprender/curso/${aula.curso.id}`)">
+          <button type="button" class="curso-link" @click="irParaCurso">
             {{ aula.curso.titulo }}
           </button>
           <h1 class="titulo">Aula {{ aula.ordem }} – {{ aula.titulo }}</h1>
@@ -53,23 +47,64 @@
             <p v-for="(paragrafo, indice) in paragrafos" :key="indice">{{ paragrafo }}</p>
           </article>
 
-          <p v-else-if="!urlDoVideo" class="aviso">
-            Esta aula ainda não tem mídia publicada. O professor envia pelo painel.
-          </p>
+          <div class="acoes">
+            <button
+              type="button"
+              class="concluir"
+              :class="{ feita: aula.concluida }"
+              :disabled="salvando"
+              @click="alternarConclusao"
+            >
+              <ion-icon
+                :icon="aula.concluida ? checkmarkCircle : checkmarkCircleOutline"
+                aria-hidden="true"
+              />
+              {{ textoDoBotao }}
+            </button>
 
-          <!-- EDU-02: marcar como concluída -->
-          <button
-            type="button"
-            class="concluir"
-            :class="{ feita: aula.concluida }"
-            :disabled="salvando || aula.concluida"
-            @click="marcarConcluida"
-          >
-            <ion-icon :icon="aula.concluida ? checkmarkCircle : checkmarkCircleOutline" />
-            {{ aula.concluida ? 'Aula concluída' : salvando ? 'Salvando...' : 'Marcar como concluída' }}
-          </button>
+            <button
+              v-if="aula.proximaAula"
+              type="button"
+              class="proxima"
+              @click="irParaProxima"
+            >
+              Próxima aula
+              <ion-icon :icon="arrowForwardOutline" aria-hidden="true" />
+            </button>
+          </div>
 
           <p v-if="erroAoSalvar" class="erro">{{ erroAoSalvar }}</p>
+
+          <!-- A sequência do curso, para saber onde esta aula cai. -->
+          <section v-if="curso && curso.aulas.length > 1" class="sequencia">
+            <h2 class="sub">Aulas deste curso</h2>
+            <ol class="lista">
+              <li v-for="item in curso.aulas" :key="item.id">
+                <button
+                  type="button"
+                  class="linha"
+                  :class="{ tocando: item.id === aula.id }"
+                  :aria-current="item.id === aula.id ? 'true' : undefined"
+                  @click="abrirAula(item.id)"
+                >
+                  <span class="selo" :class="{ feita: item.concluida }" aria-hidden="true">
+                    <ion-icon :icon="item.concluida ? checkmarkSharp : ellipseOutline" />
+                  </span>
+                  <span class="texto">
+                    <strong>{{ item.ordem }}. {{ item.titulo }}</strong>
+                    <small>
+                      {{ NOME_DO_TIPO[item.tipo] ?? item.tipo }} · {{ item.duracaoMin }} min
+                      <template v-if="item.id === aula.id"> · tocando agora</template>
+                      <template v-else-if="item.concluida"> · concluída</template>
+                    </small>
+                  </span>
+                  <span v-if="fracaoVista(item.progresso) > 0" class="trilho" aria-hidden="true">
+                    <span class="feito" :style="{ width: porcento(item.progresso) }"></span>
+                  </span>
+                </button>
+              </li>
+            </ol>
+          </section>
         </template>
       </div>
     </ion-content>
@@ -79,38 +114,47 @@
 <script setup lang="ts">
 import { IonContent, IonIcon, IonPage } from '@ionic/vue';
 import {
+  arrowForwardOutline,
   checkmarkCircle,
   checkmarkCircleOutline,
+  checkmarkSharp,
   chevronBackOutline,
-  playSharp,
+  ellipseOutline,
 } from 'ionicons/icons';
-import { computed, onMounted, ref } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
-import CapaDeCurso from '@/components/CapaDeCurso.vue';
-import { buscarAula, concluirAula, NOME_DO_TIPO, type AulaCompleta } from '@/servicos/aprender';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router';
+import VideoPlayer from '@/components/VideoPlayer.vue';
+import { criarGuardaDeProgresso } from '@/composicoes/guarda-de-progresso';
+import {
+  buscarAula,
+  buscarCurso,
+  concluirAula,
+  desmarcarAula,
+  fracaoVista,
+  NOME_DO_TIPO,
+  salvarProgressoDaAula,
+  type AulaCompleta,
+  type CursoCompleto,
+  type ProgressoDoVideo,
+} from '@/servicos/aprender';
 
 const rota = useRoute();
 const router = useRouter();
 
 const aula = ref<AulaCompleta | null>(null);
+const curso = ref<CursoCompleto | null>(null);
 const carregando = ref(true);
 const erro = ref('');
 const erroAoSalvar = ref('');
 const salvando = ref(false);
-const tocando = ref(false);
+const retomou = ref(false);
 
-const urlDoVideo = computed(() => {
-  const atual = aula.value;
-  if (!atual?.videoId || atual.videoProvedor !== 'youtube') return null;
+const player = ref<{
+  posicaoAtual: () => { segundos: number; duracao: number };
+  pausar: () => void;
+} | null>(null);
 
-  const parametros = new URLSearchParams({
-    rel: '0',
-    modestbranding: '1',
-    playsinline: '1',
-    autoplay: '1',
-  });
-  return `https://www.youtube-nocookie.com/embed/${atual.videoId}?${parametros.toString()}`;
-});
+let guarda: ReturnType<typeof criarGuardaDeProgresso> | null = null;
 
 const paragrafos = computed(() =>
   (aula.value?.texto ?? '')
@@ -119,31 +163,148 @@ const paragrafos = computed(() =>
     .filter((linha) => linha !== ''),
 );
 
-onMounted(async () => {
-  try {
-    aula.value = await buscarAula(String(rota.params.id));
-  } catch (problema) {
-    erro.value = problema instanceof Error ? problema.message : 'Não foi possível abrir a aula';
-  } finally {
-    carregando.value = false;
-  }
+const textoDoBotao = computed(() => {
+  if (salvando.value) return 'Salvando...';
+  return aula.value?.concluida ? 'Aula concluída' : 'Marcar como concluída';
 });
 
-async function marcarConcluida() {
-  if (!aula.value) return;
+function relogio(segundos: number): string {
+  const inteiro = Math.max(0, Math.floor(segundos));
+  return `${Math.floor(inteiro / 60)}:${String(inteiro % 60).padStart(2, '0')}`;
+}
+
+function porcento(progresso?: ProgressoDoVideo | null): string {
+  return `${Math.round(fracaoVista(progresso) * 100)}%`;
+}
+
+/**
+ * Carrega a aula e o curso.
+ *
+ * O `watch` com `immediate` em vez de `onMounted` porque o Ionic reaproveita
+ * a mesma tela ao navegar de uma aula para a próxima: com `onMounted`, tocar
+ * em "Próxima aula" trocaria a URL e deixaria a aula anterior na tela.
+ */
+watch(
+  () => rota.params.id,
+  async (id) => {
+    if (!id || rota.name !== 'aula-de-curso') return;
+
+    carregando.value = true;
+    erro.value = '';
+    erroAoSalvar.value = '';
+    retomou.value = false;
+    try {
+      const carregada = await buscarAula(String(id));
+      aula.value = carregada;
+      retomou.value = carregada.progresso.retomarEm > 0;
+      guarda = criarGuardaDeProgresso({
+        salvar: ({ segundos, duracao }) => salvarProgressoDaAula(carregada.id, segundos, duracao),
+      });
+      // O curso vem depois: a aula é o que a pessoa veio ver, e esperar as
+      // duas deixaria o player parado por causa da lista de baixo.
+      curso.value = await buscarCurso(carregada.curso.id);
+    } catch (problema) {
+      erro.value = problema instanceof Error ? problema.message : 'Não foi possível abrir a aula';
+    } finally {
+      carregando.value = false;
+    }
+  },
+  { immediate: true },
+);
+
+function aoComecar() {
+  guarda?.comecouATocar();
+}
+
+function aoProgredir(dados: { segundos: number; duracao: number }) {
+  void guarda?.aoProgredir(dados);
+}
+
+async function aoParar(dados: { segundos: number; duracao: number }) {
+  await guarda?.aoParar(dados);
+}
+
+/**
+ * Chegou ao fim: o servidor conclui sozinho aos 90%, e aqui só refletimos
+ * isso na tela. Marcar por conta própria faria a tela discordar do banco
+ * quando a duração medida não bater com a do catálogo.
+ */
+async function aoChegarAoFim() {
+  const posicao = player.value?.posicaoAtual();
+  if (!aula.value || !posicao) return;
+  try {
+    const resposta = await salvarProgressoDaAula(
+      aula.value.id,
+      posicao.segundos,
+      posicao.duracao,
+    );
+    aula.value = { ...aula.value, concluida: resposta.concluida };
+    if (resposta.concluida) await recarregarCurso();
+  } catch {
+    // Sem rede, o botão continua ali para marcar na mão.
+  }
+}
+
+async function alternarConclusao() {
+  const atual = aula.value;
+  if (!atual) return;
 
   salvando.value = true;
   erroAoSalvar.value = '';
   try {
-    await concluirAula(aula.value.id);
-    aula.value = { ...aula.value, concluida: true };
+    if (atual.concluida) await desmarcarAula(atual.id);
+    else await concluirAula(atual.id);
+    aula.value = { ...atual, concluida: !atual.concluida };
+    await recarregarCurso();
   } catch (problema) {
     erroAoSalvar.value =
-      problema instanceof Error ? problema.message : 'Não foi possível marcar agora';
+      problema instanceof Error ? problema.message : 'Não foi possível salvar agora';
   } finally {
     salvando.value = false;
   }
 }
+
+async function recarregarCurso() {
+  if (!aula.value) return;
+  try {
+    curso.value = await buscarCurso(aula.value.curso.id);
+  } catch {
+    // A lista continua mostrando o estado anterior. Não vale um erro na tela.
+  }
+}
+
+function irParaCurso() {
+  if (aula.value) router.push(`/tabs/aprender/curso/${aula.value.curso.id}`);
+}
+
+function abrirAula(id: string) {
+  if (id !== aula.value?.id) router.push(`/tabs/aprender/aula/${id}`);
+}
+
+function irParaProxima() {
+  if (aula.value?.proximaAula) abrirAula(aula.value.proximaAula.id);
+}
+
+/**
+ * Salva ao sair da tela.
+ *
+ * `onBeforeRouteLeave` e não só `onBeforeUnmount`: o Ionic mantém a página
+ * montada ao empilhar outra em cima, então sair para outra tela não
+ * desmontaria nada e o último trecho assistido se perderia.
+ */
+async function salvarOndeParou() {
+  const posicao = player.value?.posicaoAtual();
+  if (posicao) await guarda?.aoParar(posicao);
+}
+
+onBeforeRouteLeave(async () => {
+  player.value?.pausar();
+  await salvarOndeParou();
+});
+
+onBeforeUnmount(() => {
+  void salvarOndeParou();
+});
 </script>
 
 <style scoped>
@@ -169,49 +330,14 @@ async function marcarConcluida() {
   cursor: pointer;
 }
 
-.capa-area {
-  position: relative;
-  margin-bottom: 16px;
+.palco {
+  margin-bottom: 10px;
 }
 
-.capa {
-  border-radius: var(--life-raio);
-}
-
-.play {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 56px;
-  height: 56px;
-  display: grid;
-  place-items: center;
-  padding: 0;
-  background: rgba(255, 255, 255, 0.26);
-  border: 2px solid rgba(255, 255, 255, 0.85);
-  border-radius: 50%;
-  color: #fff;
-  font-size: 1.45rem;
-  cursor: pointer;
-}
-
-.player {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  margin-bottom: 16px;
-  background: #000;
-  border-radius: var(--life-raio);
-  overflow: hidden;
-}
-
-.player iframe {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  border: 0;
+.retomada {
+  margin: 0 0 12px;
+  font-size: 0.78rem;
+  color: var(--life-texto-suave);
 }
 
 .curso-link {
@@ -273,18 +399,14 @@ async function marcarConcluida() {
   margin-bottom: 0;
 }
 
-.aviso {
-  margin: 0 0 18px;
-  padding: 12px 14px;
-  background: var(--life-atencao-fundo);
-  border: 1px solid var(--life-atencao-borda);
-  border-radius: var(--life-raio-pequeno);
-  font-size: 0.85rem;
-  color: var(--life-texto-medio);
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
 .concluir {
-  width: 100%;
+  flex: 1 1 100%;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -306,6 +428,23 @@ async function marcarConcluida() {
 
 .concluir[disabled] {
   cursor: default;
+  opacity: 0.75;
+}
+
+.proxima {
+  flex: 1 1 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px;
+  background: none;
+  border: 1px solid var(--life-verde);
+  border-radius: 999px;
+  color: var(--life-verde-texto);
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
 }
 
 .erro {
@@ -313,6 +452,95 @@ async function marcarConcluida() {
   font-size: 0.85rem;
   text-align: center;
   color: #a33;
+}
+
+.sequencia {
+  margin-top: 24px;
+}
+
+.sub {
+  margin: 0 0 10px;
+  font-family: var(--life-serif);
+  font-size: 1.05rem;
+  color: var(--life-azul-profundo);
+}
+
+.lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.linha {
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+  padding: 10px 12px 12px;
+  background: var(--life-superficie);
+  border: 1px solid var(--life-borda);
+  border-radius: var(--life-raio-pequeno);
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.linha.tocando {
+  border-color: var(--life-verde);
+  background: var(--life-verde-suave);
+}
+
+.selo {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--life-ficha);
+  color: var(--life-texto-suave);
+  font-size: 0.8rem;
+}
+
+.selo.feita {
+  background: var(--life-verde);
+  color: #fff;
+}
+
+.texto {
+  display: block;
+  min-width: 0;
+}
+
+.texto strong {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--life-azul-profundo);
+}
+
+.texto small {
+  font-size: 0.76rem;
+  color: var(--life-texto-suave);
+}
+
+/* A barrinha mora na borda de baixo do cartão: ocupa altura nenhuma e não
+   empurra o texto. */
+.trilho {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--life-borda);
+}
+
+.feito {
+  display: block;
+  height: 100%;
+  background: var(--life-verde);
 }
 
 .recado {

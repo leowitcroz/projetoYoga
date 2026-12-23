@@ -2,6 +2,10 @@
   <ion-page>
     <ion-content :fullscreen="true" class="tela">
       <div class="conteudo">
+        <!-- Esta tela é centralizada e não tem cabeçalho de duas colunas como
+             as outras abas, então a marca fica presa no canto, fora do fluxo. -->
+        <marca-do-topo class="marca-do-canto" />
+
         <div class="avatar">
           <ion-icon :icon="personOutline" />
         </div>
@@ -74,6 +78,7 @@ import {
 } from 'ionicons/icons';
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
+import MarcaDoTopo from '@/components/MarcaDoTopo.vue';
 import { excluirConta, sair } from '@/servicos/conta';
 import { sessao } from '@/servicos/sessao';
 
@@ -167,6 +172,7 @@ async function confirmar() {
    é uma atmosfera só, igual em todas as abas. */
 
 .conteudo {
+  position: relative;
   box-sizing: border-box;
   min-height: 100%;
   display: flex;
@@ -174,6 +180,12 @@ async function confirmar() {
   align-items: center;
   padding: calc(32px + var(--ion-safe-area-top, 0px)) 20px
     calc(20px + var(--ion-safe-area-bottom, 0px));
+}
+
+.marca-do-canto {
+  position: absolute;
+  top: calc(28px + var(--ion-safe-area-top, 0px));
+  right: 20px;
 }
 
 .avatar {

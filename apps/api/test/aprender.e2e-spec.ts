@@ -4,7 +4,7 @@ import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { AppModule } from './../src/app.module.js';
 import { PrismaService } from './../src/prisma/prisma.service.js';
-import { CURSOS_DE_TESTE } from './../src/aprender/cursos-de-teste.js';
+import { semearCursos } from './../src/aprender/semear-cursos.js';
 import { criarContaVerificada } from './conta-de-teste.js';
 
 /**
@@ -46,19 +46,7 @@ describe('Aprender (e2e)', () => {
     await app.init();
     prisma = app.get(PrismaService);
 
-    for (const curso of CURSOS_DE_TESTE) {
-      const { aulas, ...dados } = curso;
-      await prisma.course.upsert({
-        where: { id: curso.id },
-        create: { ...dados, status: 'APROVADO' },
-        update: { ...dados, status: 'APROVADO' },
-      });
-      for (const [posicao, aula] of aulas.entries()) {
-        const id = `${curso.id}-A${String(posicao + 1).padStart(2, '0')}`;
-        const linha = { ...aula, cursoId: curso.id, ordem: posicao + 1 };
-        await prisma.lesson.upsert({ where: { id }, create: { id, ...linha }, update: linha });
-      }
-    }
+    await semearCursos(prisma);
 
     const conta = await aluno('principal', ['filosofia']);
     token = conta.accessToken;

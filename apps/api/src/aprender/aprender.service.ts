@@ -1,5 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { ProgressoDeVideoService } from '../video/progresso.service.js';
+import type { ProgressoDeVideoDto } from '../video/dto/progresso.dto.js';
 import type { FiltrosDeCursosDto } from './dto/filtros-de-cursos.dto.js';
 
 /** O que o app recebe de cada aula. Nunca o texto inteiro numa lista. */
@@ -31,7 +33,10 @@ const RESUMO_DO_CURSO = {
  */
 @Injectable()
 export class AprenderService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly progresso: ProgressoDeVideoService,
+  ) {}
 
   /** Catálogo de cursos, com filtros (EDU-01). */
   async listarCursos(filtros: FiltrosDeCursosDto) {
@@ -94,13 +99,26 @@ export class AprenderService {
     });
     if (!curso) throw new NotFoundException('Curso não encontrado');
 
-    const concluidas = await this.concluidasDoCurso(usuarioId, id);
+    // Numa consulta cada, não uma por aula: a lista do curso desenha a
+    // barrinha e o selo de concluída em cada linha.
+    const [concluidas, progressos] = await Promise.all([
+      this.concluidasDoCurso(usuarioId, id),
+      this.progresso.deVarias(
+        usuarioId,
+        'aula',
+        curso.aulas.map((aula) => aula.id),
+      ),
+    ]);
 
     return {
       ...curso,
       totalAulas: curso.aulas.length,
       concluidas: concluidas.size,
-      aulas: curso.aulas.map((aula) => ({ ...aula, concluida: concluidas.has(aula.id) })),
+      aulas: curso.aulas.map((aula) => ({
+        ...aula,
+        concluida: concluidas.has(aula.id),
+        progresso: progressos.get(aula.id) ?? null,
+      })),
     };
   }
 
@@ -122,21 +140,27 @@ export class AprenderService {
     });
     if (!aula) throw new NotFoundException('Aula não encontrada');
 
-    const evento = await this.prisma.lessonEvent.findUnique({
-      where: { userId_lessonId: { userId: usuarioId, lessonId: id } },
-      select: { concluidaEm: true },
-    });
+    const [evento, progresso, proxima] = await Promise.all([
+      this.prisma.lessonEvent.findUnique({
+        where: { userId_lessonId: { userId: usuarioId, lessonId: id } },
+        select: { concluidaEm: true },
+      }),
+      this.progresso.de(usuarioId, { aulaId: id }),
+      // A próxima aula do mesmo curso, pela ordem. `findFirst` com `gt` em vez
+      // de carregar o curso inteiro só para achar o vizinho de uma aula.
+      this.prisma.lesson.findFirst({
+        where: { cursoId: aula.curso.id, ordem: { gt: aula.ordem } },
+        orderBy: { ordem: 'asc' },
+        select: { id: true, titulo: true, ordem: true, tipo: true, duracaoMin: true },
+      }),
+    ]);
 
-    return { ...aula, concluida: evento !== null };
+    return { ...aula, concluida: evento !== null, progresso, proximaAula: proxima };
   }
 
   /** EDU-02: marcar como concluída. Repetir não duplica nem reinicia. */
   async concluirAula(id: string, usuarioId: string) {
-    const aula = await this.prisma.lesson.findFirst({
-      where: { id, curso: { status: 'APROVADO' } },
-      select: { id: true },
-    });
-    if (!aula) throw new NotFoundException('Aula não encontrada');
+    await this.exigirAula(id);
 
     await this.prisma.lessonEvent.upsert({
       where: { userId_lessonId: { userId: usuarioId, lessonId: id } },
@@ -145,6 +169,71 @@ export class AprenderService {
     });
 
     return { concluida: true };
+  }
+
+  /**
+   * EDU-02: desmarcar.
+   *
+   * Rota própria em vez de a mesma chamada alternar o estado. Com alternância,
+   * um toque repetido numa conexão ruim desmarcaria o que a pessoa acabou de
+   * marcar, e nem o app nem o servidor teriam como saber que foi engano. Aqui
+   * pedir de novo o que já está feito não muda nada.
+   */
+  async desmarcarAula(id: string, usuarioId: string) {
+    await this.exigirAula(id);
+
+    await this.prisma.lessonEvent.deleteMany({ where: { userId: usuarioId, lessonId: id } });
+
+    return { concluida: false };
+  }
+
+  /**
+   * Grava onde a pessoa parou e conclui a aula ao chegar aos 90% (EDU-07).
+   *
+   * A conclusão automática escreve o mesmo `LessonEvent` do botão, e não uma
+   * marca própria: para o resto do app, aula concluída é aula concluída, não
+   * importa se foi assistindo ou tocando no botão.
+   */
+  async registrarProgresso(id: string, usuarioId: string, dados: ProgressoDeVideoDto) {
+    await this.exigirAula(id);
+
+    const salvo = await this.progresso.registrar(
+      usuarioId,
+      { aulaId: id },
+      dados.segundos,
+      dados.duracao,
+    );
+
+    if (salvo.chegouAoFim) {
+      await this.prisma.lessonEvent.upsert({
+        where: { userId_lessonId: { userId: usuarioId, lessonId: id } },
+        create: { userId: usuarioId, lessonId: id },
+        update: {},
+      });
+    }
+
+    const { chegouAoFim, ...progresso } = salvo;
+    return { progresso, concluida: chegouAoFim };
+  }
+
+  /** Aulas começadas e não concluídas, da mais recente para a mais antiga. */
+  async continuarAssistindo(usuarioId: string) {
+    return this.progresso.continuarAssistindo(usuarioId);
+  }
+
+  /**
+   * Confere que a aula existe e é de um curso publicado.
+   *
+   * Sem isto, gravar progresso aceitaria um id inventado e criaria linhas
+   * apontando para nada — ou pior, para a aula de um curso ainda em rascunho,
+   * que o aluno não deveria nem saber que existe.
+   */
+  private async exigirAula(id: string) {
+    const aula = await this.prisma.lesson.findFirst({
+      where: { id, curso: { status: 'APROVADO' } },
+      select: { id: true },
+    });
+    if (!aula) throw new NotFoundException('Aula não encontrada');
   }
 
   /**

@@ -21,7 +21,7 @@ export class ErroDaApi extends Error {
 }
 
 interface Opcoes {
-  metodo?: 'GET' | 'POST' | 'PUT' | 'DELETE';
+  metodo?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   corpo?: unknown;
   /** Rotas públicas (login, registro) não mandam token nem tentam renovar. */
   publica?: boolean;

@@ -4,6 +4,27 @@ import { chamar } from './api.js';
 
 export type TipoDeAula = 'video' | 'audio' | 'texto';
 
+/** Onde a pessoa parou num vídeo (EDU-07). */
+export interface ProgressoDoVideo {
+  /** Onde o player deve recomeçar, já com o recuo que o servidor aplica. */
+  retomarEm: number;
+  /** O que foi gravado, sem recuo: é o que desenha a barrinha. */
+  segundosVistos: number;
+  /** O que o player mediu. Zero = ainda não sabemos o tamanho do vídeo. */
+  duracaoSeg: number;
+}
+
+/**
+ * Quanto do vídeo já foi visto, de 0 a 1.
+ *
+ * Sem duração conhecida devolve 0: desenhar uma barra a partir de uma
+ * duração inventada mostraria um progresso que não quer dizer nada.
+ */
+export function fracaoVista(progresso?: ProgressoDoVideo | null): number {
+  if (!progresso || progresso.duracaoSeg <= 0) return 0;
+  return Math.min(1, progresso.segundosVistos / progresso.duracaoSeg);
+}
+
 export interface CursoResumido {
   id: string;
   titulo: string;
@@ -22,6 +43,7 @@ export interface AulaResumida {
   tipo: TipoDeAula;
   duracaoMin: number;
   concluida?: boolean;
+  progresso?: ProgressoDoVideo | null;
 }
 
 export interface AulaDoDia extends AulaResumida {
@@ -61,7 +83,17 @@ export interface AulaCompleta extends AulaResumida {
   videoId: string | null;
   texto: string | null;
   concluida: boolean;
+  progresso: ProgressoDoVideo;
+  proximaAula: AulaResumida | null;
   curso: { id: string; titulo: string; professor: string | null; tema: string; nivel: number };
+}
+
+/** Uma linha do "Continuar assistindo" (EDU-07). */
+export interface AulaPelaMetade extends AulaResumida {
+  capaUrl: string | null;
+  ultimoAcessoEm: string;
+  progresso: ProgressoDoVideo;
+  curso: { id: string; titulo: string; tema: string; capaUrl: string | null };
 }
 
 export interface FiltrosDeCursos {
@@ -114,6 +146,27 @@ export function buscarAula(id: string): Promise<AulaCompleta> {
 
 export function concluirAula(id: string) {
   return chamar(`/aprender/aulas/${encodeURIComponent(id)}/conclusao`, { metodo: 'POST' });
+}
+
+/**
+ * Desmarcar é outra rota, e não a mesma alternando.
+ *
+ * Com alternancia, um toque repetido numa conexão ruim desmarcaria o que a
+ * pessoa acabou de marcar. Aqui pedir duas vezes dá no mesmo.
+ */
+export function desmarcarAula(id: string) {
+  return chamar(`/aprender/aulas/${encodeURIComponent(id)}/conclusao`, { metodo: 'DELETE' });
+}
+
+export function salvarProgressoDaAula(id: string, segundos: number, duracao: number) {
+  return chamar<{ progresso: ProgressoDoVideo; concluida: boolean }>(
+    `/aprender/aulas/${encodeURIComponent(id)}/progresso`,
+    { metodo: 'PATCH', corpo: { segundos, duracao: Math.floor(duracao) } },
+  );
+}
+
+export function buscarContinuarAssistindo(): Promise<AulaPelaMetade[]> {
+  return chamar<AulaPelaMetade[]>('/aprender/continuar-assistindo');
 }
 
 /** Nomes que aparecem na tela, no lugar dos códigos do banco. */

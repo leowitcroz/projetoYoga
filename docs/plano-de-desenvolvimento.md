@@ -1,6 +1,6 @@
 # LIFE 1.0 — Plano de Desenvolvimento (SDD)
 
-**Versão do documento:** 3.3 · **Data:** 23/12/2026
+**Versão do documento:** 3.6 · **Data:** 23/12/2026
 **Fontes:** Documento Mestre Motor LIFE 1.0 · Matriz Técnica 1.1 · Storytelling (Ana e Júlia) · telas de referência · [decisoes.md](decisoes.md)
 
 ---
@@ -266,6 +266,7 @@ Pipeline conforme a aba 08 da Matriz.
 | EDU-04 | Formações | Tratadas como trilhas longas, sem certificado |
 | EDU-05 | Aprenda hoje | Uma aula escolhida para o dia, igual para a pessoa durante todo o dia |
 | EDU-06 | Dica rápida | Uma dica curta que troca a cada dia, seguindo as regras de linguagem (seção 9) |
+| EDU-07 | Progresso do vídeo | Retoma de onde parou; salva sozinho enquanto assiste e ao sair; conclui a aula ao chegar a 90%; "Continuar assistindo" lista o que ficou pela metade, do mais recente para o mais antigo |
 
 ### AYV — Ayurveda
 
@@ -567,7 +568,7 @@ Pipeline conforme a aba 08 da Matriz.
 
 *Praticar*
 - [x] **F4.10** Biblioteca com filtros e aviso educativo para conteúdos fora das sugestões: PRA-01, PRA-02. *Antecipada da Fase 4 (seção 12).* A aba abre na biblioteca — busca, as seis áreas, "Para você" e os objetivos — e vira lista quando um filtro é escolhido.
-- [ ] **F4.11** Player de vídeo: PRA-03.
+- [ ] **F4.11** Player de vídeo: PRA-03. *Parcialmente feito no F5.1c: o player e a retomada existem; falta o streaming do provedor definitivo (P-03) e a ficha do painel que preenche o vídeo (F5.1b).*
 - [x] **F4.14** Tela da prática antes de começar, com a estrutura em blocos: PRA-07. *Antecipada da Fase 4 (seção 12).*
 - [ ] **F4.12** Escolher, instalar e configurar o plugin de áudio em segundo plano; controles na tela de bloqueio: PRA-04.
 - [ ] **F4.13** Feedback pós-prática e envio de eventos: PRA-05, PRA-06.
@@ -601,6 +602,7 @@ Pipeline conforme a aba 08 da Matriz.
 
 - [x] **F5.1** Aprender: trilhas, aula, progresso, "Continue estudando", formações como trilhas longas: EDU-01 a EDU-04. *Antecipada da Fase 5 (seção 12).* Inclui "Aprenda hoje" (EDU-05) e a dica do dia (EDU-06).
 - [ ] **F5.1b** Cadastro de curso e aula no painel pelos professores (o que alimenta o EDU-01 a EDU-04).
+- [x] **F5.1c** Assistir dentro do app: player próprio, retomada de onde parou, progresso salvo sozinho, conclusão a 90% e "Continuar assistindo": EDU-07, mais o PRA-03 do lado do Praticar. *Antecipada da Fase 5 e, em parte, da Fase 4 (seção 12).* O Praticar ganhou player e retomada; **concluir prática fica no F4.13**, com o feedback pós-prática.
 - [ ] **F5.2** Ayurveda: Meu Ayurveda, check-in semanal e refazer questionário: AYV-01, AYV-02 e AYV-04. *O AYV-03 saiu daqui e virou o F5.2a.*
 - [x] **F5.2a** Ayurveda hoje: orientação do dia e dica do dia, com "Entenda por quê": AYV-03. *Antecipada da Fase 5 (seção 12).*
 - [x] **F5.3** Cozinha: lista com filtros e receita com os dois blocos: COZ-01 e COZ-02. *Antecipada da Fase 5 (seção 12).*
@@ -756,6 +758,7 @@ Toda ideia nova entra aqui antes de virar código.
 
 | Data | Pedido | Impacto | Decisão |
 |---|---|---|---|
+| 23/12/2026 | **Assistir às aulas dentro do app**, sem sair para fora: player próprio com ±10s, velocidade, volume e tela cheia; retomar de onde parou; progresso salvo sozinho; conclusão automática a 90%; "Continuar assistindo"; barrinha de progresso e selo de concluída nos cards | **Alto.** Junta o **F4.11 (PRA-03)**, da Fase 4 e não iniciada, com um progresso de vídeo que não era requisito de ninguém — vira o **EDU-07**. Três pontos do pedido não cabem como vieram: (a) `duration_seconds` na aula duplicaria o `duracaoMin` de catálogo, e duas durações editoriais divergem; (b) um `user_video_progress` com um `content_id` só não tem chave estrangeira, porque prática (`Content`) e aula (`Lesson`) são entidades diferentes; (c) um `is_completed` próprio duplicaria o `LessonEvent`, que o "Continue estudando" já lê | **Aprovado** por Leonardo em 23/12. **Decidido:** (1) **dois motores** — vídeo nosso (MP4, e HLS quando vier o Mux) ganha os controles completos, e o YouTube fica com os controles dele, porque sobrepor a nossa barra à deles vai contra os Termos; (2) o seed usa **MP4 públicos conferidos respondendo** (o bucket do Google, o mais citado, hoje devolve 403) — conteúdo de teste, não serve para demonstrar ao Marcos; (3) a aba **Praticar ganha player e retomada, mas não "concluir"**: concluir prática grava `PracticeEvent`, que é o histórico do motor, e isso é PRA-05/PRA-06 (F4.13), junto do feedback pós-prática. A duração real fica na linha de progresso, o progresso tem uma coluna por entidade com FK, e os 90% escrevem o `LessonEvent` em vez de um segundo booleano |
 | 11/09/2026 | Perguntar **"o que você busca?" todos os dias** | Alto: mudaria o Bloco 3 e o ranking | **Recusado / esclarecido** pelo cliente no mesmo dia: as perguntas de objetivo, relação com o Yoga, saúde, Ayurveda e preferências são **só na criação da conta**. Diário é só o check-in ("como você está hoje?"), que leva à recomendação. Virou CHK-06 |
 | 11/09/2026 | Antecipar a tela de **login** (visual, com as imagens da marca) da Fase 4 para agora, para mostrar ao cliente | Baixo. A tela é só visual: validação no próprio aparelho, sem API. Na Fase 2 ela é ligada ao AUTH-03 e na Fase 4 recebe o tema completo | **Aprovado** por Leonardo. Feito em `apps/app/src/views/LoginPage.vue` |
 | 12/09/2026 | Publicar o protótipo na **Vercel** para testar no celular pelo navegador, sem gerar o app | Baixo. É só a versão web do protótipo, sem API e sem dados reais. A hospedagem de produção continua na Fase 7 (P-04) | **Aprovado** por Leonardo. `vercel.json` na raiz |
@@ -782,6 +785,7 @@ Toda ideia nova entra aqui antes de virar código.
 | 1.0 | 10/09/2026 | Primeira versão |
 | 1.1 | 10/09/2026 | Fases detalhadas com tarefas (F0.1 a F7.14), dependências, entregáveis e critérios de saída; novo requisito MOT-20 (aprendizado); nova pendência P-07; EU-02 movido para a Fase 6; módulos Aprender e Ayurveda renomeados para EDU e AYV |
 | 1.2 | 11/09/2026 | Fase 0: TypeScript 6.0 (limite do typescript-eslint), Vitest também na API (Nest 12), NestJS 12 em ESM e Prisma 7; banco local decidido (Docker, porta 5433); API na porta 3100 |
+| 3.6 | 23/12/2026 | Assistir dentro do app (F5.1c, antecipado): player próprio com dois motores, retomada de onde parou, progresso salvo sozinho, conclusão a 90% e "Continuar assistindo". Novo requisito EDU-07; o F4.11 (PRA-03) fica parcialmente atendido (seção 12) |
 | 3.5 | 23/12/2026 | Aba Ayurveda (F5.2a, antecipado): "Ayurveda hoje" com orientação e dica do dia por dosha e a tela "Entenda por quê", com tradição e fisiologia em blocos separados (AYV-03, seção 12) |
 | 3.4 | 23/12/2026 | Categorias e objetivos de receita no banco, com CRUD no painel e chips carregados da API. Novo requisito COZ-04 (seção 12) |
 | 3.3 | 23/12/2026 | Alergias no perfil (fecha o ONB-06), Minhas Receitas (COZ-03) e os avisos de alergia na Cozinha. O COZ-01 passa a ser cumprido (seção 12) |

@@ -29,6 +29,29 @@ O plano completo está em [plano-de-desenvolvimento.md](plano-de-desenvolvimento
 
 ## Linha do tempo
 
+### 23/12/2026 (assistir dentro do app)
+
+- **O player virou nosso (F5.1c, EDU-07 + PRA-03).** Antes havia um `<iframe>` do YouTube e nada mais: sem progresso, sem retomada, e **nenhuma aula ou prática do seed tinha mídia**, então o player nunca pôde ser exercitado. Agora o vídeo toca na tela, retoma de onde parou e salva sozinho.
+- **Dois motores, e isso é uma escolha, não uma limitação de pressa.** Vídeo nosso (MP4 hoje, HLS quando vier o Mux) ganha a barra completa — ±10s, velocidade, volume, tela cheia. O YouTube fica com os controles dele: sobrepor a nossa barra à deles vai contra os Termos de Serviço.
+- **A duração real mora na linha de progresso, não na aula.** `duracaoMin` é o que o professor digitou; a regra dos 90% precisa do que o player mediu. Um campo só obrigaria os dois significados a conviver no mesmo número.
+- **O progresso tem uma coluna por entidade, com chave estrangeira.** Prática (`Content`) e aula (`Lesson`) são coisas diferentes: um `conteudoId` genérico não teria FK para nenhuma das duas, e aula apagada deixaria progresso órfão. Um CHECK no banco garante que exatamente uma das duas é preenchida — conferido nos dois sentidos, sem alvo e com dois.
+- **Não criei um `is_completed` próprio.** Quem responde "a aula terminou?" continua sendo o `LessonEvent`, que o "Continue estudando" já lê; os 90% escrevem esse mesmo evento. Dois lugares com a mesma resposta acabam discordando.
+- **Desmarcar é `DELETE`, não a mesma rota alternando.** Com alternância, um toque repetido numa conexão ruim desmarcaria o que a pessoa acabou de marcar, e ninguém teria como saber que foi engano.
+- **A trava que impede o pior defeito possível:** um `<video>` avisa tempo zero enquanto carrega e enquanto procura a posição salva. Sem ela, abrir uma aula já começada gravaria zero por cima do progresso — a retomada seria destruída pelo ato de abrir a tela. Há teste para isso, e para a duração zero, que concluiria toda aula no primeiro envio.
+- **"Continuar assistindo" não é o "Continue estudando".** Aquele mostra a próxima aula de um curso em andamento, que a pessoa talvez nem tenha aberto; este mostra o que ficou pela metade. Os dois aparecem na mesma tela, com nomes que os separam.
+- **O Praticar ganhou player e retomada, mas não "concluir".** Concluir prática grava `PracticeEvent`, que é o histórico de onde o motor tira as recomendações, e vem junto do feedback pós-prática do PRA-05. Metade disso agora deixaria o motor aprendendo com registro incompleto. Fica no F4.13.
+- **O seed usa MP4 públicos conferidos respondendo**, porque os mais citados morreram: o bucket `gtv-videos-bucket` do Google devolve 403 e o `test-videos.co.uk` devolve 404. São trailers e animações livres — material de teste, **não serve para demonstrar ao Marcos**.
+- A semeadura dos cursos estava duplicada entre o seed e o teste de ponta a ponta, e só um dos dois teria ganhado vídeo. Virou `semearCursos`, como já tinha sido feito na Cozinha.
+- 383 testes passando (eram 332), com 31 novos de ponta a ponta e 20 de regra pura. Conferido no navegador: toca, salva aos 16 segundos, salva de novo ao sair e reabre em 0:13.
+
+### 23/12/2026 (a logo no canto das abas)
+
+- **A logo passou a assinar o canto superior direito das abas** — Praticar, Aprender, Ayurveda, Cozinha e Eu —, em 38 px, num componente só (`MarcaDoTopo.vue`). O canto direito do cabeçalho é o único espaço livre e constante do app.
+- **A aba Hoje ficou de fora:** aquele canto é do avatar, e dois donos do mesmo lugar não cabem. Ela continua com a marca d'água do anel, a 6%.
+- **O cabeçalho das abas virou uma linha de dois** (texto à esquerda, marca à direita) em vez de a logo ficar posicionada por cima: assim um título comprido quebra antes da marca, em vez de passar por baixo dela.
+- **A marca d'água saiu da aba Ayurveda**, onde ficaria atrás da logo nova, no mesmo canto.
+- Antes disto, tentei a logo na **assinatura do rodapé**, no lugar do lótus. Leonardo não aprovou e as mudanças foram desfeitas.
+
 ### 23/12/2026 (aba Ayurveda)
 
 - **A aba Ayurveda saiu do nada (F5.2a, AYV-03)**, antecipada da Fase 5: "Ayurveda hoje" com a orientação do dia, a dica rápida e a tela "Entenda por quê". Era um `PlaceholderPage`.

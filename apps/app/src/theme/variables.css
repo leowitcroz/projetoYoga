@@ -231,6 +231,30 @@ ion-content.tela {
 }
 
 /*
+ * A marca no canto superior direito.
+ *
+ * As telas de aba abrem com título e subtítulo e nada à direita: é o único
+ * canto livre e constante do app, e é ali que a logo assina. Onde o canto já
+ * é de outra coisa — o avatar da aba Hoje — ela não entra, para não haver
+ * dois donos do mesmo lugar.
+ *
+ * O cabeçalho vira uma linha de dois: o texto de um lado, a marca do outro.
+ * Com a marca posicionada por cima, um título comprido passaria por baixo
+ * dela; aqui o título quebra antes.
+ */
+.topo-com-marca {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+/* Sem isto, um título longo estoura a coluna em vez de quebrar. */
+.topo-com-marca > :first-child {
+  min-width: 0;
+}
+
+/*
  * O LIFE é um app de celular que também abre no navegador.
  *
  * Numa janela larga ele se esticava de ponta a ponta: a capa da prática virava

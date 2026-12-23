@@ -45,6 +45,17 @@
                   </span>
                 </span>
                 <ion-icon :icon="chevronForwardOutline" class="seta" />
+
+                <!-- EDU-07: barrinha de quem começou e não terminou. Some
+                     quando a aula é concluída, que é o que o número com o
+                     visto já diz. -->
+                <span
+                  v-if="!aula.concluida && fracaoVista(aula.progresso) > 0"
+                  class="trilho"
+                  aria-hidden="true"
+                >
+                  <span class="feito" :style="{ width: porcento(aula.progresso) }"></span>
+                </span>
               </button>
             </li>
           </ul>
@@ -62,11 +73,17 @@ import { useRoute, useRouter } from 'vue-router';
 import CapaDeCurso from '@/components/CapaDeCurso.vue';
 import {
   buscarCurso,
+  fracaoVista,
   nomeDoNivel,
   NOME_DO_TEMA,
   NOME_DO_TIPO,
   type CursoCompleto,
+  type ProgressoDoVideo,
 } from '@/servicos/aprender';
+
+function porcento(progresso?: ProgressoDoVideo | null): string {
+  return `${Math.round(fracaoVista(progresso) * 100)}%`;
+}
 
 const rota = useRoute();
 const router = useRouter();
@@ -201,6 +218,8 @@ onMounted(async () => {
 }
 
 .aula {
+  position: relative;
+  overflow: hidden;
   width: 100%;
   display: flex;
   align-items: center;
@@ -211,6 +230,22 @@ onMounted(async () => {
   border-radius: var(--life-raio-pequeno);
   text-align: left;
   cursor: pointer;
+}
+
+/* Na borda de baixo do cartão: não ocupa altura e não empurra o texto. */
+.trilho {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--life-borda);
+}
+
+.feito {
+  display: block;
+  height: 100%;
+  background: var(--life-verde);
 }
 
 .posicao {

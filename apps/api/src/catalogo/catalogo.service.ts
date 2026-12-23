@@ -1,5 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { ProgressoDeVideoService } from '../video/progresso.service.js';
+import type { ProgressoDeVideoDto } from '../video/dto/progresso.dto.js';
 import type { FiltrosDoCatalogoDto } from './dto/filtros.dto.js';
 
 /**
@@ -11,7 +13,10 @@ import type { FiltrosDoCatalogoDto } from './dto/filtros.dto.js';
  */
 @Injectable()
 export class CatalogoService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly progresso: ProgressoDeVideoService,
+  ) {}
 
   async listar(filtros: FiltrosDoCatalogoDto) {
     const where: Record<string, unknown> = { status: 'APROVADO' };
@@ -161,7 +166,7 @@ export class CatalogoService {
     return linhas.map((linha) => linha.modalidade);
   }
 
-  async detalhar(id: string) {
+  async detalhar(id: string, usuarioId: string) {
     const conteudo = await this.prisma.content.findFirst({
       where: { id, status: 'APROVADO' },
       select: {
@@ -185,6 +190,42 @@ export class CatalogoService {
     });
 
     if (!conteudo) throw new NotFoundException('Aula não encontrada');
-    return conteudo;
+
+    const progresso = await this.progresso.de(usuarioId, { conteudoId: id });
+    return { ...conteudo, progresso };
+  }
+
+  /**
+   * Onde a pessoa parou na prática (parte do PRA-03).
+   *
+   * Diferente da aula de curso, chegar ao fim aqui **não** marca nada: a
+   * prática concluída grava um `PracticeEvent`, que é o histórico de onde o
+   * motor tira as recomendações, e esse evento vem acompanhado do feedback
+   * pós-prática que o PRA-05 pede. Gravar só a metade disso agora deixaria o
+   * motor aprendendo com um histórico pela metade. Fica para o F4.13.
+   */
+  async registrarProgresso(id: string, usuarioId: string, dados: ProgressoDeVideoDto) {
+    const conteudo = await this.prisma.content.findFirst({
+      where: { id, status: 'APROVADO' },
+      select: { id: true },
+    });
+    if (!conteudo) throw new NotFoundException('Aula não encontrada');
+
+    const salvo = await this.progresso.registrar(
+      usuarioId,
+      { conteudoId: id },
+      dados.segundos,
+      dados.duracao,
+    );
+
+    // `chegouAoFim` fica de fora da resposta: aqui ele não quer dizer nada
+    // até existir o evento de prática concluída (F4.13).
+    return {
+      progresso: {
+        segundosVistos: salvo.segundosVistos,
+        duracaoSeg: salvo.duracaoSeg,
+        retomarEm: salvo.retomarEm,
+      },
+    };
   }
 }

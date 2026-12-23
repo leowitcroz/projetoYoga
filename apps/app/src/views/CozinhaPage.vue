@@ -2,9 +2,12 @@
   <ion-page>
     <ion-content :fullscreen="true" class="tela">
       <div class="conteudo">
-        <header class="topo">
-          <h1 class="titulo">Cozinha Saudável</h1>
-          <p class="subtitulo">Alimentação consciente para o seu dia.</p>
+        <header class="topo topo-com-marca">
+          <div>
+            <h1 class="titulo">Cozinha Saudável</h1>
+            <p class="subtitulo">Alimentação consciente para o seu dia.</p>
+          </div>
+          <marca-do-topo />
         </header>
 
         <label class="busca">
@@ -145,6 +148,7 @@ import {
 import { onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import CapaDeReceita from '@/components/CapaDeReceita.vue';
+import MarcaDoTopo from '@/components/MarcaDoTopo.vue';
 import { iconeDaCozinha } from '@/dados/icones-da-cozinha';
 import { usarTaxonomiaDaCozinha } from '@/composicoes/taxonomia-da-cozinha';
 import {

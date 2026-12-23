@@ -1,5 +1,6 @@
-import { Controller, Get, Param, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Patch, Query, UseGuards } from '@nestjs/common';
 import { JwtGuard, UsuarioId } from '../auth/jwt.guard.js';
+import { ProgressoDeVideoDto } from '../video/dto/progresso.dto.js';
 import { CatalogoService } from './catalogo.service.js';
 import { FiltrosDoCatalogoDto } from './dto/filtros.dto.js';
 
@@ -32,7 +33,18 @@ export class CatalogoController {
   }
 
   @Get(':id')
-  detalhar(@Param('id') id: string) {
-    return this.catalogo.detalhar(id);
+  detalhar(@Param('id') id: string, @UsuarioId() usuarioId: string) {
+    return this.catalogo.detalhar(id, usuarioId);
+  }
+
+  /** Onde a pessoa parou no vídeo da prática (PRA-03). */
+  @Patch(':id/progresso')
+  @HttpCode(200)
+  salvarProgresso(
+    @Param('id') id: string,
+    @UsuarioId() usuarioId: string,
+    @Body() dados: ProgressoDeVideoDto,
+  ) {
+    return this.catalogo.registrarProgresso(id, usuarioId, dados);
   }
 }

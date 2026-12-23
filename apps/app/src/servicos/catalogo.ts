@@ -1,4 +1,5 @@
 import { chamar } from './api.js';
+import type { ProgressoDoVideo } from './aprender.js';
 
 /**
  * A biblioteca de aulas.
@@ -36,6 +37,7 @@ export interface Aula extends AulaDaLista {
   videoId?: string | null;
   trilhaId?: string | null;
   ordemTrilha?: number | null;
+  progresso?: ProgressoDoVideo | null;
 }
 
 export interface FiltrosDoCatalogo {
@@ -85,6 +87,20 @@ export function listarModalidades(): Promise<string[]> {
 
 export function buscarAula(id: string): Promise<Aula> {
   return chamar<Aula>(`/catalogo/${encodeURIComponent(id)}`);
+}
+
+/**
+ * Onde a pessoa parou no vídeo da prática (PRA-03).
+ *
+ * Chegar ao fim aqui não marca prática concluída: isso grava um evento que
+ * alimenta o motor de recomendação, e vem junto do feedback pós-prática que
+ * o PRA-05 pede (F4.13).
+ */
+export function salvarProgressoDaPratica(id: string, segundos: number, duracao: number) {
+  return chamar<{ progresso: ProgressoDoVideo }>(
+    `/catalogo/${encodeURIComponent(id)}/progresso`,
+    { metodo: 'PATCH', corpo: { segundos, duracao: Math.floor(duracao) } },
+  );
 }
 
 /** Nomes que aparecem na tela, no lugar dos códigos do banco. */

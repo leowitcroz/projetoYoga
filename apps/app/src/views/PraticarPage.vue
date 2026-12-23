@@ -4,9 +4,12 @@
       <div class="conteudo">
         <!-- Biblioteca: a porta de entrada (PRA-01) -->
         <template v-if="!temFiltro">
-          <header class="topo">
-            <h1 class="titulo">O que você quer praticar?</h1>
-            <p class="subtitulo">Biblioteca de atividades.</p>
+          <header class="topo topo-com-marca">
+            <div>
+              <h1 class="titulo">O que você quer praticar?</h1>
+              <p class="subtitulo">Biblioteca de atividades.</p>
+            </div>
+            <marca-do-topo />
           </header>
 
           <label class="busca">
@@ -141,6 +144,7 @@ import { chevronBackOutline, playCircleOutline, searchOutline } from 'ionicons/i
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import CapaDaPratica from '@/components/CapaDaPratica.vue';
+import MarcaDoTopo from '@/components/MarcaDoTopo.vue';
 import IconeDaArea from '@/components/IconeDaArea.vue';
 import { usarArrasteDaFaixa } from '@/composicoes/arraste-da-faixa';
 import {

@@ -21,17 +21,22 @@
             </p>
           </header>
 
-          <!-- PRA-03: a capa segura o play até a pessoa pedir; só então o -->
-          <!-- vídeo é carregado, para o YouTube não ser contatado antes disso. -->
-          <div v-if="tocando && urlDoVideo" class="player">
-            <iframe
-              :src="urlDoVideo"
-              :title="aula.titulo"
-              allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen"
-              allowfullscreen
-              referrerpolicy="strict-origin-when-cross-origin"
-            ></iframe>
-          </div>
+          <!-- PRA-03: a capa segura o play até a pessoa pedir; só então a
+               mídia é carregada, para a ficha não baixar vídeo de quem só veio
+               ler o que a prática inclui. -->
+          <video-player
+            v-if="tocando && temVideo"
+            ref="player"
+            class="palco"
+            :provedor="aula.videoProvedor"
+            :fonte="aula.videoId"
+            :titulo="aula.titulo"
+            :poster="aula.capaUrl"
+            :retomar-em="aula.progresso?.retomarEm ?? 0"
+            @tocou="aoComecar"
+            @progresso="aoProgredir"
+            @parou="aoParar"
+          />
 
           <div v-else class="capa-area">
             <capa-da-pratica
@@ -41,7 +46,7 @@
               class="capa"
             />
             <button
-              v-if="urlDoVideo"
+              v-if="temVideo"
               type="button"
               class="play"
               :aria-label="`Assistir ${aula.titulo}`"
@@ -50,6 +55,10 @@
               <ion-icon :icon="playSharp" />
             </button>
           </div>
+
+          <p v-if="!tocando && retomarEm > 0" class="retomada">
+            Você parou em {{ relogio(retomarEm) }}. Ao tocar, volta de lá.
+          </p>
 
           <!-- Identificação da aula -->
           <article class="cartao identificacao">
@@ -78,15 +87,15 @@
           </section>
 
           <button
-            v-if="urlDoVideo"
+            v-if="temVideo && !tocando"
             type="button"
             class="iniciar"
             @click="comecar"
           >
-            Iniciar prática
+            {{ retomarEm > 0 ? 'Continuar prática' : 'Iniciar prática' }}
             <ion-icon :icon="arrowForwardOutline" />
           </button>
-          <p v-else class="aviso">
+          <p v-else-if="!temVideo" class="aviso">
             Esta prática ainda não tem vídeo. O professor publica pelo painel.
           </p>
 
@@ -119,9 +128,9 @@
 <script setup lang="ts">
 import { IonContent, IonIcon, IonPage } from '@ionic/vue';
 import { arrowForwardOutline, bulbOutline, chevronBackOutline, playSharp } from 'ionicons/icons';
-import { computed, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import CapaDaPratica from '@/components/CapaDaPratica.vue';
-import { useRoute, useRouter } from 'vue-router';
+import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router';
 import { recomendacao } from '@/servicos/pratica-de-hoje';
 import { montarEstrutura, porqueDaPratica } from '@/dados/blocos-da-pratica';
 import {
@@ -129,8 +138,11 @@ import {
   nomeDoNivel,
   NOME_DA_MODALIDADE,
   NOME_DO_OBJETIVO,
+  salvarProgressoDaPratica,
   type Aula,
 } from '@/servicos/catalogo';
+import VideoPlayer from '@/components/VideoPlayer.vue';
+import { criarGuardaDeProgresso } from '@/composicoes/guarda-de-progresso';
 
 const rota = useRoute();
 const router = useRouter();
@@ -139,6 +151,24 @@ const aula = ref<Aula | null>(null);
 const carregando = ref(true);
 const erro = ref('');
 const tocando = ref(false);
+
+const player = ref<{
+  posicaoAtual: () => { segundos: number; duracao: number };
+  pausar: () => void;
+} | null>(null);
+
+let guarda: ReturnType<typeof criarGuardaDeProgresso> | null = null;
+
+/** Tem mídia cadastrada, seja arquivo nosso ou YouTube. */
+const temVideo = computed(() => Boolean(aula.value?.videoId && aula.value.videoProvedor));
+
+/** Onde a prática recomeça. Zero = nunca foi assistida. */
+const retomarEm = computed(() => aula.value?.progresso?.retomarEm ?? 0);
+
+function relogio(segundos: number): string {
+  const inteiro = Math.max(0, Math.floor(segundos));
+  return `${Math.floor(inteiro / 60)}:${String(inteiro % 60).padStart(2, '0')}`;
+}
 
 /** A estrutura da ficha, já com o nome e o símbolo de cada bloco. */
 const estrutura = computed(() => montarEstrutura(aula.value?.estrutura));
@@ -152,25 +182,6 @@ const recomendada = computed(() => {
 const ehARecomendada = computed(() => porque.value !== undefined);
 const porque = computed(() => porqueDaPratica(aula.value?.id, recomendada.value));
 
-/**
- * O endereço do player.
- *
- * Usamos o domínio sem cookies e desligamos os vídeos relacionados do fim:
- * ninguém termina uma prática e cai num vídeo de terceiros.
- */
-const urlDoVideo = computed(() => {
-  const aulaAtual = aula.value;
-  if (!aulaAtual?.videoId || aulaAtual.videoProvedor !== 'youtube') return null;
-
-  const parametros = new URLSearchParams({
-    rel: '0',
-    modestbranding: '1',
-    playsinline: '1',
-    autoplay: '1',
-  });
-  return `https://www.youtube-nocookie.com/embed/${aulaAtual.videoId}?${parametros.toString()}`;
-});
-
 /** Só os objetivos que a aula realmente atende, do mais forte para o mais fraco. */
 const objetivos = computed(() => {
   const lista = Object.entries(aula.value?.objetivos ?? {});
@@ -182,7 +193,12 @@ const objetivos = computed(() => {
 
 onMounted(async () => {
   try {
-    aula.value = await buscarAula(String(rota.params.id));
+    const carregada = await buscarAula(String(rota.params.id));
+    aula.value = carregada;
+    guarda = criarGuardaDeProgresso({
+      salvar: ({ segundos, duracao }) =>
+        salvarProgressoDaPratica(carregada.id, segundos, duracao),
+    });
   } catch (problema) {
     erro.value = problema instanceof Error ? problema.message : 'Não foi possível abrir a aula';
   } finally {
@@ -193,6 +209,41 @@ onMounted(async () => {
 function comecar() {
   tocando.value = true;
 }
+
+function aoComecar() {
+  guarda?.comecouATocar();
+}
+
+function aoProgredir(dados: { segundos: number; duracao: number }) {
+  void guarda?.aoProgredir(dados);
+}
+
+async function aoParar(dados: { segundos: number; duracao: number }) {
+  await guarda?.aoParar(dados);
+}
+
+/**
+ * Sair da tela salva onde a prática parou.
+ *
+ * `onBeforeRouteLeave` e não só `onBeforeUnmount`: o Ionic mantém a página
+ * montada ao empilhar outra por cima, então sair não desmontaria nada.
+ *
+ * Chegar ao fim aqui não marca prática concluída — esse evento alimenta o
+ * motor e vem com o feedback pós-prática, no F4.13.
+ */
+async function salvarOndeParou() {
+  const posicao = player.value?.posicaoAtual();
+  if (posicao) await guarda?.aoParar(posicao);
+}
+
+onBeforeRouteLeave(async () => {
+  player.value?.pausar();
+  await salvarOndeParou();
+});
+
+onBeforeUnmount(() => {
+  void salvarOndeParou();
+});
 
 function voltar() {
   router.back();
@@ -270,7 +321,7 @@ function voltar() {
   backdrop-filter: blur(2px);
 }
 
-.player {
+.palco {
   position: relative;
   width: 100%;
   aspect-ratio: 16 / 9;

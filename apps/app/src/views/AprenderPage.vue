@@ -2,9 +2,12 @@
   <ion-page>
     <ion-content :fullscreen="true" class="tela">
       <div class="conteudo">
-        <header class="topo">
-          <h1 class="titulo">Aprenda hoje</h1>
-          <p class="subtitulo">Conhecimento no seu contexto, para uma vida mais equilibrada.</p>
+        <header class="topo topo-com-marca">
+          <div>
+            <h1 class="titulo">Aprenda hoje</h1>
+            <p class="subtitulo">Conhecimento no seu contexto, para uma vida mais equilibrada.</p>
+          </div>
+          <marca-do-topo />
         </header>
 
         <p v-if="carregando" class="recado">Carregando...</p>
@@ -72,6 +75,39 @@
             </button>
           </section>
 
+          <!-- EDU-07: o que ficou pela metade.
+
+               É outra lista do "Continue estudando" logo acima: aquele mostra
+               a próxima aula de um curso em andamento, que a pessoa talvez nem
+               tenha aberto; este mostra o que ela começou e parou no meio. -->
+          <section v-if="pelaMetade.length" class="bloco">
+            <h2 class="bloco-titulo">Continuar assistindo</h2>
+            <ul class="metades">
+              <li v-for="item in pelaMetade" :key="item.id">
+                <button type="button" class="metade" @click="abrirAula(item.id)">
+                  <capa-de-curso
+                    :url="item.capaUrl ?? item.curso.capaUrl"
+                    :tema="item.curso.tema"
+                    class="metade-capa"
+                  />
+                  <span class="metade-texto">
+                    <strong>{{ item.titulo }}</strong>
+                    <span class="detalhe">{{ item.curso.titulo }}</span>
+                    <span class="detalhe">
+                      Parou em {{ relogio(item.progresso.segundosVistos) }}
+                      <template v-if="item.progresso.duracaoSeg > 0">
+                        de {{ relogio(item.progresso.duracaoSeg) }}
+                      </template>
+                    </span>
+                  </span>
+                  <span class="trilho" aria-hidden="true">
+                    <span class="feito" :style="{ width: porcento(item.progresso) }"></span>
+                  </span>
+                </button>
+              </li>
+            </ul>
+          </section>
+
           <section v-if="inicio?.recomendados.cursos.length" class="bloco">
             <h2 class="bloco-titulo">Cursos para você</h2>
             <p class="bloco-nota">
@@ -134,12 +170,17 @@ import { arrowForwardOutline, bulbOutline, playSharp } from 'ionicons/icons';
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import CapaDeCurso from '@/components/CapaDeCurso.vue';
+import MarcaDoTopo from '@/components/MarcaDoTopo.vue';
 import { dicaDoDia } from '@/dados/dicas';
 import {
+  buscarContinuarAssistindo,
   buscarInicio,
+  fracaoVista,
   nomeDoNivel,
   NOME_DO_TEMA,
+  type AulaPelaMetade,
   type InicioDoAprender,
+  type ProgressoDoVideo,
 } from '@/servicos/aprender';
 import { usarArrasteDaFaixa } from '@/composicoes/arraste-da-faixa';
 
@@ -149,6 +190,16 @@ const inicio = ref<InicioDoAprender | null>(null);
 const carregando = ref(true);
 const erro = ref('');
 const dica = dicaDoDia();
+const pelaMetade = ref<AulaPelaMetade[]>([]);
+
+function relogio(segundos: number): string {
+  const inteiro = Math.max(0, Math.floor(segundos));
+  return `${Math.floor(inteiro / 60)}:${String(inteiro % 60).padStart(2, '0')}`;
+}
+
+function porcento(progresso?: ProgressoDoVideo | null): string {
+  return `${Math.round(fracaoVista(progresso) * 100)}%`;
+}
 
 const { faixa, aoPressionar, aoArrastar, aoSoltar, aoClicar } = usarArrasteDaFaixa();
 
@@ -165,6 +216,14 @@ onMounted(async () => {
     erro.value = problema instanceof Error ? problema.message : 'Não foi possível abrir o Aprender';
   } finally {
     carregando.value = false;
+  }
+
+  // Depois e em separado: "Continuar assistindo" é um extra da tela, e uma
+  // falha nele não pode levar junto o resto do Aprender.
+  try {
+    pelaMetade.value = await buscarContinuarAssistindo();
+  } catch {
+    pelaMetade.value = [];
   }
 });
 
@@ -499,5 +558,62 @@ function abrirCurso(id: string) {
   padding: 28px 0;
   text-align: center;
   color: var(--life-texto-suave);
+}
+
+/* EDU-07: "Continuar assistindo" */
+.metades {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.metade {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+  padding: 10px 12px 13px;
+  background: var(--life-cartao);
+  border: 0;
+  border-radius: var(--life-raio-pequeno);
+  text-align: left;
+  cursor: pointer;
+}
+
+.metade-capa {
+  flex: none;
+  width: 74px;
+  border-radius: var(--life-raio-pequeno);
+}
+
+.metade-texto {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.metade-texto strong {
+  font-size: 0.92rem;
+  color: var(--life-azul-profundo);
+}
+
+.metade .trilho {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--life-borda);
+}
+
+.metade .feito {
+  display: block;
+  height: 100%;
+  background: var(--life-verde);
 }
 </style>

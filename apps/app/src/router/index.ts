@@ -36,7 +36,14 @@ const routes: RouteRecordRaw[] = [
       { path: 'aprender', component: () => import('@/views/AprenderPage.vue') },
       { path: 'aprender/cursos', component: () => import('@/views/CursosPage.vue') },
       { path: 'aprender/curso/:id', component: () => import('@/views/CursoPage.vue') },
-      { path: 'aprender/aula/:id', component: () => import('@/views/AulaDeCursoPage.vue') },
+      {
+        // Nomeada porque a tela reage à troca do `:id` para ir à próxima aula
+        // sem remontar, e precisa saber se a rota ativa ainda é a dela — o
+        // Ionic mantém as páginas anteriores montadas na pilha.
+        path: 'aprender/aula/:id',
+        name: 'aula-de-curso',
+        component: () => import('@/views/AulaDeCursoPage.vue'),
+      },
       { path: 'ayurveda', component: () => import('@/views/AyurvedaHojePage.vue') },
       { path: 'ayurveda/orientacao/:id', component: () => import('@/views/OrientacaoPage.vue') },
       { path: 'cozinha', component: () => import('@/views/CozinhaPage.vue') },

@@ -1,5 +1,17 @@
-import { Controller, Get, HttpCode, Param, Post, Query, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  Patch,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { JwtGuard, UsuarioId } from '../auth/jwt.guard.js';
+import { ProgressoDeVideoDto } from '../video/dto/progresso.dto.js';
 import { AprenderService } from './aprender.service.js';
 import { FiltrosDeCursosDto } from './dto/filtros-de-cursos.dto.js';
 import { DiaDto } from './dto/dia.dto.js';
@@ -26,6 +38,18 @@ export class AprenderController {
     return this.aprender.listarCursos(filtros);
   }
 
+  /**
+   * EDU-07: o que ficou pela metade.
+   *
+   * Vem antes de `aulas/:id` porque o Nest casa as rotas na ordem em que são
+   * declaradas — depois dela, "continuar-assistindo" seria lido como o id de
+   * uma aula.
+   */
+  @Get('continuar-assistindo')
+  continuarAssistindo(@UsuarioId() usuarioId: string) {
+    return this.aprender.continuarAssistindo(usuarioId);
+  }
+
   /** Temas, níveis e tipos que existem, para a tela não oferecer filtro vazio. */
   @Get('cursos/filtros')
   filtros() {
@@ -47,5 +71,23 @@ export class AprenderController {
   @HttpCode(200)
   concluir(@Param('id') id: string, @UsuarioId() usuarioId: string) {
     return this.aprender.concluirAula(id, usuarioId);
+  }
+
+  /** EDU-02: desmarcar. */
+  @Delete('aulas/:id/conclusao')
+  @HttpCode(200)
+  desmarcar(@Param('id') id: string, @UsuarioId() usuarioId: string) {
+    return this.aprender.desmarcarAula(id, usuarioId);
+  }
+
+  /** EDU-07: onde a pessoa parou. Chamado de tempos em tempos pelo player. */
+  @Patch('aulas/:id/progresso')
+  @HttpCode(200)
+  salvarProgresso(
+    @Param('id') id: string,
+    @UsuarioId() usuarioId: string,
+    @Body() dados: ProgressoDeVideoDto,
+  ) {
+    return this.aprender.registrarProgresso(id, usuarioId, dados);
   }
 }

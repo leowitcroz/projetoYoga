@@ -1,12 +1,17 @@
 <template>
   <ion-page>
     <ion-content :fullscreen="true" class="tela">
-      <div class="conteudo com-marca-dagua">
-        <header class="topo">
-          <h1 class="titulo">Ayurveda hoje</h1>
-          <p class="subtitulo">
-            Uma orientação para seu dia, de acordo com o seu perfil e o momento atual.
-          </p>
+      <div class="conteudo">
+        <!-- A marca d'água do anel saiu daqui: a logo agora assina o canto em
+             tamanho de ver, e as duas no mesmo lugar ficavam uma sobre a outra. -->
+        <header class="topo topo-com-marca">
+          <div>
+            <h1 class="titulo">Ayurveda hoje</h1>
+            <p class="subtitulo">
+              Uma orientação para seu dia, de acordo com o seu perfil e o momento atual.
+            </p>
+          </div>
+          <marca-do-topo />
         </header>
 
         <!-- Esqueleto com a forma do que vem: a tela não salta quando chega. -->
@@ -109,6 +114,7 @@ import {
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import CapaDeOrientacao from '@/components/CapaDeOrientacao.vue';
+import MarcaDoTopo from '@/components/MarcaDoTopo.vue';
 import { buscarAyurvedaHoje, NOME_DO_DOSHA, type AyurvedaHoje } from '@/servicos/ayurveda';
 
 const router = useRouter();

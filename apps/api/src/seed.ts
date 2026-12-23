@@ -3,7 +3,8 @@ import 'dotenv/config';
 import { CATALOGO_DE_TESTE } from '@life/motor';
 import { PrismaService } from './prisma/prisma.service.js';
 import { paraLinha } from './hoje/tradutor.js';
-import { CURSOS_DE_TESTE } from './aprender/cursos-de-teste.js';
+import { semearCursos } from './aprender/semear-cursos.js';
+import { videoDeTeste } from './video/videos-de-teste.js';
 import { semearCozinha } from './cozinha/semear-cozinha.js';
 import { semearAyurveda } from './ayurveda/semear-ayurveda.js';
 
@@ -100,28 +101,20 @@ async function main(): Promise<void> {
       });
     }
 
-    for (const conteudo of CATALOGO_DE_TESTE) {
+    // O vídeo não vem do catálogo do motor: o `packages/motor` não sabe o que
+    // é um arquivo de mídia, e não é aqui que ele vai aprender. A prática de
+    // teste recebe a mídia na gravação, que é coisa da API.
+    for (const [posicao, conteudo] of CATALOGO_DE_TESTE.entries()) {
       const linha = {
         ...paraLinha(conteudo),
         estrutura: estruturaDeTeste(conteudo.modalidade, conteudo.duracaoMin),
+        videoProvedor: 'direto',
+        videoId: videoDeTeste(posicao),
       };
       await prisma.content.upsert({ where: { id: linha.id }, create: linha, update: linha });
     }
     // Cursos do Aprender (EDU-01). Mesma natureza: material de desenvolvimento.
-    for (const curso of CURSOS_DE_TESTE) {
-      const { aulas, ...dados } = curso;
-      await prisma.course.upsert({
-        where: { id: curso.id },
-        create: { ...dados, status: 'APROVADO' },
-        update: { ...dados, status: 'APROVADO' },
-      });
-
-      for (const [posicao, aula] of aulas.entries()) {
-        const id = `${curso.id}-A${String(posicao + 1).padStart(2, '0')}`;
-        const linha = { ...aula, cursoId: curso.id, ordem: posicao + 1 };
-        await prisma.lesson.upsert({ where: { id }, create: { id, ...linha }, update: linha });
-      }
-    }
+    await semearCursos(prisma);
 
     await semearCozinha(prisma);
     await semearAyurveda(prisma);

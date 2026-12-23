@@ -38,6 +38,7 @@ model User {
   cursos         Course[]
   aulasConcluidas LessonEvent[]
   receitasSalvas  SavedRecipe[]
+  progressoDeVideo VideoProgress[]
 }
 
 /// O que a pessoa fez com a prática (F2.18).
@@ -274,6 +275,7 @@ model Content {
 
   autor  User?  @relation(fields: [autorId], references: [id], onDelete: SetNull)
   trilha Track? @relation(fields: [trilhaId], references: [id], onDelete: SetNull)
+  progresso VideoProgress[]
 
   @@index([status])
   @@index([autorId])
@@ -358,8 +360,13 @@ model Lesson {
   tipo       String @default("video")
   duracaoMin Int    @default(10)
 
+  /// `youtube`, ou `direto` para um arquivo nosso (MP4 hoje, HLS com o Mux).
   videoProvedor String?
+  /// Identificador da mídia no provedor. Em `direto` não há provedor, e o
+  /// identificador é a própria URL do arquivo.
   videoId       String?
+  /// Capa própria da aula. Vazia = a aula usa a capa do curso.
+  capaUrl       String?
   /// Corpo da aula quando ela é de leitura.
   texto         String?
 
@@ -368,6 +375,7 @@ model Lesson {
 
   curso   Course        @relation(fields: [cursoId], references: [id], onDelete: Cascade)
   eventos LessonEvent[]
+  progresso VideoProgress[]
 
   @@index([cursoId, ordem])
 }
@@ -387,6 +395,41 @@ model LessonEvent {
 
   @@unique([userId, lessonId])
   @@index([userId])
+}
+
+/// Onde a pessoa parou num vídeo (EDU-07).
+///
+/// Duas colunas de alvo em vez de um `conteudoId` genérico: prática e aula são
+/// entidades diferentes, e uma coluna só não teria chave estrangeira para
+/// nenhuma das duas — aula apagada deixaria progresso órfão apontando para um
+/// id que não existe mais. Exatamente uma das duas é preenchida; quem garante
+/// isso é um CHECK na migration, que o Prisma não sabe declarar.
+///
+/// Não há `concluida` aqui de propósito. Quem responde "a aula terminou?" é o
+/// `LessonEvent`, que o "Continue estudando" já lê. Dois lugares guardando a
+/// mesma resposta acabam discordando, e aí não há como saber qual vale.
+model VideoProgress {
+  id     String @id @default(uuid())
+  userId String
+
+  conteudoId String?
+  aulaId     String?
+
+  /// Até onde assistiu, em segundos. É daqui que o player retoma.
+  segundosVistos Int @default(0)
+  /// Duração medida pelo player, não a de catálogo (`duracaoMin`), que é o
+  /// que o professor digitou. A regra dos 90% precisa da real.
+  duracaoSeg     Int @default(0)
+
+  ultimoAcessoEm DateTime @default(now())
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  conteudo Content? @relation(fields: [conteudoId], references: [id], onDelete: Cascade)
+  aula     Lesson?  @relation(fields: [aulaId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, aulaId])
+  @@unique([userId, conteudoId])
+  @@index([userId, ultimoAcessoEm])
 }
 
 /// Receita da Cozinha (COZ-01, COZ-02).
