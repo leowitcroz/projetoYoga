@@ -179,12 +179,28 @@ export interface PerfilUsuario {
   modalidadesPreferidas: Modalidade[];
   constituicao?: 'vata' | 'pitta' | 'kapha';
   estadoAyurvedico?: 'equilibrio' | 'leve' | 'evidente';
+  /**
+   * Sessões por semana que a pessoa quer fazer (JOR-002).
+   *
+   * Opcional porque o onboarding ainda não pergunta: a decisão de 23/12 foi
+   * usar o padrão da config até o ONB-06 ganhar a pergunta, na Fase 4.
+   */
+  frequenciaDesejada?: number;
 }
 
 export interface SaudeUsuario {
   /** Sem consentimento de saúde o motor entra em modo conservador (MOT-12). */
   consentida: boolean;
   condicoes: CondicaoDeSaude[];
+  /**
+   * Alergias e intolerâncias declaradas no passo 6 (ONB-06, COZ-01).
+   *
+   * Mora em `SaudeUsuario`, e não no perfil, porque alergia é dado de saúde:
+   * fica sob a mesma regra de nunca aparecer em log nem em rota do painel.
+   * Obrigatório, com lista vazia por padrão — "não perguntei ainda" e "não
+   * tem alergia" dão no mesmo para a etapa 9, que é um filtro de exclusão.
+   */
+  alergias: string[];
 }
 
 /** Um dia já praticado, usado pelos modificadores (MOT-07). */
@@ -287,5 +303,109 @@ export interface ResultadoDia {
   aviso?: string;
   /** MOT-18 — o motor quer saber mais uma coisa antes de decidir. */
   perguntaPendente?: PerguntaPendente;
+  /**
+   * Etapas 7, 8 e 9 e a camada de jornada. Opcionais de propósito: quem chama
+   * `recomendarDia` sem acervo continua recebendo exatamente o que recebia
+   * antes, e só paga pelas etapas novas quem manda os dados delas.
+   */
+  aprendaHoje?: AprendaHoje;
+  ayurvedaHoje?: AyurvedaHoje;
+  cozinhaHoje?: CozinhaHoje;
+  jornada?: Jornada;
   auditoria: Auditoria;
+}
+
+// --- Acervo das etapas 7, 8 e 9 (aba 08 da Matriz) ---
+
+/**
+ * O que o motor precisa saber de uma aula para escolher a do dia (MOT-15).
+ *
+ * É menos do que a ficha completa do conteúdo porque a etapa 7 não pontua
+ * aula: ela segue uma ordem de preferência. Pedir a ficha inteira obrigaria
+ * quem chama a carregar campos que ninguém lê.
+ */
+export interface AulaDoAcervo {
+  id: string;
+  trilhaId?: string;
+  ordemTrilha?: number;
+  temas: string[];
+  /** Prática a que esta aula se liga, se houver (etapa 7: "fazer → entender"). */
+  praticaRelacionadaId?: string;
+  nivel: number;
+}
+
+/** Orientação ayurvédica do acervo, para a etapa 8 (MOT-16). */
+export interface OrientacaoDoAcervo {
+  id: string;
+  /** `vata`, `pitta`, `kapha` ou `geral`. */
+  dosha: string;
+  /** Sinais AYU que esta orientação atende, por ID: ['AYU-003', 'AYU-007']. */
+  sinais: string[];
+}
+
+/** Receita do acervo, para a etapa 9 (MOT-17). */
+export interface ReceitaDoAcervo {
+  id: string;
+  /** Minúsculas e sem acento, como `normalizarAlergeno` devolve. */
+  alergenos: string[];
+  objetivos: Partial<Record<Objetivo, number>>;
+  /** 'leve' | 'media' | 'pesada' — peso para a digestão do dia. */
+  digestao: string;
+  doshas: string[];
+  /** 'manha' | 'tarde' | 'noite'; vazio = serve a qualquer hora. */
+  horarios: string[];
+}
+
+/**
+ * O que o chamador oferece ao motor além do catálogo de práticas.
+ *
+ * Tudo opcional: cada etapa que não recebe o seu acervo simplesmente não
+ * acontece, em vez de quebrar.
+ */
+export interface AcervoDoDia {
+  aulas?: AulaDoAcervo[];
+  orientacoes?: OrientacaoDoAcervo[];
+  receitas?: ReceitaDoAcervo[];
+}
+
+/** Etapa 7 — a aula do dia (MOT-15). */
+export interface AprendaHoje {
+  aulaId: string;
+  /** Frase curta para a tela, na linguagem da seção 9. */
+  motivo: string;
+  /** ID da regra que escolheu esta aula: 'JOR-005', 'APR-007' ou 'MOT-15'. */
+  regra: string;
+}
+
+/** Etapa 8 — a leitura ayurvédica do dia (MOT-16). */
+export interface AyurvedaHoje {
+  orientacaoId: string;
+  /**
+   * Quantos sinais concordantes sustentam a leitura. É contagem inteira, não
+   * porcentagem: AYU-001 manda "evitar precisão matemática falsa".
+   */
+  confianca: number;
+}
+
+/** Etapa 9 — as receitas do dia (MOT-17). */
+export interface CozinhaHoje {
+  receitaIds: string[];
+  /**
+   * Quantas receitas saíram pela alergia, para a tela poder avisar que
+   * escondeu coisas. É contagem, e não a lista de ids: devolver *quais*
+   * receitas a pessoa não pode comer é dado de saúde saindo sem necessidade.
+   */
+  excluidasPorAlergia: number;
+}
+
+/** Camada de jornada — o plano por trás do dia (MOT-19, JOR-001 a JOR-006). */
+export interface Jornada {
+  /** JOR-001 — vem do perfil e o check-in do dia não apaga. */
+  objetivoEstrategico?: Objetivo;
+  sessoesPorSemana: number;
+  sessoesFeitasNaSemana: number;
+  /** JOR-004 — dia de trocar a sessão sem abandonar o programa. */
+  emRecuperacao: boolean;
+  /** IDs das regras JOR aplicadas, para a auditoria. */
+  regras: string[];
 }

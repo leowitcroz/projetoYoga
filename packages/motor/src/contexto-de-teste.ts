@@ -32,6 +32,7 @@ export function contextoDeTeste(
     saude: {
       consentida: true,
       condicoes: [],
+      alergias: [],
       ...ajustes.saude,
     },
     checkin: { ...CHECKIN_NEUTRO, ...ajustes.checkin },

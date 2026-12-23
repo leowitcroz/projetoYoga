@@ -220,6 +220,12 @@ export function paraContexto(dados: DadosDoContexto): ContextoUsuario {
     saude: {
       consentida: dados.saude !== null,
       condicoes: (dados.saude?.condicoes ?? []) as CondicaoDeSaude[],
+      // Vazio de propósito por enquanto. As alergias existem no banco (passo 6
+      // do cadastro) e já filtram as receitas em `cozinha.service.ts`, mas a
+      // etapa 9 do motor ainda não é chamada por esta rota — ligar a lista
+      // aqui antes disso só faria dado de saúde circular sem uso. A ligação
+      // entra junto com o consumo da etapa 9 pela API.
+      alergias: [],
     },
     checkin: dados.checkin,
     historico: dados.historico,
