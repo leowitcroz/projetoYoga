@@ -1,4 +1,5 @@
 import type {
+  AcervoDoDia,
   Candidato,
   Conteudo,
   ContextoUsuario,
@@ -14,6 +15,10 @@ import { aplicarModificadores } from './modificadores.js';
 import { avisoDePersistencia, filtrarPorSeguranca } from './seguranca.js';
 import { adiarSensiveisAposRefeicao, perguntaSobreRefeicao } from './pergunta-adaptativa.js';
 import { arredondar, calcularScoreBase } from './score.js';
+import { aprendaHoje } from './aprenda-hoje.js';
+import { ayurvedaHoje } from './ayurveda-hoje.js';
+import { cozinhaHoje } from './cozinha-hoje.js';
+import { planejarJornada } from './jornada.js';
 
 export interface OpcoesDoMotor {
   /** Relógio de referência. Recebido de fora para o motor ser determinístico. */
@@ -21,6 +26,14 @@ export interface OpcoesDoMotor {
   /** Semente da descoberta (MOT-07). */
   semente?: number;
   config?: EngineConfig;
+  /**
+   * Aulas, orientações e receitas para as etapas 7, 8 e 9.
+   *
+   * Opcional porque a prática do dia nunca dependeu disto: quem só quer a
+   * recomendação de prática não precisa carregar o acervo inteiro, e cada
+   * etapa que não recebe o seu simplesmente não acontece.
+   */
+  acervo?: AcervoDoDia;
 }
 
 /**
@@ -28,7 +41,11 @@ export interface OpcoesDoMotor {
  *
  * Roda as etapas da aba 08 da Matriz, na ordem:
  *   1. segurança  → 2. tempo → 3. nível → 4. score → 5. modificadores
- *   → 6. principal + alternativa
+ *   → 6. principal + alternativa → 7. aprenda → 8. ayurveda → 9. cozinha
+ *
+ * As etapas 7, 8 e 9 vêm **depois** da seleção da prática porque a etapa 7 lê
+ * a prática escolhida: é o "fazer → entender" do APR-007. A camada de jornada
+ * roda sempre, porque só depende do contexto.
  *
  * É uma função pura: sem banco, sem HTTP, sem relógio próprio. A mesma
  * entrada devolve sempre a mesma saída.
@@ -92,8 +109,11 @@ export function recomendarDia(
     ajusteDeTempo: avisoDeTempo(principal, contexto, config),
   };
 
+  const escolhida = principal ? montar(principal, contexto, estado) : undefined;
+  const acervo = opcoes.acervo;
+
   return {
-    principal: principal ? montar(principal, contexto, estado) : undefined,
+    principal: escolhida,
     alternativa: alternativa ? montar(alternativa, contexto, estado) : undefined,
     estadoFuncional: estado,
     // A pessoa precisa saber tanto da dor quanto de a prática ter vindo mais
@@ -101,6 +121,12 @@ export function recomendarDia(
     aviso: [avisoDeDor(contexto), auditoria.ajusteDeTempo].filter(Boolean).join(' ') || undefined,
     // MOT-18 — só quando a resposta mudaria a escolha.
     perguntaPendente: perguntaSobreRefeicao(elegiveis, contexto),
+    // Etapas 7, 8 e 9: cada uma só responde se o seu acervo veio.
+    aprendaHoje: acervo?.aulas && aprendaHoje(contexto, acervo.aulas, escolhida, config),
+    ayurvedaHoje: acervo?.orientacoes && ayurvedaHoje(contexto, acervo.orientacoes, config),
+    cozinhaHoje: acervo?.receitas && cozinhaHoje(contexto, acervo.receitas, config, agora),
+    // A jornada não tem acervo para faltar: roda sempre (MOT-19).
+    jornada: planejarJornada(contexto, config, agora),
     auditoria,
   };
 }

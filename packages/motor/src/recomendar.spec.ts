@@ -138,6 +138,156 @@ describe('T03 — Helena, 52, iniciante: força e sono, com trilha em andamento'
   it('a explicação menciona a trilha', () => {
     expect(resultado.principal?.explicacao).toMatch(/trilha/i);
   });
+
+  /**
+   * Critério de saída da Fase 1. A aba 13 anota, para o T03, "Motor de Jornada
+   * necessário" e "integra prática/aprender/ayurveda/cozinha": é este teste que
+   * fecha essa lacuna.
+   */
+  it('T03: o planejamento semanal aparece e o objetivo se mantém num dia de sono ruim', () => {
+    const diaRuim = contextoDeTeste({
+      perfil: helena.perfil,
+      historico: helena.historico,
+      checkin: { ...helena.checkin, sono: 'ruim' },
+    });
+
+    const comSonoRuim = recomendarDia(diaRuim, CATALOGO_DE_TESTE, { agora: MANHA });
+
+    // "Estado diário pode adaptar, não apagar" (JOR-001).
+    expect(comSonoRuim.jornada?.objetivoEstrategico).toBe('mobilidade');
+    expect(comSonoRuim.jornada?.emRecuperacao).toBe(true);
+    expect(comSonoRuim.jornada?.sessoesPorSemana).toBeGreaterThanOrEqual(1);
+    expect(comSonoRuim.jornada?.regras).toContain('JOR-005');
+  });
+
+  it('T03: as quatro camadas aparecem juntas quando o acervo vem', () => {
+    const integrado = recomendarDia(helena, CATALOGO_DE_TESTE, {
+      agora: MANHA,
+      acervo: {
+        aulas: [
+          {
+            id: 'AULA-MOB-2',
+            trilhaId: 'TRILHA-MOB-01',
+            ordemTrilha: 2,
+            temas: ['mobilidade'],
+            nivel: 1,
+          },
+        ],
+        orientacoes: [{ id: 'ORI-GERAL', dosha: 'geral', sinais: [] }],
+        receitas: [
+          {
+            id: 'REC-SONO',
+            alergenos: [],
+            objetivos: { sono: 5 },
+            digestao: 'leve',
+            doshas: [],
+            horarios: [],
+          },
+        ],
+      },
+    });
+
+    expect(integrado.principal).toBeDefined();
+    expect(integrado.aprendaHoje?.aulaId).toBe('AULA-MOB-2');
+    expect(integrado.cozinhaHoje?.receitaIds).toEqual(['REC-SONO']);
+    expect(integrado.jornada?.objetivoEstrategico).toBe('mobilidade');
+  });
+});
+
+describe('etapas 7 a 9 e jornada no recomendarDia', () => {
+  const contexto = contextoDeTeste({
+    perfil: { objetivoPrincipal: 'sono', objetivosSecundarios: ['filosofia'] },
+    historico: [{ conteudoId: 'PRAT-010', dia: '2026-09-27' }],
+  });
+
+  it('sem acervo, nenhuma das três etapas aparece', () => {
+    // Compatibilidade: todo chamador de hoje continua recebendo o que recebia.
+    const resultado = recomendarDia(contexto, CATALOGO_DE_TESTE, { agora: MANHA });
+
+    expect(resultado.aprendaHoje).toBeUndefined();
+    expect(resultado.ayurvedaHoje).toBeUndefined();
+    expect(resultado.cozinhaHoje).toBeUndefined();
+  });
+
+  it('a jornada aparece mesmo sem acervo nenhum', () => {
+    // Ela só depende do contexto: não há acervo de jornada para faltar.
+    const resultado = recomendarDia(contexto, CATALOGO_DE_TESTE, { agora: MANHA });
+
+    expect(resultado.jornada?.regras).toContain('JOR-002');
+  });
+
+  it('acervo com as listas vazias não inventa resultado', () => {
+    const resultado = recomendarDia(contexto, CATALOGO_DE_TESTE, {
+      agora: MANHA,
+      acervo: { aulas: [], orientacoes: [], receitas: [] },
+    });
+
+    expect(resultado.aprendaHoje).toBeUndefined();
+    expect(resultado.ayurvedaHoje).toBeUndefined();
+    // Cozinha devolve objeto sempre: lista vazia é resposta, não ausência.
+    expect(resultado.cozinhaHoje?.receitaIds).toEqual([]);
+  });
+
+  it('a etapa 7 usa a prática escolhida na etapa 6, não outra', () => {
+    const resultado = recomendarDia(contexto, CATALOGO_DE_TESTE, { agora: MANHA });
+    const escolhida = resultado.principal?.conteudo.id;
+
+    const comAulaLigada = recomendarDia(contexto, CATALOGO_DE_TESTE, {
+      agora: MANHA,
+      acervo: {
+        aulas: [{ id: 'AULA-DA-ESCOLHIDA', temas: [], praticaRelacionadaId: escolhida, nivel: 1 }],
+      },
+    });
+
+    expect(comAulaLigada.aprendaHoje?.aulaId).toBe('AULA-DA-ESCOLHIDA');
+    expect(comAulaLigada.aprendaHoje?.regra).toBe('APR-007');
+  });
+
+  it('mesma entrada, mesma saída, com acervo', () => {
+    const acervo = {
+      receitas: [
+        {
+          id: 'A',
+          alergenos: [],
+          objetivos: { sono: 3 },
+          digestao: 'leve',
+          doshas: [],
+          horarios: [],
+        },
+        { id: 'B', alergenos: [], objetivos: {}, digestao: 'media', doshas: [], horarios: [] },
+      ],
+    };
+    const uma = recomendarDia(contexto, CATALOGO_DE_TESTE, { agora: MANHA, semente: 3, acervo });
+    const outra = recomendarDia(contexto, CATALOGO_DE_TESTE, { agora: MANHA, semente: 3, acervo });
+
+    expect(JSON.stringify(uma)).toBe(JSON.stringify(outra));
+  });
+
+  it('alergia do perfil é respeitada pelo caminho completo', () => {
+    // A garantia do F1.20 — "receita com alérgeno nunca aparece" — tem de valer
+    // na saída de `recomendarDia`, não só na função isolada.
+    const comAlergia = contextoDeTeste({ saude: { alergias: ['Glúten'] } });
+
+    const resultado = recomendarDia(comAlergia, CATALOGO_DE_TESTE, {
+      agora: MANHA,
+      acervo: {
+        receitas: [
+          {
+            id: 'COM',
+            alergenos: ['gluten'],
+            objetivos: {},
+            digestao: 'leve',
+            doshas: [],
+            horarios: [],
+          },
+          { id: 'SEM', alergenos: [], objetivos: {}, digestao: 'leve', doshas: [], horarios: [] },
+        ],
+      },
+    });
+
+    expect(resultado.cozinhaHoje?.receitaIds).toEqual(['SEM']);
+    expect(resultado.cozinhaHoje?.excluidasPorAlergia).toBe(1);
+  });
 });
 
 describe('Garantias do motor', () => {
