@@ -30,7 +30,11 @@ describe('Prática de hoje (e2e)', () => {
     }).compile();
 
     app = modulo.createNestApplication();
-    app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true }));
+    // A mesma configuração do `main.ts`: sem `transform`, o `@Type(() => Number)`
+    // dos DTOs não roda, e o teste deixa de exercitar o que a produção faz.
+    app.useGlobalPipes(
+      new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),
+    );
     await app.init();
     prisma = app.get(PrismaService);
 
@@ -264,6 +268,72 @@ describe('Prática de hoje (e2e)', () => {
    * 8 e 9 e a camada de jornada existiam, testadas, e nunca rodavam.
    */
   describe('HOME-04: os cards secundários', () => {
+    // Esta suíte semeia o próprio acervo. Antes ela se apoiava no seed de
+    // desenvolvimento ("o seed da Cozinha põe 18 aprovadas no banco") e no
+    // acervo de outras suítes e2e, que rodam **em paralelo contra o mesmo
+    // banco**: em banco limpo de CI, a asserção passava ou falhava conforme a
+    // ordem dos workers.
+    const marcaAcervo = `acervo-${marca}`;
+    let categoriaId = '';
+
+    beforeAll(async () => {
+      const categoria = await prisma.recipeCategory.create({
+        data: { nome: `Teste ${marcaAcervo}`, slug: marcaAcervo },
+      });
+      categoriaId = categoria.id;
+
+      await prisma.recipe.create({
+        data: {
+          id: `REC-${marcaAcervo}`,
+          titulo: 'Canja morna de teste',
+          tempoMin: 30,
+          categoriaId,
+          status: 'APROVADO',
+        },
+      });
+
+      await prisma.course.create({
+        data: {
+          id: `CUR-${marcaAcervo}`,
+          titulo: 'Curso de teste',
+          // A etapa 7 compara o tema do curso com o objetivo do cadastro, e o
+          // desta conta é `estresse`. Os temas do painel (fisiologia, yoga,
+          // classicos) e os objetivos do ONB-01 só coincidem em `ayurveda` e
+          // `filosofia` — anotado no ledger da fase.
+          tema: 'estresse',
+          status: 'APROVADO',
+          // Duas aulas: a etapa 7 precisa ter para onde ir quando a primeira
+          // for marcada como concluída.
+          aulas: {
+            create: [
+              { id: `AULA-A-${marcaAcervo}`, titulo: 'Aula A de teste', ordem: 1 },
+              { id: `AULA-B-${marcaAcervo}`, titulo: 'Aula B de teste', ordem: 2 },
+            ],
+          },
+        },
+      });
+
+      await prisma.ayurvedaGuidance.create({
+        data: {
+          id: `ORI-${marcaAcervo}`,
+          dosha: 'kapha',
+          titulo: 'Leveza no dia de teste',
+          resumo: 'Resumo de teste',
+          tradicao: 'Leitura tradicional de teste',
+          ativo: true,
+          status: 'APROVADO',
+        },
+      });
+    });
+
+    afterAll(async () => {
+      await prisma.lessonEvent.deleteMany({ where: { userId } });
+      await prisma.ayurvedaGuidance.deleteMany({ where: { id: `ORI-${marcaAcervo}` } });
+      await prisma.course.deleteMany({ where: { id: `CUR-${marcaAcervo}` } });
+      await prisma.recipe.deleteMany({ where: { id: `REC-${marcaAcervo}` } });
+      await prisma.recipeCategory.deleteMany({ where: { id: categoriaId } });
+    });
+
     it('a resposta traz os cards que o acervo sustenta', async () => {
       const resposta = await request(app.getHttpServer())
         .get(`/hoje?dia=${hoje}`)
@@ -273,23 +343,63 @@ describe('Prática de hoje (e2e)', () => {
       // A jornada só depende do histórico, então vem sempre.
       expect(resposta.body.jornada).toBeDefined();
 
-      // Receita: o seed da Cozinha põe 18 aprovadas no banco. A etapa 9
-      // devolve o ranking inteiro, não uma só — a tela corta.
       expect(resposta.body.cozinhaHoje?.receitaIds?.length).toBeGreaterThan(0);
       expect(resposta.body.cozinhaHoje?.excluidasPorAlergia).toBe(0);
+      expect(resposta.body.aprendaHoje?.aulaId).toBeDefined();
     });
 
     it('AYU-001: a confiança do Ayurveda é contagem de sinais, nunca porcentagem', async () => {
-      const resposta = await request(app.getHttpServer())
-        .get(`/hoje?dia=${hoje}`)
+      // O check-in da suíte aciona um sinal vata e um kapha, e a config exige
+      // dois concordantes: `ayurvedaHoje` vinha sempre `undefined` e o teste
+      // antigo, todo dentro de um `if (ayurveda)`, nunca asseria nada. Aqui a
+      // digestão pesada acrescenta o segundo sinal kapha (AYU-009).
+      await request(app.getHttpServer())
+        .put('/checkin')
         .set('Authorization', `Bearer ${token}`)
+        .send({
+          dia: hoje,
+          sono: 'ruim',
+          energia: 'baixa',
+          corpo: 'cansado',
+          dor: 'nenhuma',
+          estresse: 'alto',
+          digestao: 'pesada',
+          humor: 'oscilando',
+          tempo: 20,
+        })
         .expect(200);
 
-      const ayurveda = resposta.body.ayurvedaHoje;
-      if (ayurveda) {
+      try {
+        const resposta = await request(app.getHttpServer())
+          .get(`/hoje?dia=${hoje}`)
+          .set('Authorization', `Bearer ${token}`)
+          .expect(200);
+
+        const ayurveda = resposta.body.ayurvedaHoje;
+        expect(ayurveda).toBeDefined();
         expect(Number.isInteger(ayurveda.confianca)).toBe(true);
-        expect(ayurveda.confianca).toBeGreaterThan(0);
+        expect(ayurveda.confianca).toBeGreaterThanOrEqual(2);
         expect(ayurveda.confianca).toBeLessThanOrEqual(8);
+        // Nada de porcentagem nem de fração: a Matriz manda evitar precisão
+        // matemática falsa, e o campo é contagem de sinais.
+        expect(JSON.stringify(ayurveda)).not.toMatch(/%|0\.\d/);
+      } finally {
+        // Devolve o check-in que as outras asserções da suíte esperam.
+        await request(app.getHttpServer())
+          .put('/checkin')
+          .set('Authorization', `Bearer ${token}`)
+          .send({
+            dia: hoje,
+            sono: 'ruim',
+            energia: 'baixa',
+            corpo: 'cansado',
+            dor: 'nenhuma',
+            estresse: 'alto',
+            digestao: 'normal',
+            humor: 'oscilando',
+            tempo: 20,
+          })
+          .expect(200);
       }
     });
 
@@ -301,8 +411,10 @@ describe('Prática de hoje (e2e)', () => {
         .set('Authorization', `Bearer ${token}`)
         .expect(200);
 
-      const aulaId = primeira.body.aprendaHoje?.aulaId as string | undefined;
-      if (!aulaId) return;
+      // Sem `if (!aulaId) return`: o `beforeAll` desta suíte garante duas
+      // aulas aprovadas, então não haver aula nenhuma é falha de verdade.
+      const aulaId = primeira.body.aprendaHoje?.aulaId as string;
+      expect(aulaId).toBeDefined();
 
       await prisma.lessonEvent.create({ data: { userId, lessonId: aulaId } });
 
@@ -406,6 +518,75 @@ describe('Prática de hoje (e2e)', () => {
 
       expect(eventos).toHaveLength(1);
       expect(eventos[0]?.gostou).toBe(false);
+    });
+
+    it('PRA-06: concluir duas vezes no mesmo dia não cria duas práticas no histórico', async () => {
+      // A tela de feedback grava a conclusão antes de enviar o feedback, e o
+      // botão volta a funcionar quando o envio falha. Duas tentativas não
+      // podem virar duas práticas: `sessoesFeitasNaSemana` (JOR-002) conta
+      // linhas, e duas linhas empurram prática antiga de verdade para fora.
+      for (let vez = 0; vez < 2; vez += 1) {
+        await request(app.getHttpServer())
+          .post(`/praticas/${praticaId}/eventos`)
+          .set('Authorization', `Bearer ${token}`)
+          .send({ dia: hoje, tipo: 'CONCLUIDA' })
+          .expect(201);
+      }
+
+      const eventos = await prisma.practiceEvent.findMany({
+        where: { userId, conteudoId: praticaId, dia: hoje, tipo: 'CONCLUIDA' },
+      });
+
+      expect(eventos).toHaveLength(1);
+    });
+
+    it('PRA-06: concluir de novo não apaga o feedback já dado', async () => {
+      await request(app.getHttpServer())
+        .post(`/praticas/${praticaId}/eventos`)
+        .set('Authorization', `Bearer ${token}`)
+        .send({ dia: hoje, tipo: 'CONCLUIDA' })
+        .expect(201);
+
+      await request(app.getHttpServer())
+        .post(`/praticas/${praticaId}/feedback`)
+        .set('Authorization', `Bearer ${token}`)
+        .send({ dia: hoje, gostou: true, comparacao: 'melhor' })
+        .expect(201);
+
+      // Reenviar a conclusão é o que a tela faz quando o feedback falha na
+      // rede. Não pode zerar o que a pessoa já respondeu.
+      await request(app.getHttpServer())
+        .post(`/praticas/${praticaId}/eventos`)
+        .set('Authorization', `Bearer ${token}`)
+        .send({ dia: hoje, tipo: 'CONCLUIDA' })
+        .expect(201);
+
+      const evento = await prisma.practiceEvent.findFirst({
+        where: { userId, conteudoId: praticaId, dia: hoje, tipo: 'CONCLUIDA' },
+      });
+
+      expect(evento?.gostou).toBe(true);
+      expect(evento?.comparacao).toBe('melhor');
+    });
+
+    it('PRA-06: repetir a prática no mesmo dia é evento próprio, e não conclusão a mais', async () => {
+      await request(app.getHttpServer())
+        .post(`/praticas/${praticaId}/eventos`)
+        .set('Authorization', `Bearer ${token}`)
+        .send({ dia: hoje, tipo: 'CONCLUIDA' })
+        .expect(201);
+
+      await request(app.getHttpServer())
+        .post(`/praticas/${praticaId}/eventos`)
+        .set('Authorization', `Bearer ${token}`)
+        .send({ dia: hoje, tipo: 'REPETIDA' })
+        .expect(201);
+
+      const todos = await prisma.practiceEvent.findMany({
+        where: { userId, conteudoId: praticaId, dia: hoje },
+      });
+
+      expect(todos.map((item) => item.tipo).sort()).toEqual(['CONCLUIDA', 'REPETIDA']);
     });
 
     it('PRA-06: registra os cinco tipos de evento, e o tempo de quem interrompeu', async () => {

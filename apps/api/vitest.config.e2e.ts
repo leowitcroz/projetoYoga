@@ -25,5 +25,20 @@ export default defineConfig({
      * disparar quando algo travou de verdade.
      */
     hookTimeout: 60_000,
+
+    /**
+     * Seis arquivos por vez, e não os dezoito.
+     *
+     * Cada arquivo sobe uma aplicação Nest com o seu próprio `PrismaService`,
+     * e o pool do `@prisma/adapter-pg` abre até dez conexões. Dezoito em
+     * paralelo passam das 100 conexões que o Postgres aceita, e o worker que
+     * recebe o "too many connections" morre inteiro: o vitest reporta
+     * "Worker exited unexpectedly" e os testes daquele arquivo **não contam
+     * como falha** — somem da contagem. Era isso que fazia o portão fechar
+     * verde com 280 de 301 testes.
+     *
+     * Seis × 10 = 60 conexões, com folga para o resto da máquina.
+     */
+    maxWorkers: 6,
   },
 });
