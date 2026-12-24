@@ -7,6 +7,7 @@ import { semearCursos } from './aprender/semear-cursos.js';
 import { videoDeTeste } from './video/videos-de-teste.js';
 import { semearCozinha } from './cozinha/semear-cozinha.js';
 import { semearAyurveda } from './ayurveda/semear-ayurveda.js';
+import { semearConfigDoMotor } from './comum/semear-config-do-motor.js';
 
 /**
  * Popula o banco com o catálogo de teste da Fase 1 (F2.2).
@@ -118,6 +119,7 @@ async function main(): Promise<void> {
 
     await semearCozinha(prisma);
     await semearAyurveda(prisma);
+    await semearConfigDoMotor(prisma);
 
     const total = await prisma.content.count();
     const trilhas = await prisma.track.count();
@@ -129,7 +131,8 @@ async function main(): Promise<void> {
         `${await prisma.recipe.count()} receitas e ` +
         `${await prisma.kitchenLesson.count()} conteudos de cozinha, ` +
         `${await prisma.ayurvedaGuidance.count()} orientacoes e ` +
-        `${await prisma.ayurvedaTip.count()} dicas de ayurveda.`,
+        `${await prisma.ayurvedaTip.count()} dicas de ayurveda, ` +
+        `${await prisma.engineConfigVersion.count()} versoes do motor.`,
     );
   } finally {
     await prisma.$disconnect();

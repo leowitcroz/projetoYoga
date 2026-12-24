@@ -35,6 +35,8 @@ model User {
   /// ADM-07: o que esta pessoa cadastrou na cozinha e na aba Ayurveda.
   receitas       Recipe[]
   orientacoes    AyurvedaGuidance[]
+  /// ADM-08: as versões de pesos do motor que esta pessoa salvou.
+  versoesDoMotor EngineConfigVersion[]
   tokens         AuthToken[]
   eventos        PracticeEvent[]
   trilhas        Track[]
@@ -684,6 +686,31 @@ model AyurvedaGuidance {
   @@index([ativo, status, dosha])
   @@index([status])
   @@index([autorId])
+}
+
+/// Uma versão dos parâmetros do motor (ADM-08).
+///
+/// Cada edição no painel grava uma linha nova; nenhuma reescreve a anterior.
+/// É o que permite voltar atrás e o que faz a recomendação registrar com que
+/// configuração foi tomada (`Recommendation.versaoConfig`).
+model EngineConfigVersion {
+  id String @id @default(uuid())
+  /// `v1`, `v2`... É o que vai para `Recommendation.versaoConfig`.
+  versao String @unique
+  /// O EngineConfig inteiro, como o `lerConfig` do motor espera recebê-lo.
+  config Json
+  /// Quem salvou. Vazio na v1, que vem do seed.
+  autorId String?
+  /// A versão de onde esta saiu — preenchida também quando é uma reversão.
+  baseadaEm String?
+  /// Só uma linha por vez. Um índice único parcial garante isso no banco.
+  vigente Boolean @default(false)
+  criadoEm DateTime @default(now())
+
+  autor User? @relation(fields: [autorId], references: [id], onDelete: SetNull)
+
+  @@index([vigente])
+  @@index([criadoEm])
 }
 
 /// Dica rápida da aba Ayurveda (AYV-03). Mesma rotação da orientação.

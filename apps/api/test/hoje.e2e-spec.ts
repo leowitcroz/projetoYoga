@@ -112,7 +112,15 @@ describe('Prática de hoje (e2e)', () => {
       orderBy: { criadoEm: 'desc' },
     });
 
-    expect(registro?.versaoConfig).toBe('v1');
+    // A versão é a que estava vigente na hora, e não a literal "v1": o admin
+    // pode ter salvo pesos novos (ADM-08), e o que importa é a recomendação
+    // registrar qual configuração usou.
+    expect(registro?.versaoConfig).toMatch(/^v\d+$/);
+    const versao = await prisma.engineConfigVersion.findUnique({
+      where: { versao: registro?.versaoConfig ?? '' },
+    });
+    expect(versao, 'a versão registrada tem de existir na tabela').not.toBeNull();
+
     expect(registro?.principalId).toBeTruthy();
     const auditoria = registro?.auditoria as { ranking?: unknown[]; exclusoes?: unknown[] };
     expect(Array.isArray(auditoria.ranking)).toBe(true);

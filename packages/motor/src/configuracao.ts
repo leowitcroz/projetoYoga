@@ -439,28 +439,36 @@ export const CONFIG_V1: EngineConfig = {
  * do editor do painel, onde há uma pessoa para avisar. Aqui, recusar uma
  * config só deixaria a pessoa sem recomendação nenhuma.
  */
-export function lerConfig(parcial: unknown): EngineConfig {
-  const lida =
-    typeof parcial === 'object' && parcial !== null ? (parcial as Partial<EngineConfig>) : {};
+export function lerConfig(parcial: unknown, base: unknown = CONFIG_V1): EngineConfig {
+  const lida = comoParcial(parcial);
+
+  // A base também pode vir pela metade — é uma linha de banco, gravada por uma
+  // versão anterior do programa. Completá-la primeiro evita que um buraco nela
+  // vire um buraco no resultado.
+  const sobre = base === CONFIG_V1 ? CONFIG_V1 : lerConfig(base, CONFIG_V1);
 
   return {
-    ...CONFIG_V1,
+    ...sobre,
     ...lida,
-    pesos: { ...CONFIG_V1.pesos, ...lida.pesos },
-    modificadores: { ...CONFIG_V1.modificadores, ...lida.modificadores },
-    tempo: { ...CONFIG_V1.tempo, ...lida.tempo },
+    pesos: { ...sobre.pesos, ...lida.pesos },
+    modificadores: { ...sobre.modificadores, ...lida.modificadores },
+    tempo: { ...sobre.tempo, ...lida.tempo },
     // Listas são substituídas inteiras, e não mescladas: uma regra de segurança
     // removida no painel precisa sumir, e um merge por índice deixaria a antiga
     // no lugar dela.
-    seguranca: lida.seguranca ?? CONFIG_V1.seguranca,
-    estado: lida.estado ?? CONFIG_V1.estado,
-    aprender: { ...CONFIG_V1.aprender, ...lida.aprender },
-    ayurveda: { ...CONFIG_V1.ayurveda, ...lida.ayurveda },
+    seguranca: lida.seguranca ?? sobre.seguranca,
+    estado: lida.estado ?? sobre.estado,
+    aprender: { ...sobre.aprender, ...lida.aprender },
+    ayurveda: { ...sobre.ayurveda, ...lida.ayurveda },
     cozinha: {
-      ...CONFIG_V1.cozinha,
+      ...sobre.cozinha,
       ...lida.cozinha,
-      pesos: { ...CONFIG_V1.cozinha.pesos, ...lida.cozinha?.pesos },
+      pesos: { ...sobre.cozinha.pesos, ...lida.cozinha?.pesos },
     },
-    jornada: { ...CONFIG_V1.jornada, ...lida.jornada },
+    jornada: { ...sobre.jornada, ...lida.jornada },
   };
+}
+
+function comoParcial(valor: unknown): Partial<EngineConfig> {
+  return typeof valor === 'object' && valor !== null ? (valor as Partial<EngineConfig>) : {};
 }

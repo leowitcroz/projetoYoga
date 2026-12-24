@@ -89,3 +89,29 @@ describe('lerConfig', () => {
     expect(lida.estado.length).toBe(CONFIG_V1.estado.length);
   });
 });
+
+describe('lerConfig sobre uma base', () => {
+  it('mescla sobre a base dada, e não sobre a v1', () => {
+    // ADM-08: o editor do painel manda só o que mudou, e o que não veio tem de
+    // continuar sendo o da versão vigente — não o da v1. Sem isto, salvar um
+    // peso desfazia silenciosamente todas as edições anteriores.
+    const v2 = lerConfig({ pesos: { ...CONFIG_V1.pesos, estado: 25, objetivoPrincipal: 30 } });
+    const v3 = lerConfig({ jornada: { sessoesPadrao: 5, janelaDeRevisaoDias: 30 } }, v2);
+
+    expect(v3.pesos.estado).toBe(25);
+    expect(v3.jornada.sessoesPadrao).toBe(5);
+  });
+
+  it('a base também é completada quando vem pela metade', () => {
+    const base = { pesos: { estado: 40 } } as unknown;
+    const lida = lerConfig({}, base);
+
+    expect(lida.pesos.estado).toBe(40);
+    expect(lida.pesos.historico).toBe(CONFIG_V1.pesos.historico);
+    expect(lida.seguranca.length).toBe(CONFIG_V1.seguranca.length);
+  });
+
+  it('sem base, continua mesclando sobre a v1', () => {
+    expect(lerConfig({ pesos: { estado: 40 } }).pesos.historico).toBe(CONFIG_V1.pesos.historico);
+  });
+});
