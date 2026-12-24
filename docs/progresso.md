@@ -35,6 +35,13 @@ O plano completo está em [plano-de-desenvolvimento.md](plano-de-desenvolvimento
 
 ## Linha do tempo
 
+### 24/12/2026 — Fase 5
+
+- **Eu: progresso, privacidade e perfil (F5.4 e F5.5).** "Meu progresso" soma práticas, dias seguidos, minutos, aulas e receitas, e a meta semanal escolhida em Eu finalmente alimenta o `frequenciaDesejada` do motor (JOR-002). A tela de Privacidade junta as três ações da LGPD: baixar meus dados em JSON, apagar só os dados de saúde e excluir a conta — a exportação separa o bloco `saude`, que vem vazio para quem não consentiu. "Editar perfil" passou a editar os sete blocos do cadastro, inclusive as condições de saúde, por uma rota nova (`GET /onboarding/saude`) que não existia e deixaria a tela mentindo.
+- **Revisão de objetivo (EU-03).** Passados 30 dias do cadastro — ou da última resposta — a Home pergunta se o objetivo principal continua sendo aquele. A pergunta vem junto do `GET /eu/progresso`, lido uma vez por abertura do app: resposta vazia na quase totalidade dos dias não merece pedido de rede próprio.
+- **Lembretes de prática e Configurações (NOT-01, EU-06).** Um lembrete por dia marcado, no horário escolhido, agendado pelo próprio aparelho (`@capacitor/local-notifications`), com texto de convite e nunca de cobrança. Trocar o horário cancela o anterior, e permissão recusada devolve o interruptor ao lugar em vez de deixá-lo ligado prometendo um aviso que não vem. "Sair da conta" mudou do Perfil para Configurações. **O F5.6 fica aberto** até o bloco **T02** do roteiro manual rodar no aparelho.
+- **O limitador de login derrubava o próprio e2e de conta.** Cada teste fazia um login novo, e o 11º esbarrava no limite de 10 por 15 minutos (F2.7) — quebrando não o teste novo, mas o seguinte. Os testes que só precisam de um token agora compartilham um login.
+
 ### 24/12/2026
 
 - **A revisão final da Fase 4, com contexto novo, achou 15 pontos — e os que valiam foram consertados na mesma passada.** Quatro requisitos estavam `[x]` sem acontecer: a Home **não reavaliava nada** depois que a pessoa praticava ou respondia a pergunta de contexto (a Home é página de aba, o Ionic a mantém montada, e o `onMounted` roda uma vez por sessão de app); quem já tinha sessão salva **não tinha o token migrado** para o cofre, e abria o app logado com tudo voltando 401; o motor comparava o histórico com o **relógio do servidor**, então quem praticou às 21h em BRT lia "você praticou isto ontem" na manhã seguinte; e a semente do HOME-06 nunca chegava ao motor, deixando a base inteira com a mesma descoberta. Cada conserto tem um teste que falhou antes de passar.

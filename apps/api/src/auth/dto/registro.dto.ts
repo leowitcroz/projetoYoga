@@ -17,6 +17,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { ALERGIAS } from '../../onboarding/dto/alergias.dto.js';
+import { LembretesDto } from '../../onboarding/dto/lembretes.dto.js';
 
 /** Respostas dos passos 1, 2, 4 e 5 (ONB-01, ONB-02, ONB-05, ONB-06). */
 export class RespostasOnboardingDto {
@@ -89,6 +90,12 @@ export class RespostasOnboardingDto {
   @Min(1)
   @Max(7)
   frequenciaDesejada?: number;
+
+  /** Lembretes de prática (NOT-01, EU-06). */
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => LembretesDto)
+  lembretes?: LembretesDto;
 
   @IsOptional()
   @IsInt()

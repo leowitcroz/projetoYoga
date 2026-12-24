@@ -609,9 +609,9 @@ Pipeline conforme a aba 08 da Matriz.
 - [x] **F5.3b** Salvar receita e listar em Eu: COZ-03.
 - [x] **F5.3c** Alergias no perfil, ligadas ao filtro da Cozinha. Fecha a metade do **ONB-06** que faltava e cumpre o COZ-01.
 - [x] **F5.3d** Categorias e objetivos de receita no banco, com CRUD no painel: COZ-04.
-- [ ] **F5.4** Eu: progresso, revisão de objetivo, perfil e preferências, configurações: EU-01, EU-03, EU-04, EU-06.
-- [ ] **F5.5** Privacidade: API e telas para baixar meus dados, apagar dados de saúde e excluir conta: EU-05.
-- [ ] **F5.6** Lembretes locais no horário habitual: NOT-01.
+- [x] **F5.4** Eu: progresso, revisão de objetivo, perfil e preferências, configurações: EU-01, EU-03, EU-04, EU-06.
+- [x] **F5.5** Privacidade: API e telas para baixar meus dados, apagar dados de saúde e excluir conta: EU-05.
+- [ ] **F5.6** Lembretes locais no horário habitual: NOT-01. *Código, tela de Configurações e testes prontos; fica aberta até o **T02** do [roteiro manual](teste-manual-android.md) rodar no aparelho — notificação com o app fechado não tem como ser verificada daqui.*
 - [ ] **F5.7** Versão web para computador: layout responsivo para telas grandes (conteúdo centralizado ou em duas colunas), sem quebrar o celular.
 - [ ] **F5.8** Acessibilidade básica: tamanho de fonte do sistema respeitado, contraste, rótulos para leitor de tela.
 - [ ] **F5.9** Revisão de todos os textos do app pelos professores master, seguindo a seção 9.

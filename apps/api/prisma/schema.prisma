@@ -203,6 +203,12 @@ model OnboardingProfile {
   /// esse?" (EU-03). Vazio = nunca respondeu, e a conta vale como marco.
   objetivoRevisadoEm DateTime?
 
+  /// Lembretes de prática (NOT-01, EU-06): `{ ativo, hora, dias }`.
+  ///
+  /// Guardado aqui só para a escolha sobreviver à troca de aparelho — quem
+  /// dispara é o próprio aparelho, e não o servidor.
+  lembretes Json?
+
   /// Meta semanal de sessões (JOR-002). Vazio = a padrão da config vigente.
   ///
   /// O motor aceita `frequenciaDesejada` desde a Fase 1, e até aqui nada a

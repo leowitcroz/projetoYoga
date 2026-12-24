@@ -69,9 +69,27 @@
               <ion-icon :icon="chevronForwardOutline" class="seta" />
             </button>
           </li>
+          <li>
+            <!--
+              EU-06. "Sair da conta" morava solto aqui embaixo; agora fica
+              dentro de Configurações, junto dos lembretes — as duas coisas são
+              ajustes do aparelho, não atalhos de conteúdo.
+            -->
+            <button
+              type="button"
+              class="atalho"
+              data-atalho="configuracoes"
+              @click="router.push('/tabs/eu/configuracoes')"
+            >
+              <ion-icon :icon="settingsOutline" />
+              <span>
+                <strong>Configurações</strong>
+                <small>Lembretes de prática e sair da conta</small>
+              </span>
+              <ion-icon :icon="chevronForwardOutline" class="seta" />
+            </button>
+          </li>
         </ul>
-
-        <button type="button" class="sair" @click="encerrar">Sair da conta</button>
 
         <!-- PRIV-04: a política fica à mão, não só no cadastro. -->
         <button type="button" class="link" @click="verPolitica">Política de privacidade</button>
@@ -87,22 +105,17 @@ import {
   chevronForwardOutline,
   createOutline,
   personOutline,
+  settingsOutline,
   shieldOutline,
   trendingUpOutline,
 } from 'ionicons/icons';
 import { computed } from 'vue';
 import { useRouter } from 'vue-router';
 import MarcaDoTopo from '@/components/MarcaDoTopo.vue';
-import { sair } from '@/servicos/conta';
 import { sessao } from '@/servicos/sessao';
 
 const router = useRouter();
 const usuario = computed(() => sessao.value?.usuario);
-
-async function encerrar() {
-  await sair();
-  router.replace('/');
-}
 
 function verPolitica() {
   router.push('/politica-de-privacidade');
@@ -213,17 +226,5 @@ function verPolitica() {
   color: var(--life-azul-claro);
   font-size: 0.85rem;
   text-decoration: underline;
-}
-
-.sair {
-  margin: auto 0 14px;
-  width: 100%;
-  max-width: 24rem;
-  padding: 14px;
-  background: none;
-  border: 1px solid rgba(14, 48, 80, 0.2);
-  border-radius: 999px;
-  color: var(--life-texto);
-  font-size: 0.95rem;
 }
 </style>

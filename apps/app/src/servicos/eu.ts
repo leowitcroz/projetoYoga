@@ -1,5 +1,6 @@
 import type { MeuProgresso } from '@life/shared';
 import { chamar } from './api.js';
+import type { Lembretes } from './lembretes.js';
 import { diaDeHoje } from './aprender.js';
 
 /** A área "Eu" pelo lado do aluno (EU-01 a EU-06). */
@@ -55,6 +56,8 @@ export interface PerfilDoOnboarding {
   frequenciaDesejada?: number | null;
   alergias?: string[];
   alergiasRespondido?: boolean;
+  /** Lembretes de prática (NOT-01, EU-06), guardados para a troca de aparelho. */
+  lembretes?: Lembretes | null;
   passoConcluido?: number;
 }
 

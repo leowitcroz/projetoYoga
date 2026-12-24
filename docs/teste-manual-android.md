@@ -1,4 +1,4 @@
-# Teste manual no Android — jornada da Ana (T01)
+# Teste manual no Android — jornada da Ana (T01) e lembretes (T02)
 
 Este é o roteiro do **T01** do plano de desenvolvimento: a jornada completa de
 uma aluna nova, do cadastro até a Home mudar depois da prática. Ele é para ser
@@ -191,6 +191,34 @@ docker exec projetoyoga-db-1 psql -U life -d life -c \
 - [ ] Depois de sair, o check-in do dia **não** aparece mais preenchido — ele
       sai do aparelho junto com a conta.
 
+## 8. Lembretes de prática (T02 — NOT-01, EU-06)
+
+Este é o **T02**: a notificação só toca de verdade no aparelho, com o app
+fechado. Nenhum teste automatizado alcança isso — o plugin é mockado nos
+testes, que provam o que o app *pede* ao sistema, não o que o sistema faz.
+
+- [ ] Em **Eu › Configurações**, o horário já vem sugerido pelo turno que você
+      escolheu no cadastro, e os dias pela sua meta semanal.
+- [ ] Ligue **Quero receber lembretes**. O Android pede a permissão de
+      notificações.
+- [ ] **Recuse** a permissão: o interruptor volta sozinho para desligado e a
+      tela explica onde ligar nas configurações do aparelho.
+- [ ] Ligue de novo e **aceite**. O interruptor fica ligado.
+- [ ] Ponha o horário **dois minutos à frente**, marque só o dia de hoje e
+      **feche o app** (não deixe em segundo plano: feche mesmo).
+- [ ] No horário, a notificação chega: **"Seu momento de prática"** e
+      **"Quando quiser, o LIFE está aqui."** Nada de cobrança.
+- [ ] Tocar na notificação abre o LIFE.
+- [ ] Volte às Configurações, troque o horário para mais dois minutos à frente
+      e espere: chega **uma** notificação, no horário novo — a antiga não toca.
+- [ ] Desligue o interruptor e espere passar o horário: **nada** chega.
+- [ ] Feche e abra o app: o interruptor, o horário e os dias continuam como
+      você deixou (ficam guardados no perfil, não só no aparelho).
+- [ ] Reinicie o aparelho com os lembretes ligados e espere o próximo horário:
+      a notificação ainda chega.
+- [ ] Em **Configurações**, **Sair da conta** funciona e leva à tela de
+      entrada.
+
 ---
 
 ## Ao terminar
@@ -199,6 +227,6 @@ Volte aqui e escreva, para cada linha que não bateu: **o que você fez**, **o
 que apareceu** e **o que você esperava**. Com isso dá para reproduzir sem
 precisar do aparelho na mão.
 
-As tarefas **F4.4** e **F4.15** ficam abertas no plano de desenvolvimento até
-você confirmar esta rodada — a verificação no aparelho não tem como ser feita
-daqui.
+As tarefas **F4.4**, **F4.15** e **F5.6** ficam abertas no plano de
+desenvolvimento até você confirmar esta rodada — a verificação no aparelho não
+tem como ser feita daqui.

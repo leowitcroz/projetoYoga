@@ -117,9 +117,24 @@ describe('Conta e onboarding (e2e)', () => {
     expect(resposta.body.message).toBe('E-mail ou senha incorretos');
   });
 
+  /**
+   * Um login só para todos os testes que apenas precisam de um token.
+   *
+   * O `POST /auth/login` tem limite de 10 por 15 minutos (F2.7, SEG-R01): uma
+   * suíte que loga de novo a cada teste cresce até esbarrar no próprio
+   * limitador, e o que quebra não é o teste novo — é o que vier depois dele.
+   */
+  let tokenCompartilhado = '';
+  async function entrar(): Promise<string> {
+    if (!tokenCompartilhado) {
+      const login = await request(app.getHttpServer()).post('/auth/login').send({ email, senha });
+      tokenCompartilhado = login.body.accessToken as string;
+    }
+    return tokenCompartilhado;
+  }
+
   it('devolve as respostas do onboarding para quem está logado', async () => {
-    const login = await request(app.getHttpServer()).post('/auth/login').send({ email, senha });
-    const token = login.body.accessToken as string;
+    const token = await entrar();
 
     const perfil = await request(app.getHttpServer())
       .get('/onboarding')
@@ -133,8 +148,7 @@ describe('Conta e onboarding (e2e)', () => {
   });
 
   it('EU-04: o perfil inteiro pode ser trocado depois do cadastro', async () => {
-    const login = await request(app.getHttpServer()).post('/auth/login').send({ email, senha });
-    const token = login.body.accessToken as string;
+    const token = await entrar();
 
     await request(app.getHttpServer())
       .put('/onboarding')
@@ -160,9 +174,41 @@ describe('Conta e onboarding (e2e)', () => {
     expect(perfil.body.experiencia).toMatchObject({ asanas: 'regular' });
   });
 
+  it('EU-06: a escolha de lembretes fica guardada no perfil', async () => {
+    const token = await entrar();
+
+    await request(app.getHttpServer())
+      .put('/onboarding')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ lembretes: { ativo: true, hora: '06:30', dias: [1, 3, 5] } })
+      .expect(200);
+
+    const perfil = await request(app.getHttpServer())
+      .get('/onboarding')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(200);
+
+    expect(perfil.body.lembretes).toEqual({ ativo: true, hora: '06:30', dias: [1, 3, 5] });
+  });
+
+  it('EU-06: hora e dias fora do formato são recusados', async () => {
+    const token = await entrar();
+
+    await request(app.getHttpServer())
+      .put('/onboarding')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ lembretes: { ativo: true, hora: '25:00', dias: [1] } })
+      .expect(400);
+
+    await request(app.getHttpServer())
+      .put('/onboarding')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ lembretes: { ativo: true, hora: '07:00', dias: [0, 8] } })
+      .expect(400);
+  });
+
   it('JOR-002: meta semanal fora de 1 a 7 é recusada', async () => {
-    const login = await request(app.getHttpServer()).post('/auth/login').send({ email, senha });
-    const token = login.body.accessToken as string;
+    const token = await entrar();
 
     await request(app.getHttpServer())
       .put('/onboarding')
@@ -178,8 +224,7 @@ describe('Conta e onboarding (e2e)', () => {
   });
 
   it('EU-04: quem consentiu consegue reler as condições que marcou', async () => {
-    const login = await request(app.getHttpServer()).post('/auth/login').send({ email, senha });
-    const token = login.body.accessToken as string;
+    const token = await entrar();
 
     const saude = await request(app.getHttpServer())
       .get('/onboarding/saude')

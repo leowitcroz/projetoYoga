@@ -1,6 +1,7 @@
 import { ForbiddenException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { RespostasOnboardingDto, RespostasSaudeDto } from '../auth/dto/registro.dto.js';
+import { perfilParaBanco } from './perfil-para-banco.js';
 
 @Injectable()
 export class OnboardingService {
@@ -14,10 +15,12 @@ export class OnboardingService {
 
   /** F2.12 — salva um bloco de respostas por vez. */
   async salvar(userId: string, respostas: RespostasOnboardingDto) {
+    const dados = perfilParaBanco(respostas);
+
     return this.prisma.onboardingProfile.upsert({
       where: { userId },
-      create: { userId, ...respostas },
-      update: { ...respostas },
+      create: { userId, ...dados },
+      update: { ...dados },
     });
   }
 

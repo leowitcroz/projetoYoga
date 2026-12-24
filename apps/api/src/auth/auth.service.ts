@@ -14,6 +14,7 @@ import { EmailService } from '../email/email.service.js';
 import { TokensService } from './tokens.service.js';
 import type { RegistroDto } from './dto/registro.dto.js';
 import type { LoginDto } from './dto/login.dto.js';
+import { perfilParaBanco } from '../onboarding/perfil-para-banco.js';
 import { VERSAO_POLITICA } from '../privacidade/versao-da-politica.js';
 
 const MINUTOS_DO_ACESSO = 15;
@@ -86,7 +87,7 @@ export class AuthService {
                 ]),
           ],
         },
-        ...(dados.onboarding ? { perfil: { create: { ...dados.onboarding } } } : {}),
+        ...(dados.onboarding ? { perfil: { create: perfilParaBanco(dados.onboarding) } } : {}),
         // Sem consentimento de saúde ativo, as respostas do passo 3 são descartadas (ONB-03).
         ...(salvaSaude ? { saude: { create: { ...dados.saude! } } } : {}),
       },
