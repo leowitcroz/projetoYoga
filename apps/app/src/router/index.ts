@@ -28,6 +28,7 @@ const routes: RouteRecordRaw[] = [
       { path: 'hoje', component: () => import('@/views/AreaDoClientePage.vue') },
       { path: 'praticar', component: () => import('@/views/PraticarPage.vue') },
       { path: 'praticar/:id', component: () => import('@/views/AulaPage.vue') },
+      { path: 'praticar/:id/feedback', component: () => import('@/views/FeedbackPage.vue') },
       { path: 'aprender', component: () => import('@/views/AprenderPage.vue') },
       { path: 'aprender/cursos', component: () => import('@/views/CursosPage.vue') },
       { path: 'aprender/curso/:id', component: () => import('@/views/CursoPage.vue') },

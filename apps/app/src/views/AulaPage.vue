@@ -87,6 +87,19 @@
             {{ retomarEm > 0 ? 'Continuar prática' : 'Iniciar prática' }}
             <ion-icon :icon="arrowForwardOutline" />
           </button>
+
+          <!-- PRA-06: concluir é a pessoa que diz, não o vídeo que termina.
+               Quem para no último minuto também praticou. -->
+          <button
+            v-if="comecou"
+            type="button"
+            class="iniciar"
+            data-acao="concluir"
+            @click="concluir"
+          >
+            Concluir prática
+            <ion-icon :icon="checkmarkOutline" />
+          </button>
           <p v-else-if="!temVideo" class="aviso">
             Esta prática ainda não tem vídeo. O professor publica pelo painel.
           </p>
@@ -118,7 +131,13 @@
 
 <script setup lang="ts">
 import { IonContent, IonIcon, IonPage } from '@ionic/vue';
-import { arrowForwardOutline, bulbOutline, chevronBackOutline, playSharp } from 'ionicons/icons';
+import {
+  arrowForwardOutline,
+  bulbOutline,
+  checkmarkOutline,
+  chevronBackOutline,
+  playSharp,
+} from 'ionicons/icons';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import CapaDaPratica from '@/components/CapaDaPratica.vue';
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router';
@@ -134,6 +153,8 @@ import {
 } from '@/servicos/catalogo';
 import VideoPlayer from '@/components/VideoPlayer.vue';
 import { criarGuardaDeProgresso } from '@/composicoes/guarda-de-progresso';
+import { checkin } from '@/servicos/checkin-do-dia';
+import { registrarEvento } from '@/servicos/eventos';
 
 const rota = useRoute();
 const router = useRouter();
@@ -196,8 +217,51 @@ onMounted(async () => {
   }
 });
 
+/**
+ * PRA-06 — os eventos de uso.
+ *
+ * `comecou` é o que separa "abriu a ficha para ler" de "praticou": sair da
+ * primeira não é interromper nada, e registrar interrupção a cada visita
+ * encheria o histórico do motor de prática que não houve.
+ */
+const comecou = ref(false);
+const concluiu = ref(false);
+
 function comecar() {
   tocando.value = true;
+
+  if (!comecou.value) {
+    comecou.value = true;
+    void avisarApi('INICIADA');
+  }
+}
+
+/**
+ * Concluir leva ao feedback, e é a tela de feedback que grava a conclusão.
+ *
+ * A API prende o feedback ao evento de conclusão: gravá-lo aqui também daria
+ * dois eventos de conclusão para uma prática só, e o histórico do motor
+ * contaria duas.
+ */
+function concluir() {
+  concluiu.value = true;
+  player.value?.pausar();
+  router.push(`/tabs/praticar/${aula.value?.id ?? rota.params.id}/feedback`);
+}
+
+/**
+ * Um evento perdido não pode derrubar a navegação: a pessoa está saindo da
+ * tela, e um erro de rede aqui não é problema dela.
+ */
+async function avisarApi(tipo: 'INICIADA' | 'INTERROMPIDA', segundos?: number): Promise<void> {
+  const id = aula.value?.id;
+  if (!id) return;
+
+  try {
+    await registrarEvento(id, tipo, checkin.dia, segundos);
+  } catch {
+    // Silêncio de propósito: nada que a pessoa possa fazer a respeito.
+  }
 }
 
 function aoComecar() {
@@ -227,8 +291,14 @@ async function salvarOndeParou() {
 }
 
 onBeforeRouteLeave(async () => {
+  const posicao = player.value?.posicaoAtual();
   player.value?.pausar();
   await salvarOndeParou();
+
+  // Começou e está saindo sem concluir: interrompeu (PRA-06).
+  if (comecou.value && !concluiu.value) {
+    await avisarApi('INTERROMPIDA', posicao?.segundos ?? 0);
+  }
 });
 
 onBeforeUnmount(() => {

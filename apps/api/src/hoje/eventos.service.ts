@@ -17,8 +17,17 @@ export class EventosService {
     await this.confirmarQueExiste(conteudoId);
 
     const evento = await this.prisma.practiceEvent.create({
-      data: { userId, conteudoId, dia: dados.dia, tipo: dados.tipo as never },
-      select: { id: true, tipo: true, dia: true },
+      data: {
+        userId,
+        conteudoId,
+        dia: dados.dia,
+        tipo: dados.tipo as never,
+        // Só a interrupção carrega tempo: nos outros tipos a prática foi
+        // inteira, e a duração já está no catálogo (PRA-06).
+        segundosAssistidos:
+          dados.tipo === 'INTERROMPIDA' ? (dados.segundosAssistidos ?? null) : null,
+      },
+      select: { id: true, tipo: true, dia: true, segundosAssistidos: true },
     });
 
     return evento;
@@ -40,8 +49,17 @@ export class EventosService {
 
     return this.prisma.practiceEvent.update({
       where: { id: conclusao.id },
-      data: { gostou: dados.gostou, intensidadePercebida: dados.intensidadePercebida ?? null },
-      select: { id: true, gostou: true, intensidadePercebida: true },
+      // O feedback atualiza o evento de conclusão em vez de criar um segundo:
+      // dois eventos onde houve uma prática contariam duas no histórico do
+      // motor (MOT-07). Por isso também `?? null` em vez de omitir — quem
+      // avalia de novo e deixa um campo em branco está apagando a resposta
+      // anterior, não mantendo-a.
+      data: {
+        gostou: dados.gostou ?? null,
+        intensidadePercebida: dados.intensidadePercebida ?? null,
+        comparacao: dados.comparacao ?? null,
+      },
+      select: { id: true, gostou: true, intensidadePercebida: true, comparacao: true },
     });
   }
 

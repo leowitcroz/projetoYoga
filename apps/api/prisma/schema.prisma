@@ -59,8 +59,16 @@ model PracticeEvent {
   dia        String
 
   /// Feedback de depois da prática. Só existe no evento de conclusão.
+  ///
+  /// As três são opcionais porque o PRA-05 diz "opcional": pular sem
+  /// responder nada é uma resposta válida, e não um formulário incompleto.
   gostou               Boolean?
   intensidadePercebida String?
+  /// Como a pessoa se sentiu em relação a antes: melhor, igual ou pior.
+  comparacao           String?
+
+  /// PRA-06 — quanto tempo durou, para quem interrompeu no meio.
+  segundosAssistidos Int?
 
   criadoEm DateTime @default(now())
 
@@ -73,6 +81,10 @@ model PracticeEvent {
 enum EventType {
   INICIADA
   CONCLUIDA
+  /// Começou e parou no meio. O tempo assistido vai em `segundosAssistidos`.
+  INTERROMPIDA
+  /// Fez de novo a mesma prática: sinal de que ela serviu.
+  REPETIDA
   /// A pessoa preferiu outra coisa: sinal de que a recomendação não serviu.
   TROCADA
 }

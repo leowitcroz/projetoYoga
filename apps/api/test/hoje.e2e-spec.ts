@@ -317,6 +317,128 @@ describe('Prática de hoje (e2e)', () => {
     });
   });
 
+  /**
+   * Eventos de uso e feedback pós-prática (PRA-05, PRA-06).
+   *
+   * O feedback se prende ao evento de conclusão: sem ter concluído, não há o
+   * que avaliar. E a mesma prática avaliada duas vezes no mesmo dia atualiza
+   * o evento que já existe — senão o histórico do motor passa a contar duas
+   * práticas onde houve uma.
+   */
+  describe('PRA-05 e PRA-06: eventos e feedback', () => {
+    let praticaId = '';
+
+    beforeAll(async () => {
+      const pratica = await prisma.content.findFirst({ where: { status: 'APROVADO' } });
+      praticaId = pratica?.id ?? '';
+    });
+
+    afterEach(async () => {
+      await prisma.practiceEvent.deleteMany({ where: { userId } });
+    });
+
+    it('PRA-05: recusa o feedback sem conclusão registrada', async () => {
+      const resposta = await request(app.getHttpServer())
+        .post(`/praticas/${praticaId}/feedback`)
+        .set('Authorization', `Bearer ${token}`)
+        .send({ dia: hoje, gostou: true })
+        .expect(400);
+
+      expect(resposta.body.message).toContain('concluída');
+    });
+
+    it('PRA-05: as três respostas são opcionais', async () => {
+      await request(app.getHttpServer())
+        .post(`/praticas/${praticaId}/eventos`)
+        .set('Authorization', `Bearer ${token}`)
+        .send({ dia: hoje, tipo: 'CONCLUIDA' })
+        .expect(201);
+
+      // Pular sem responder nada é uma resposta válida: o PRA-05 diz
+      // "opcional", e exigir `gostou` transformava pular em erro 400.
+      await request(app.getHttpServer())
+        .post(`/praticas/${praticaId}/feedback`)
+        .set('Authorization', `Bearer ${token}`)
+        .send({ dia: hoje })
+        .expect(201);
+    });
+
+    it('PRA-05: guarda intensidade, gostei e comparação', async () => {
+      await request(app.getHttpServer())
+        .post(`/praticas/${praticaId}/eventos`)
+        .set('Authorization', `Bearer ${token}`)
+        .send({ dia: hoje, tipo: 'CONCLUIDA' })
+        .expect(201);
+
+      await request(app.getHttpServer())
+        .post(`/praticas/${praticaId}/feedback`)
+        .set('Authorization', `Bearer ${token}`)
+        .send({ dia: hoje, gostou: true, intensidadePercebida: 'na-medida', comparacao: 'melhor' })
+        .expect(201);
+
+      const evento = await prisma.practiceEvent.findFirst({
+        where: { userId, conteudoId: praticaId, dia: hoje, tipo: 'CONCLUIDA' },
+      });
+
+      expect(evento?.gostou).toBe(true);
+      expect(evento?.intensidadePercebida).toBe('na-medida');
+      expect(evento?.comparacao).toBe('melhor');
+    });
+
+    it('PRA-06: dois feedbacks no mesmo dia atualizam o mesmo evento', async () => {
+      await request(app.getHttpServer())
+        .post(`/praticas/${praticaId}/eventos`)
+        .set('Authorization', `Bearer ${token}`)
+        .send({ dia: hoje, tipo: 'CONCLUIDA' })
+        .expect(201);
+
+      for (const gostou of [true, false]) {
+        await request(app.getHttpServer())
+          .post(`/praticas/${praticaId}/feedback`)
+          .set('Authorization', `Bearer ${token}`)
+          .send({ dia: hoje, gostou })
+          .expect(201);
+      }
+
+      const eventos = await prisma.practiceEvent.findMany({
+        where: { userId, conteudoId: praticaId, dia: hoje, tipo: 'CONCLUIDA' },
+      });
+
+      expect(eventos).toHaveLength(1);
+      expect(eventos[0]?.gostou).toBe(false);
+    });
+
+    it('PRA-06: registra os cinco tipos de evento, e o tempo de quem interrompeu', async () => {
+      for (const tipo of ['INICIADA', 'CONCLUIDA', 'TROCADA', 'REPETIDA']) {
+        await request(app.getHttpServer())
+          .post(`/praticas/${praticaId}/eventos`)
+          .set('Authorization', `Bearer ${token}`)
+          .send({ dia: hoje, tipo })
+          .expect(201);
+      }
+
+      await request(app.getHttpServer())
+        .post(`/praticas/${praticaId}/eventos`)
+        .set('Authorization', `Bearer ${token}`)
+        .send({ dia: hoje, tipo: 'INTERROMPIDA', segundosAssistidos: 420 })
+        .expect(201);
+
+      const interrompida = await prisma.practiceEvent.findFirst({
+        where: { userId, conteudoId: praticaId, dia: hoje, tipo: 'INTERROMPIDA' },
+      });
+
+      expect(interrompida?.segundosAssistidos).toBe(420);
+    });
+
+    it('PRA-06: recusa um tipo de evento que não existe', async () => {
+      await request(app.getHttpServer())
+        .post(`/praticas/${praticaId}/eventos`)
+        .set('Authorization', `Bearer ${token}`)
+        .send({ dia: hoje, tipo: 'DESISTIU' })
+        .expect(400);
+    });
+  });
+
   it('não devolve recomendação para quem não está logado', async () => {
     await request(app.getHttpServer()).get(`/hoje?dia=${hoje}`).expect(401);
     await request(app.getHttpServer()).put('/checkin').send({ dia: hoje }).expect(401);

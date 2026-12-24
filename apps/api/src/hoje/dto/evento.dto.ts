@@ -1,24 +1,51 @@
-import { IsBoolean, IsIn, IsOptional, Matches } from 'class-validator';
+import { IsBoolean, IsIn, IsInt, IsOptional, Max, Min, Matches } from 'class-validator';
+import { Type } from 'class-transformer';
 
-/** F2.18 — o que a pessoa fez com a prática. */
+/** F2.18 — o que a pessoa fez com a prática (PRA-06). */
 export class EventoDto {
   @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'Dia deve ser AAAA-MM-DD' })
   dia!: string;
 
-  @IsIn(['INICIADA', 'CONCLUIDA', 'TROCADA'])
+  @IsIn(['INICIADA', 'CONCLUIDA', 'INTERROMPIDA', 'REPETIDA', 'TROCADA'])
   tipo!: string;
+
+  /**
+   * Quanto tempo a pessoa praticou antes de parar. Só faz sentido em
+   * `INTERROMPIDA`, e por isso é opcional — nos outros tipos o tempo é o da
+   * prática inteira, que já está no catálogo.
+   *
+   * O teto de 24 horas não é sobre yoga: é para um número estragado vindo do
+   * aparelho não virar linha no banco.
+   */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(86_400)
+  segundosAssistidos?: number;
 }
 
-/** Feedback de depois da prática. */
+/**
+ * Feedback de depois da prática (PRA-05).
+ *
+ * As três respostas são opcionais de propósito: o requisito diz "opcional", e
+ * exigir qualquer uma transformava "pular" em erro de validação.
+ */
 export class FeedbackDto {
   @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'Dia deve ser AAAA-MM-DD' })
   dia!: string;
 
+  @IsOptional()
   @IsBoolean()
-  gostou!: boolean;
+  gostou?: boolean;
 
   /** Como o corpo sentiu, nas palavras de quem praticou. */
   @IsOptional()
   @IsIn(['leve-demais', 'na-medida', 'pesada-demais'])
   intensidadePercebida?: string;
+
+  /** Como a pessoa se sente em relação a antes da prática. */
+  @IsOptional()
+  @IsIn(['melhor', 'igual', 'pior'])
+  comparacao?: string;
 }
