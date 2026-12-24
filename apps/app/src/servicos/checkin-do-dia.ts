@@ -65,6 +65,11 @@ export async function carregarCheckin(agora: Date = new Date()): Promise<boolean
   checkin.tempo = undefined;
   checkin.enviadoEm = undefined;
 
+  // Grava o dia novo no aparelho. Sem isto, o registro de ontem continua lá e
+  // toda chamada seguinte responde "virou o dia" de novo, até alguém
+  // responder uma pergunta.
+  if (virouODia) await salvar();
+
   return virouODia;
 }
 

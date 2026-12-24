@@ -48,6 +48,28 @@ export async function pedirRecomendacao(): Promise<void> {
 }
 
 /**
+ * Relê a recomendação do dia, sem reenviar o check-in.
+ *
+ * É o que a Home faz ao voltar a ficar visível: a pessoa pode ter concluído a
+ * prática e mandado o feedback nesse meio-tempo, e a resposta que está na tela
+ * ainda diz `jaPraticouHoje: false` (HOME-05 / CTX-004).
+ *
+ * Não reenvia o `PUT /checkin` de propósito: gravar por cima do check-in do
+ * dia a cada troca de aba é escrever sem a pessoa ter mudado resposta nenhuma.
+ * E não há o que reler se ela ainda não pediu a primeira recomendação.
+ */
+export async function recarregarRecomendacao(): Promise<void> {
+  if (!recomendacao.value) return;
+
+  try {
+    recomendacao.value = await chamar<ResultadoDia>(`/hoje?dia=${encodeURIComponent(checkin.dia)}`);
+  } catch {
+    // A recomendação que está na tela continua valendo: falha de rede ao
+    // reentrar na aba não é motivo para esvaziar a Home.
+  }
+}
+
+/**
  * MOT-18 — responde a pergunta adaptativa e recebe a recomendação refeita.
  *
  * A API grava a resposta no check-in do dia e já devolve o resultado novo na

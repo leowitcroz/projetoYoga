@@ -24,10 +24,23 @@ vi.mock('vue-router', () => ({
  */
 const chamar = vi.fn();
 
+/** O que o Ionic chama quando a aba volta a ficar visível. */
+let reentrar: (() => unknown) | undefined;
+
 vi.mock('@/servicos/api', () => ({
   chamar: (caminho: string, opcoes?: unknown) => chamar(caminho, opcoes),
   ErroDaApi: class ErroDaApi extends Error {},
 }));
+
+vi.mock('@ionic/vue', async () => {
+  const real = await vi.importActual<typeof import('@ionic/vue')>('@ionic/vue');
+  return {
+    ...real,
+    onIonViewWillEnter: (acao: () => unknown) => {
+      reentrar = acao;
+    },
+  };
+});
 
 import AreaDoClientePage from './AreaDoClientePage.vue';
 import { checkin, diaDeHoje } from '@/servicos/checkin-do-dia';
@@ -137,6 +150,7 @@ describe('Área do cliente (Home)', () => {
     localStorage.clear();
     push.mockClear();
     chamar.mockReset();
+    reentrar = undefined;
     recomendacao.value = null;
     sessao.value = {
       accessToken: 'a',
@@ -150,6 +164,99 @@ describe('Área do cliente (Home)', () => {
       'CapacitorStorage.life.checkin.u1',
       JSON.stringify({ dia: checkin.dia, respostas: checkin.respostas, tempo: 20 }),
     );
+  });
+
+  /**
+   * HOME-05 e CHK-02 na aba que nunca desmonta.
+   *
+   * A Home é página de aba dentro do `ion-router-outlet`: o Ionic a mantém
+   * montada enquanto a pessoa vai à ficha da prática e volta. O que foi
+   * colocado em `onMounted` roda uma vez só por sessão de app — ou seja,
+   * nunca nos dois cenários que esses requisitos descrevem.
+   */
+  describe('a aba volta a ficar visível', () => {
+    it('HOME-05: depois de praticar, a Home relê a recomendação', async () => {
+      recomendacao.value = respostaCompleta();
+      const tela = montar();
+      await flushPromises();
+
+      expect(tela.find('[data-secao="pratica"]').text()).not.toContain('Você já praticou hoje');
+
+      // A pessoa foi à ficha, concluiu, mandou o feedback e voltou.
+      chamar.mockResolvedValue({ ...respostaCompleta(), jaPraticouHoje: true });
+      await reentrar?.();
+      await flushPromises();
+
+      expect(chamar.mock.calls.map(([caminho]) => String(caminho))).toEqual([
+        `/hoje?dia=${checkin.dia}`,
+      ]);
+      expect(tela.find('[data-secao="pratica"]').text()).toContain('Você já praticou hoje');
+    });
+
+    it('relê sem reenviar o check-in', async () => {
+      // Reenviar o `PUT /checkin` a cada troca de aba gravaria por cima do
+      // check-in do dia sem que a pessoa tivesse mudado resposta nenhuma.
+      recomendacao.value = respostaCompleta();
+      montar();
+      await flushPromises();
+
+      chamar.mockResolvedValue(respostaCompleta());
+      await reentrar?.();
+      await flushPromises();
+
+      const caminhos = chamar.mock.calls.map(([caminho]) => String(caminho));
+      expect(caminhos).not.toContain('/checkin');
+    });
+
+    it('não pede nada quando ainda não há recomendação na tela', async () => {
+      montar();
+      await flushPromises();
+
+      await reentrar?.();
+      await flushPromises();
+
+      expect(chamar).not.toHaveBeenCalled();
+    });
+
+    it('CHK-02: virou o dia com o app aberto, a tela volta a perguntar', async () => {
+      // O caso que o requisito descreve: app aberto na aba Hoje às 23h50,
+      // olhado de novo à 00h10. Nada remonta a página.
+      recomendacao.value = respostaCompleta();
+      const tela = montar();
+      await flushPromises();
+      expect(tela.find('.resumo').exists()).toBe(true);
+
+      localStorage.setItem(
+        'CapacitorStorage.life.checkin.u1',
+        JSON.stringify({ dia: '2020-01-01', respostas: checkin.respostas, tempo: 20 }),
+      );
+
+      await reentrar?.();
+      await flushPromises();
+
+      expect(recomendacao.value).toBeNull();
+      expect(tela.find('.carrossel').exists()).toBe(true);
+      // E não pediu recomendação nova: não há check-in de hoje para pedir.
+      expect(chamar).not.toHaveBeenCalled();
+    });
+
+    it('CHK-02: o dia guardado passa a ser o de hoje, e não o de ontem', async () => {
+      // Sem isto, tocar em "Recomendar minha prática" depois da virada manda
+      // `PUT /checkin` com o dia de ontem e grava por cima do check-in de lá.
+      const tela = montar();
+      await flushPromises();
+
+      localStorage.setItem(
+        'CapacitorStorage.life.checkin.u1',
+        JSON.stringify({ dia: '2020-01-01', respostas: checkin.respostas, tempo: 20 }),
+      );
+
+      await reentrar?.();
+      await flushPromises();
+
+      expect(checkin.dia).toBe(diaDeHoje());
+      expect(tela.find('.resumo').exists()).toBe(false);
+    });
   });
 
   it('HOME-04: mostra os três cards secundários abaixo da prática', async () => {
@@ -174,6 +281,48 @@ describe('Área do cliente (Home)', () => {
 
     const cards = tela.findAll('[data-card]').map((item) => item.attributes('data-card'));
     expect(cards).toEqual(['aprenda', 'ayurveda']);
+  });
+
+  it('HOME-04: esconde o card de receita quando não veio receita nenhuma', async () => {
+    // A etapa 9 sempre responde, com lista vazia inclusive: a API nunca omite
+    // `cozinhaHoje`. Em instalação sem receita aprovada — o estado de toda
+    // instalação nova — o card diria "Nada combinando com o seu dia hoje" e
+    // levaria a uma aba vazia.
+    const resposta = respostaCompleta();
+    resposta.cozinhaHoje = { receitaIds: [], excluidasPorAlergia: 0 };
+    recomendacao.value = resposta;
+
+    const tela = montar();
+    await flushPromises();
+
+    const cards = tela.findAll('[data-card]').map((item) => item.attributes('data-card'));
+    expect(cards).toEqual(['aprenda', 'ayurveda']);
+  });
+
+  it('COZ-01: sem receita na lista mas com alguma escondida, o card avisa', async () => {
+    // Aqui o card tem o que dizer: a lista veio vazia porque a alergia tirou
+    // tudo, e esconder calado deixaria a Home menor sem explicação.
+    const resposta = respostaCompleta();
+    resposta.cozinhaHoje = { receitaIds: [], excluidasPorAlergia: 3 };
+    recomendacao.value = resposta;
+
+    const tela = montar();
+    await flushPromises();
+
+    const card = tela.find('[data-card="cozinha"]');
+    expect(card.exists()).toBe(true);
+    expect(card.text()).toContain('alérgeno');
+  });
+
+  it('seção 9: o card de Ayurveda se identifica como leitura tradicional', async () => {
+    // A moldura não pode morar só na tela de destino: o que a pessoa lê na
+    // Home já é a leitura ayurvédica.
+    recomendacao.value = respostaCompleta();
+
+    const tela = montar();
+    await flushPromises();
+
+    expect(tela.find('[data-card="ayurveda"]').text().toLowerCase()).toContain('tradicional');
   });
 
   it('HOME-06: mostra Explore algo novo quando o motor manda descoberta', async () => {

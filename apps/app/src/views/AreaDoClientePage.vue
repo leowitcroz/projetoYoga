@@ -252,7 +252,7 @@
 </template>
 
 <script setup lang="ts">
-import { IonContent, IonIcon, IonPage } from '@ionic/vue';
+import { IonContent, IonIcon, IonPage, onIonViewWillEnter } from '@ionic/vue';
 import { leafOutline, personOutline, restaurantOutline, schoolOutline } from 'ionicons/icons';
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
@@ -281,6 +281,7 @@ import {
   erroDaRecomendacao,
   esquecerRecomendacao,
   pedirRecomendacao,
+  recarregarRecomendacao,
   recomendacao,
   responderContexto,
 } from '@/servicos/pratica-de-hoje';
@@ -367,7 +368,9 @@ const cards = computed(() => {
   if (dia.ayurvedaHoje) {
     lista.push({
       id: 'ayurveda',
-      nome: 'Ayurveda hoje',
+      // A seção 9 manda identificar Ayurveda como leitura tradicional sempre,
+      // e não só na tela de destino: o que a pessoa lê aqui já é a leitura.
+      nome: 'Ayurveda hoje · leitura tradicional',
       // AYU-001 proíbe precisão matemática falsa: é contagem de sinais, não
       // porcentagem de certeza.
       detalhe: textoDaConfianca(dia.ayurvedaHoje.confianca),
@@ -376,11 +379,15 @@ const cards = computed(() => {
     });
   }
 
-  if (dia.cozinhaHoje) {
+  // A etapa 9 sempre responde, com lista vazia inclusive: a API nunca omite
+  // `cozinhaHoje`. Card sem receita e sem nada escondido não tem o que dizer,
+  // e levaria a uma aba vazia — some, em vez de virar buraco.
+  const cozinha = dia.cozinhaHoje;
+  if (cozinha && (cozinha.receitaIds.length > 0 || cozinha.excluidasPorAlergia > 0)) {
     lista.push({
       id: 'cozinha',
       nome: 'Cozinha hoje',
-      detalhe: textoDasReceitas(dia.cozinhaHoje.receitaIds.length),
+      detalhe: textoDasReceitas(cozinha.receitaIds.length, cozinha.excluidasPorAlergia),
       icone: restaurantOutline,
       destino: '/tabs/cozinha',
     });
@@ -396,8 +403,18 @@ function textoDaConfianca(sinais: number): string {
     : `${sinais} sinais do seu dia apontam para isto`;
 }
 
-function textoDasReceitas(quantas: number): string {
-  if (quantas === 0) return 'Nada combinando com o seu dia hoje';
+/**
+ * COZ-01 — esconder receita com alérgeno é obrigatório, esconder calado não.
+ *
+ * Quando a lista fica vazia só por causa da alergia, a pessoa precisa saber
+ * que havia receitas: senão a Cozinha parece simplesmente não ter nada.
+ */
+function textoDasReceitas(quantas: number, escondidas: number): string {
+  if (quantas === 0) {
+    return escondidas === 1
+      ? 'Uma receita de hoje tem um alérgeno seu'
+      : `${escondidas} receitas de hoje têm algum alérgeno seu`;
+  }
   return quantas === 1 ? 'Uma receita para o seu dia' : `${quantas} receitas para o seu dia`;
 }
 
@@ -424,11 +441,36 @@ function abrirDescoberta() {
   if (id) router.push(`/tabs/praticar/${id}`);
 }
 
-onMounted(async () => {
-  // CHK-02 — virou o dia: a recomendação que ficou na tela foi montada com as
-  // respostas de ontem, e apresentá-la como a de hoje seria mentira.
-  if (await carregarCheckin()) esquecerRecomendacao();
+/**
+ * CHK-02 — virou o dia: a recomendação que ficou na tela foi montada com as
+ * respostas de ontem, e apresentá-la como a de hoje seria mentira.
+ *
+ * Devolve `true` quando o dia virou, para quem chamou saber que não há
+ * recomendação de hoje a reler.
+ */
+async function conferirODia(): Promise<boolean> {
+  const virou = await carregarCheckin();
+  if (virou) esquecerRecomendacao();
+  return virou;
+}
+
+/**
+ * Põe a tela em dia toda vez que a aba volta a ficar visível.
+ *
+ * A Home é página de aba dentro do `ion-router-outlet`: o Ionic a mantém
+ * montada enquanto a pessoa vai à ficha da prática, conclui e manda o
+ * feedback. O que ficasse só no `onMounted` rodaria uma vez por sessão de app
+ * — e o HOME-05 e o CHK-02 falam justamente do que acontece depois disso.
+ */
+onIonViewWillEnter(async () => {
+  if (await conferirODia()) return;
+
+  // HOME-05 / CTX-004 — a pessoa pode ter concluído a prática nesse meio
+  // tempo, e a resposta que está na tela ainda diz que não praticou.
+  await recarregarRecomendacao();
 });
+
+onMounted(conferirODia);
 
 async function continuar() {
   if (!podeContinuar.value) return;
