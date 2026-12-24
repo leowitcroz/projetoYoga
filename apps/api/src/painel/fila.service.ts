@@ -3,7 +3,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { comoFicha } from './fluxo-de-aprovacao.js';
 
 /** O que o master pode receber para revisar. */
-export type TipoNaFila = 'pratica' | 'receita' | 'orientacao';
+export type TipoNaFila = 'pratica' | 'receita' | 'orientacao' | 'curso';
 
 export interface ItemDaFila {
   id: string;
@@ -16,9 +16,10 @@ export interface ItemDaFila {
 }
 
 /**
- * A fila "Aguardando revisão" (F3.9), somando os três tipos.
+ * A fila "Aguardando revisão" (F3.9), somando os quatro tipos.
  *
- * Desde o ADM-07, receita e orientação passam pelo mesmo fluxo. Uma fila que
+ * Desde o ADM-07, receita e orientação passam pelo mesmo fluxo; desde o
+ * F5.1b, o curso também. Uma fila que
  * só enxergasse prática deixaria o master sem ver o que precisa aprovar, e
  * aprovação que ninguém vê não é aprovação.
  *
@@ -35,7 +36,7 @@ export class FilaService {
   };
 
   async listar(): Promise<ItemDaFila[]> {
-    const [praticas, receitas, orientacoes] = await Promise.all([
+    const [praticas, receitas, orientacoes, cursos] = await Promise.all([
       this.prisma.content.findMany({
         where: this.esperando,
         select: {
@@ -68,6 +69,18 @@ export class FilaService {
           atualizadoEm: true,
           rascunhoPendente: true,
           autor: { select: { nome: true } },
+        },
+      }),
+      this.prisma.course.findMany({
+        where: this.esperando,
+        select: {
+          id: true,
+          titulo: true,
+          tema: true,
+          atualizadoEm: true,
+          rascunhoPendente: true,
+          autor: { select: { nome: true } },
+          _count: { select: { aulas: true } },
         },
       }),
     ]);
@@ -106,6 +119,19 @@ export class FilaService {
           tipo: 'orientacao' as const,
           titulo: (ficha?.titulo as string) ?? linha.titulo,
           detalhe: `Ayurveda · ${dosha}`,
+          atualizadoEm: linha.atualizadoEm,
+          autor: linha.autor,
+        };
+      }),
+      ...cursos.map((linha) => {
+        const ficha = comoFicha(linha.rascunhoPendente);
+        const tema = (ficha?.tema as string) ?? linha.tema;
+        const aulas = Array.isArray(ficha?.aulas) ? ficha.aulas.length : linha._count.aulas;
+        return {
+          id: linha.id,
+          tipo: 'curso' as const,
+          titulo: (ficha?.titulo as string) ?? linha.titulo,
+          detalhe: `Curso · ${tema} · ${aulas} ${aulas === 1 ? 'aula' : 'aulas'}`,
           atualizadoEm: linha.atualizadoEm,
           autor: linha.autor,
         };

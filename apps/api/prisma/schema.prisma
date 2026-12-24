@@ -380,6 +380,13 @@ model Course {
   autorId String?
   comentarioRevisao String?
 
+  /// Edição de um curso já publicado, esperando revisão (F3.10).
+  ///
+  /// Gravar a edição por cima das colunas tiraria o curso do ar, porque o app
+  /// só lê o que está APROVADO. As aulas viajam dentro desta ficha.
+  rascunhoPendente Json?
+  statusDoPendente ContentStatus?
+
   criadoEm     DateTime @default(now())
   atualizadoEm DateTime @updatedAt
 
