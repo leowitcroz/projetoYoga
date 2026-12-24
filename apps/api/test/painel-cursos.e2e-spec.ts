@@ -130,7 +130,10 @@ describe('Painel · cursos (e2e)', () => {
       .set(como('professor'))
       .send({
         ...fichaValida,
-        aulas: [fichaValida.aulas[1], { titulo: 'Aula nova', tipo: 'texto', duracaoMin: 5, texto: 'Oi.' }],
+        aulas: [
+          fichaValida.aulas[1],
+          { titulo: 'Aula nova', tipo: 'texto', duracaoMin: 5, texto: 'Oi.' },
+        ],
       })
       .expect(200);
 
@@ -214,7 +217,10 @@ describe('Painel · cursos (e2e)', () => {
     expect(linha.statusDoPendente).toBeNull();
 
     const aulas = await prisma.lesson.findMany({ where: { cursoId }, orderBy: { ordem: 'asc' } });
-    expect(aulas.map((aula) => aula.titulo)).toEqual(['O que é fáscia', 'Como o movimento age nela']);
+    expect(aulas.map((aula) => aula.titulo)).toEqual([
+      'O que é fáscia',
+      'Como o movimento age nela',
+    ]);
   });
 
   it('EDU-02: PUT de aulas reordena sem reenviar o conteúdo', async () => {

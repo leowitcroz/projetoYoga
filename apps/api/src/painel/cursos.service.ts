@@ -157,7 +157,10 @@ export class CursosService {
     await this.buscar(id, usuarioId, papel);
     const atual = await this.linha(id);
     const { aulas, ...colunas } = this.paraColunas(dados);
-    const patch = patchDeEdicao({ ...atual, aulas: this.semOrdem(atual.aulas) }, { ...colunas, aulas });
+    const patch = patchDeEdicao(
+      { ...atual, aulas: this.semOrdem(atual.aulas) },
+      { ...colunas, aulas },
+    );
 
     await this.prisma.$transaction(async (tx) => {
       const { aulas: aulasDoPatch, ...dadosDoPatch } = patch.dados;
@@ -251,7 +254,10 @@ export class CursosService {
   async definirOrdem(id: string, usuarioId: string, papel: Papel, ids: string[]) {
     await this.buscar(id, usuarioId, papel);
 
-    const aulas = await this.prisma.lesson.findMany({ where: { cursoId: id }, select: { id: true } });
+    const aulas = await this.prisma.lesson.findMany({
+      where: { cursoId: id },
+      select: { id: true },
+    });
     const conhecidas = new Set(aulas.map((aula) => aula.id));
 
     if (ids.length !== conhecidas.size || ids.some((aula) => !conhecidas.has(aula))) {
