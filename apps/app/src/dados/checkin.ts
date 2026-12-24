@@ -1,3 +1,4 @@
+import type { Checkin, RegiaoDaDor } from '@life/shared';
 import {
   bandageOutline,
   flowerOutline,
@@ -13,25 +14,36 @@ import {
  *
  * A ordem aqui é a ordem em que a pessoa responde no carrossel da aba Hoje.
  * O `valor` é o que o motor vai ler; o `rotulo` é o que aparece na tela.
+ *
+ * `ChaveCheckin` e os valores saem de `@life/shared` (F4.2), que é o que a
+ * API valida e o motor lê. Escritos à mão aqui, um `'leve'` no lugar de
+ * `'disposto'` só aparecia como 400 em tempo de execução; agora é erro de
+ * compilação.
  */
-export interface OpcaoCheckin {
-  valor: string;
+export type ChaveCheckin = Exclude<keyof Checkin, 'tempo' | 'regiaoDaDor' | 'refeicaoRecente'>;
+
+/** As respostas aceitas para cada pergunta, direto do contrato do motor. */
+export type ValorDaPergunta<C extends ChaveCheckin> = Checkin[C];
+
+export interface OpcaoCheckin<C extends ChaveCheckin = ChaveCheckin> {
+  valor: ValorDaPergunta<C>;
   rotulo: string;
 }
 
-export interface PerguntaCheckin {
-  id: ChaveCheckin;
+export interface PerguntaCheckin<C extends ChaveCheckin = ChaveCheckin> {
+  id: C;
   /** Nome curto, usado no resumo em grade. */
   nome: string;
   /** Pergunta inteira, usada no carrossel. */
   pergunta: string;
   icone: string;
-  opcoes: [OpcaoCheckin, OpcaoCheckin, OpcaoCheckin];
+  opcoes: [OpcaoCheckin<C>, OpcaoCheckin<C>, OpcaoCheckin<C>];
 }
 
-export type ChaveCheckin = 'sono' | 'energia' | 'corpo' | 'dor' | 'estresse' | 'digestao' | 'humor';
+/** Uma pergunta de qualquer chave, para a lista poder guardar todas juntas. */
+export type QualquerPergunta = { [C in ChaveCheckin]: PerguntaCheckin<C> }[ChaveCheckin];
 
-export const perguntas: PerguntaCheckin[] = [
+export const perguntas: QualquerPergunta[] = [
   {
     id: 'sono',
     nome: 'Sono',
@@ -117,7 +129,7 @@ export const perguntas: PerguntaCheckin[] = [
  *
  * A lista ainda depende de confirmação do cliente (pendência P-02).
  */
-export const regioesDaDor: OpcaoCheckin[] = [
+export const regioesDaDor: { valor: RegiaoDaDor; rotulo: string }[] = [
   { valor: 'lombar', rotulo: 'Lombar' },
   { valor: 'cervical', rotulo: 'Pescoço' },
   { valor: 'ombros', rotulo: 'Ombros' },
@@ -129,6 +141,8 @@ export const regioesDaDor: OpcaoCheckin[] = [
 ];
 
 export function rotuloDaRegiao(valor: string | undefined): string | undefined {
+  // `valor` entra como string porque vem do check-in guardado no aparelho,
+  // que pode ter sido escrito por uma versão anterior do app.
   return regioesDaDor.find((regiao) => regiao.valor === valor)?.rotulo;
 }
 
