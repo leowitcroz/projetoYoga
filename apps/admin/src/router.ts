@@ -50,6 +50,21 @@ const rotas: RouteRecordRaw[] = [
     meta: { protegida: true },
   },
   {
+    path: '/cursos',
+    component: () => import('./telas/ListaDeCursos.vue'),
+    meta: { protegida: true },
+  },
+  {
+    path: '/cursos/novo',
+    component: () => import('./telas/FichaDoCurso.vue'),
+    meta: { protegida: true },
+  },
+  {
+    path: '/cursos/:id',
+    component: () => import('./telas/FichaDoCurso.vue'),
+    meta: { protegida: true },
+  },
+  {
     path: '/orientacoes',
     component: () => import('./telas/ListaDeOrientacoes.vue'),
     meta: { protegida: true },

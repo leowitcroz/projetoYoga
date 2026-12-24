@@ -1,8 +1,8 @@
 import { chamar } from './api.js';
 
-/** A fila "Aguardando revisão" do master (F3.9), com os três tipos. */
+/** A fila "Aguardando revisão" do master (F3.9), com os quatro tipos. */
 
-export type TipoNaFila = 'pratica' | 'receita' | 'orientacao';
+export type TipoNaFila = 'pratica' | 'receita' | 'orientacao' | 'curso';
 
 export interface ItemDaFila {
   id: string;
@@ -19,6 +19,7 @@ export const NA_FILA: Record<TipoNaFila, { etiqueta: string; rota: string; camin
   pratica: { etiqueta: 'Prática', rota: '/conteudos', caminhoApi: '/painel/conteudos' },
   receita: { etiqueta: 'Receita', rota: '/receitas', caminhoApi: '/painel/receitas' },
   orientacao: { etiqueta: 'Ayurveda', rota: '/orientacoes', caminhoApi: '/painel/orientacoes' },
+  curso: { etiqueta: 'Curso', rota: '/cursos', caminhoApi: '/painel/cursos' },
 };
 
 export function listarFila(): Promise<ItemDaFila[]> {
