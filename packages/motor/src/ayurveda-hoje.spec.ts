@@ -1,0 +1,167 @@
+import { describe, expect, it } from 'vitest';
+import type { OrientacaoDoAcervo } from '@life/shared';
+import { ayurvedaHoje, sinaisAyurvedicos } from './ayurveda-hoje.js';
+import { CONFIG_V1 } from './configuracao.js';
+import { contextoDeTeste } from './contexto-de-teste.js';
+
+const ORIENTACOES: OrientacaoDoAcervo[] = [
+  { id: 'ORI-VATA', dosha: 'vata', sinais: ['AYU-002'] },
+  { id: 'ORI-PITTA', dosha: 'pitta', sinais: ['AYU-005'] },
+  { id: 'ORI-KAPHA', dosha: 'kapha', sinais: ['AYU-006', 'AYU-009'] },
+  { id: 'ORI-GERAL', dosha: 'geral', sinais: [] },
+];
+
+/** Check-in que aciona os dois sinais de kapha que o app sabe ler. */
+const DOIS_DE_KAPHA = { corpo: 'cansado', digestao: 'pesada' } as const;
+
+describe('sinaisAyurvedicos', () => {
+  it('AYU-006: corpo cansado é um sinal de kapha', () => {
+    const sinais = sinaisAyurvedicos(contextoDeTeste({ checkin: { corpo: 'cansado' } }));
+
+    expect(sinais.find((item) => item.dosha === 'kapha')?.sinais).toEqual(['AYU-006']);
+  });
+
+  it('AYU-009: digestão pesada é outro sinal de kapha', () => {
+    const sinais = sinaisAyurvedicos(contextoDeTeste({ checkin: { digestao: 'pesada' } }));
+
+    expect(sinais.find((item) => item.dosha === 'kapha')?.sinais).toEqual(['AYU-009']);
+  });
+
+  it('AYU-002: estresse alto é um sinal de vata', () => {
+    const sinais = sinaisAyurvedicos(contextoDeTeste({ checkin: { estresse: 'alto' } }));
+
+    expect(sinais.find((item) => item.dosha === 'vata')?.sinais).toEqual(['AYU-002']);
+  });
+
+  it('AYU-002: humor oscilando lê o mesmo sinal, sem contar duas vezes', () => {
+    const sinais = sinaisAyurvedicos(
+      contextoDeTeste({ checkin: { estresse: 'alto', humor: 'oscilando' } }),
+    );
+
+    // São duas perguntas que descrevem a mesma inquietação. A Matriz tem uma
+    // linha só para ela, e contar 2 inflaria a confiança sem sinal novo.
+    expect(sinais.find((item) => item.dosha === 'vata')?.sinais).toEqual(['AYU-002']);
+  });
+
+  it('AYU-001: a constituição do perfil não entra como sinal', () => {
+    // "Não determina sozinho a recomendação": ela desempata, não conta.
+    const sinais = sinaisAyurvedicos(contextoDeTeste({ perfil: { constituicao: 'vata' } }));
+
+    expect(sinais).toEqual([]);
+  });
+
+  it('dia neutro não produz sinal nenhum', () => {
+    expect(sinaisAyurvedicos(contextoDeTeste())).toEqual([]);
+  });
+
+  /**
+   * Este teste existe para falhar no dia em que pitta ganhar fonte de dado.
+   *
+   * Os sinais de pitta da Matriz — AYU-004 (calor excessivo), AYU-005 (azia) e
+   * AYU-008 (fome muito intensa) — não são perguntados em lugar nenhum do app:
+   * o check-in diário tem sono, energia, corpo, dor, estresse, digestão e
+   * humor, e mais nada. A fonte prevista é o check-in semanal de Ayurveda, que
+   * é o F5.2 e ainda não existe. Enquanto não existir, pitta é inalcançável, e
+   * isso precisa estar escrito num teste e não só num comentário.
+   */
+  it('pitta ainda não tem fonte de dado no app (F5.2 pendente)', () => {
+    const todosOsCheckins = [
+      { sono: 'ruim' },
+      { energia: 'alta' },
+      { corpo: 'disposto' },
+      { dor: 'forte' as const, regiaoDaDor: 'cabeca' as const },
+      { estresse: 'alto' },
+      { digestao: 'leve' },
+      { humor: 'abatido' },
+    ] as const;
+
+    for (const checkin of todosOsCheckins) {
+      const sinais = sinaisAyurvedicos(contextoDeTeste({ checkin }));
+      expect(sinais.find((item) => item.dosha === 'pitta')).toBeUndefined();
+    }
+  });
+});
+
+describe('ayurvedaHoje (MOT-16, etapa 8)', () => {
+  it('AYU-006 + AYU-009: dois sinais de kapha escolhem a orientação de kapha', () => {
+    const contexto = contextoDeTeste({ checkin: DOIS_DE_KAPHA });
+
+    const escolha = ayurvedaHoje(contexto, ORIENTACOES, CONFIG_V1);
+
+    expect(escolha?.orientacaoId).toBe('ORI-KAPHA');
+    expect(escolha?.confianca).toBe(2);
+  });
+
+  it('AYU-002: um sinal só não basta, devolve undefined', () => {
+    // "Um sinal isolado não define dosha" — é a baixa confiança da aba 08.
+    const contexto = contextoDeTeste({ checkin: { estresse: 'alto' } });
+
+    expect(ayurvedaHoje(contexto, ORIENTACOES, CONFIG_V1)).toBeUndefined();
+  });
+
+  it('pessoa sem perfil e sem sinais devolve undefined', () => {
+    // Foco de revisão 3: é o caso mais comum de todos no começo.
+    expect(ayurvedaHoje(contextoDeTeste(), ORIENTACOES, CONFIG_V1)).toBeUndefined();
+  });
+
+  it('o limite de sinais vem da config, não do código', () => {
+    const contexto = contextoDeTeste({ checkin: { estresse: 'alto' } });
+    const frouxa = { ...CONFIG_V1, ayurveda: { sinaisParaConfiar: 1 } };
+
+    expect(ayurvedaHoje(contexto, ORIENTACOES, frouxa)?.orientacaoId).toBe('ORI-VATA');
+  });
+
+  it('AYU-001: a constituição desempata entre doshas com o mesmo número de sinais', () => {
+    const contexto = contextoDeTeste({
+      perfil: { constituicao: 'vata' },
+      checkin: { estresse: 'alto', corpo: 'cansado' },
+    });
+    const frouxa = { ...CONFIG_V1, ayurveda: { sinaisParaConfiar: 1 } };
+
+    // Um sinal de vata e um de kapha. A constituição decide, sem virar sinal.
+    const escolha = ayurvedaHoje(contexto, ORIENTACOES, frouxa);
+
+    expect(escolha?.orientacaoId).toBe('ORI-VATA');
+    expect(escolha?.confianca).toBe(1);
+  });
+
+  it('sem orientação do dosha vencedor, cai na geral', () => {
+    const contexto = contextoDeTeste({ checkin: DOIS_DE_KAPHA });
+    const semKapha = ORIENTACOES.filter((item) => item.dosha !== 'kapha');
+
+    expect(ayurvedaHoje(contexto, semKapha, CONFIG_V1)?.orientacaoId).toBe('ORI-GERAL');
+  });
+
+  it('acervo de orientações vazio devolve undefined', () => {
+    // Foco de revisão 1.
+    const contexto = contextoDeTeste({ checkin: DOIS_DE_KAPHA });
+
+    expect(ayurvedaHoje(contexto, [], CONFIG_V1)).toBeUndefined();
+  });
+
+  it('nem orientação do dosha nem geral: devolve undefined, não um id inventado', () => {
+    const contexto = contextoDeTeste({ checkin: DOIS_DE_KAPHA });
+    const soVata = ORIENTACOES.filter((item) => item.dosha === 'vata');
+
+    expect(ayurvedaHoje(contexto, soVata, CONFIG_V1)).toBeUndefined();
+  });
+
+  it('a confiança devolvida é o número de sinais, não uma porcentagem', () => {
+    const contexto = contextoDeTeste({ checkin: DOIS_DE_KAPHA });
+
+    const escolha = ayurvedaHoje(contexto, ORIENTACOES, CONFIG_V1);
+
+    expect(Number.isInteger(escolha?.confianca)).toBe(true);
+    expect(escolha?.confianca).toBe(2);
+    // Nunca 0–1 nem 0–100: é contagem de sinais (AYU-001).
+    expect(escolha?.confianca).toBeLessThanOrEqual(3);
+  });
+
+  it('mesma entrada, mesma saída', () => {
+    const contexto = contextoDeTeste({ checkin: DOIS_DE_KAPHA });
+
+    expect(ayurvedaHoje(contexto, ORIENTACOES, CONFIG_V1)).toEqual(
+      ayurvedaHoje(contexto, ORIENTACOES, CONFIG_V1),
+    );
+  });
+});

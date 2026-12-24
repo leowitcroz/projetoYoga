@@ -1,0 +1,140 @@
+import type { AyurvedaHoje, ContextoUsuario, OrientacaoDoAcervo } from '@life/shared';
+import type { EngineConfig } from './configuracao.js';
+
+/**
+ * Etapa 8 da aba 08 — a leitura ayurvédica do dia (MOT-16).
+ *
+ * A camada ayurvédica é tradicional e complementar, e o Bloco 4 da Matriz abre
+ * mandando "separar explicitamente linguagem ayurvédica de afirmações
+ * biomédicas". Por isso esta etapa devolve um id de orientação e uma contagem
+ * de sinais, e nada mais: quem escreve o texto é o acervo, revisado por gente.
+ *
+ * `confianca` é contagem inteira de sinais, nunca porcentagem — AYU-001 manda
+ * "evitar precisão matemática falsa", e "80% vata" é exatamente isso.
+ */
+
+/** Um sinal do Bloco 4 e a pergunta do check-in que o aciona. */
+interface LeituraDeSinal {
+  id: string;
+  dosha: 'vata' | 'pitta' | 'kapha';
+  presente: (contexto: ContextoUsuario) => boolean;
+}
+
+/**
+ * Os sinais que o app consegue ler hoje.
+ *
+ * A Matriz lista AYU-002 a AYU-009 como sinais de estado e de agni. O check-in
+ * diário pergunta sono, energia, corpo, dor, estresse, digestão e humor — e é
+ * só isso. Então cinco linhas do Bloco 4 ficam sem fonte de dado:
+ *
+ *   AYU-003 (ressecamento)        → vata  — ninguém pergunta
+ *   AYU-004 (calor excessivo)     → pitta — ninguém pergunta
+ *   AYU-005 (azia/queimação)      → pitta — ninguém pergunta
+ *   AYU-007 (fome irregular)      → vata  — ninguém pergunta
+ *   AYU-008 (fome muito intensa)  → pitta — ninguém pergunta
+ *
+ * A Matriz marca esses sinais como "Semanal", e a fonte prevista para eles é o
+ * check-in semanal de Ayurveda — o F5.2, que ainda não existe. Enquanto não
+ * existir, **pitta não tem nenhuma fonte** e nunca é escolhido. Isso está preso
+ * por um teste (`pitta ainda não tem fonte de dado no app`), que vai falhar no
+ * dia em que a fonte chegar, em vez de deixar a lacuna passar em silêncio.
+ *
+ * O mecanismo fica pronto para receber as linhas que faltam, como o MOT-13 e o
+ * MOT-14 ficaram prontos com a lista de alerta vazia.
+ */
+const SINAIS: LeituraDeSinal[] = [
+  {
+    // "Inquietação". As duas perguntas descrevem o mesmo estado, e a Matriz tem
+    // uma linha só: qualquer uma aciona o sinal, as duas juntas não contam 2.
+    id: 'AYU-002',
+    dosha: 'vata',
+    presente: ({ checkin }) => checkin.estresse === 'alto' || checkin.humor === 'oscilando',
+  },
+  {
+    // "Peso/lentidão".
+    id: 'AYU-006',
+    dosha: 'kapha',
+    presente: ({ checkin }) => checkin.corpo === 'cansado' || checkin.energia === 'baixa',
+  },
+  {
+    // "Peso após refeição".
+    id: 'AYU-009',
+    dosha: 'kapha',
+    presente: ({ checkin }) => checkin.digestao === 'pesada',
+  },
+];
+
+const ORDEM_DOS_DOSHAS = ['vata', 'pitta', 'kapha'] as const;
+
+/**
+ * Os sinais acionados hoje, agrupados por dosha.
+ *
+ * A constituição do perfil (AYU-001) **não** entra: ela é contexto, desempata,
+ * e a Matriz é explícita em "não determina sozinho a recomendação". Deixá-la
+ * contar como sinal daria confiança 1 a todo mundo que preencheu o cadastro.
+ */
+export function sinaisAyurvedicos(
+  contexto: ContextoUsuario,
+): { dosha: string; sinais: string[] }[] {
+  return ORDEM_DOS_DOSHAS.map((dosha) => ({
+    dosha,
+    sinais: SINAIS.filter((sinal) => sinal.dosha === dosha && sinal.presente(contexto)).map(
+      (sinal) => sinal.id,
+    ),
+  })).filter((grupo) => grupo.sinais.length > 0);
+}
+
+export function ayurvedaHoje(
+  contexto: ContextoUsuario,
+  orientacoes: OrientacaoDoAcervo[],
+  config: EngineConfig,
+): AyurvedaHoje | undefined {
+  if (orientacoes.length === 0) return undefined;
+
+  const porDosha = sinaisAyurvedicos(contexto);
+  if (porDosha.length === 0) return undefined;
+
+  const vencedor = eleger(porDosha, contexto.perfil.constituicao);
+  if (vencedor.sinais.length < config.ayurveda.sinaisParaConfiar) return undefined;
+
+  // Sem orientação do dosha, a geral serve: ela não afirma dosha nenhum, então
+  // mostrá-la não arrisca dizer à pessoa algo que os sinais não sustentam.
+  const escolhida =
+    primeiraPorId(orientacoes, vencedor.dosha) ?? primeiraPorId(orientacoes, 'geral');
+  if (!escolhida) return undefined;
+
+  return { orientacaoId: escolhida.id, confianca: vencedor.sinais.length };
+}
+
+/**
+ * Mais sinais ganha. No empate, a constituição do perfil decide (AYU-001) — é
+ * para isto que ela serve. Sem constituição, a ordem vata/pitta/kapha da
+ * própria Matriz desempata, para a saída nunca depender da ordem do acervo.
+ */
+function eleger(
+  porDosha: { dosha: string; sinais: string[] }[],
+  constituicao: string | undefined,
+): { dosha: string; sinais: string[] } {
+  return [...porDosha].sort((a, b) => {
+    const porQuantidade = b.sinais.length - a.sinais.length;
+    if (porQuantidade !== 0) return porQuantidade;
+
+    if (constituicao) {
+      if (a.dosha === constituicao) return -1;
+      if (b.dosha === constituicao) return 1;
+    }
+
+    return (
+      ORDEM_DOS_DOSHAS.indexOf(a.dosha as 'vata') - ORDEM_DOS_DOSHAS.indexOf(b.dosha as 'vata')
+    );
+  })[0]!;
+}
+
+function primeiraPorId(
+  orientacoes: OrientacaoDoAcervo[],
+  dosha: string,
+): OrientacaoDoAcervo | undefined {
+  return orientacoes
+    .filter((item) => item.dosha === dosha)
+    .sort((a, b) => a.id.localeCompare(b.id))[0];
+}
