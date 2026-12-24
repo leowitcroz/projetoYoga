@@ -543,7 +543,7 @@ Pipeline conforme a aba 08 da Matriz.
 
 ### Fase 4 · App núcleo
 
-**Status:** Não iniciada
+**Status:** Concluída em 24/12/2026, menos o que depende de aparelho (F4.4, F4.15) e do provedor de vídeo (F4.11, F4.12)
 
 **Objetivo:** entregar a jornada principal do aluno no app, do cadastro à prática com feedback, funcionando no navegador e em um Android de verdade.
 
@@ -552,37 +552,37 @@ Pipeline conforme a aba 08 da Matriz.
 **Tarefas**
 
 *Base do app*
-- [ ] **F4.1** Tema visual das telas de referência: cores (azul-marinho, verde), fontes, botões, cards, barra de abas.
-- [ ] **F4.2** Cliente da API com os tipos de `shared`; tratamento de erro e de sessão expirada.
-- [ ] **F4.3** Guardar tokens com armazenamento seguro no celular (plugin de secure storage), e não em armazenamento comum.
-- [ ] **F4.4** Projeto Android do Capacitor gerado e rodando em um celular pelo Android Studio.
+- [x] **F4.1** Tema visual das telas de referência: cores (azul-marinho, verde), fontes, botões, cards, barra de abas. *Já estava pronto quando a fase começou, feito junto das telas antecipadas das Fases 4 e 5.*
+- [x] **F4.2** Cliente da API com os tipos de `shared`; tratamento de erro e de sessão expirada. *O cliente e o tratamento de erro existiam desde a Fase 0; o que faltava era o app importar de `@life/shared` em vez de reescrever 39 tipos à mão. Os dados do check-in passam a ser tipados contra `Checkin`, o que já pegou três valores de enum errados num teste.*
+- [x] **F4.3** Guardar tokens com armazenamento seguro no celular (plugin de secure storage), e não em armazenamento comum. *`@aparajita/capacitor-secure-storage` na linha 8 (a 9 exige Capacitor 9). Só o token vai para o cofre; nome, e-mail e papel ficam em `Preferences`, que não são segredo.*
+- [ ] **F4.4** Projeto Android do Capacitor gerado e rodando em um celular pelo Android Studio. *O projeto está gerado e o build web passa; **falta rodar no aparelho**, o que só o Leonardo pode fazer. Roteiro em [teste-manual-android.md](teste-manual-android.md).*
 
 *Entrada*
-- [ ] **F4.5** Tela de boas-vindas, cadastro, verificação, login, recuperação de senha e link da política: PRIV-04.
-- [ ] **F4.6** Onboarding em passos, com barra de progresso, retomada e consentimento de saúde em tela própria: ONB-01 a ONB-08.
+- [x] **F4.5** Tela de boas-vindas, cadastro, verificação, login, recuperação de senha e link da política: PRIV-04. *As seis telas já existiam; a de boas-vindas ganhou a retomada do ONB-08.*
+- [x] **F4.6** Onboarding em passos, com barra de progresso, retomada e consentimento de saúde em tela própria: ONB-01 a ONB-08. *Três telas estavam fora do requisito e foram corrigidas (seção 12): o **ONB-03 não existia** — o consentimento era deduzido de a pessoa ter marcado alguma condição; o **ONB-02** dava um nível só, replicado nas áreas, em escala própria de cinco degraus; o **ONB-01** nascia com três objetivos marcados, herdados do protótipo. O ONB-07 (resumo editável) e o ONB-08 (retomada) nasceram nesta fase.*
 
 *Dia a dia*
-- [ ] **F4.7** Check-in com pergunta de dor (local e intensidade): CHK-01 a CHK-05.
-- [ ] **F4.8** Hoje: prática em destaque, alternativa, "Por que esta prática?", cards secundários, Explore algo novo e Home dinâmica: HOME-01 a HOME-06.
-- [ ] **F4.9** Pergunta adaptativa (ex.: refeição recente) quando o `/hoje` pedir.
+- [x] **F4.7** Check-in com pergunta de dor (local e intensidade): CHK-01 a CHK-05. *Já estava pronto na Home; esta fase acrescentou os testes de componente (F4.16) e a virada do dia (CHK-02), que mostrava a recomendação de ontem quando o app ficava aberto depois da meia-noite.*
+- [x] **F4.8** Hoje: prática em destaque, alternativa, "Por que esta prática?", cards secundários, Explore algo novo e Home dinâmica: HOME-01 a HOME-06. *As etapas 7, 8 e 9 e a camada de jornada do motor **estavam marcadas prontas desde a Fase 1 e não tinham um só chamador** (seção 12): o `/hoje` chamava `recomendarDia` sem acervo. Agora o `/hoje` monta o acervo do banco e as quatro camadas respondem. O HOME-06 ganhou campo próprio no `ResultadoDia` (`descoberta`), e o HOME-05 o `jaPraticouHoje`.*
+- [x] **F4.9** Pergunta adaptativa (ex.: refeição recente) quando o `/hoje` pedir. *O motor devolvia `perguntaPendente` e a API tinha o `PUT /checkin/contexto` desde a Fase 2; faltava a tela. A pergunta fica acima da prática, porque a resposta troca a prática.*
 
 *Praticar*
 - [x] **F4.10** Biblioteca com filtros e aviso educativo para conteúdos fora das sugestões: PRA-01, PRA-02. *Antecipada da Fase 4 (seção 12).* A aba abre na biblioteca — busca, as seis áreas, "Para você" e os objetivos — e vira lista quando um filtro é escolhido.
-- [ ] **F4.11** Player de vídeo: PRA-03. *Parcialmente feito no F5.1c: o player e a retomada existem; falta o streaming do provedor definitivo (P-03) e a ficha do painel que preenche o vídeo (F5.1b).*
+- [ ] **F4.11** Player de vídeo: PRA-03. *Parcialmente feito no F5.1c: o player e a retomada existem; falta o streaming do provedor definitivo (P-03) e a ficha do painel que preenche o vídeo (F5.1b). O que muda e o que não muda quando o Mux entrar está em [audio-em-segundo-plano.md](audio-em-segundo-plano.md).*
 - [x] **F4.14** Tela da prática antes de começar, com a estrutura em blocos: PRA-07. *Antecipada da Fase 4 (seção 12).*
-- [ ] **F4.12** Escolher, instalar e configurar o plugin de áudio em segundo plano; controles na tela de bloqueio: PRA-04.
-- [ ] **F4.13** Feedback pós-prática e envio de eventos: PRA-05, PRA-06.
+- [ ] **F4.12** Escolher, instalar e configurar o plugin de áudio em segundo plano; controles na tela de bloqueio: PRA-04. **Bloqueada pelo P-03.** *Decisão de Leonardo em 24/12: não instalar plugin agora — instalar um que não pode funcionar, porque o vídeo é do YouTube, é dívida com aparência de entrega. A justificativa, o plugin a usar e o roteiro de verificação estão em [audio-em-segundo-plano.md](audio-em-segundo-plano.md).*
+- [x] **F4.13** Feedback pós-prática e envio de eventos: PRA-05, PRA-06. *As duas rotas existiam desde a Fase 2, mas não cumpriam o requisito: o `gostou` era obrigatório contra o "opcional" do PRA-05, a terceira pergunta ("Melhor / Igual / Pior") não existia, e o enum de eventos tinha três dos cinco tipos que o PRA-06 lista. A tela de feedback e os eventos da ficha da prática nasceram aqui.*
 
 *Testes*
-- [ ] **F4.14** Testes de componente nas telas de onboarding e check-in.
-- [ ] **F4.15** Roteiro de teste manual no Android: jornada da Ana (T01) do começo ao fim.
+- [x] **F4.16** Testes de componente nas telas de onboarding e check-in. *Era o segundo `F4.14` do plano, duplicando o número da tela da prática. Foram estes testes que acharam o ONB-03 inexistente e a escala errada do ONB-02.*
+- [ ] **F4.15** Roteiro de teste manual no Android: jornada da Ana (T01) do começo ao fim. *O roteiro está escrito em [teste-manual-android.md](teste-manual-android.md); **falta o Leonardo rodar no aparelho**.*
 
 **Entregáveis:** app rodando no navegador e instalado num Android de teste.
 
 **Critérios de saída**
 
-- Jornada do T01 completa no navegador e no Android: cadastro → onboarding → check-in → recomendação → prática → feedback → Home muda.
-- Yoga Nidra continua tocando por 20 minutos com a tela bloqueada no Android, com controles na tela de bloqueio.
+- Jornada do T01 completa no navegador e no Android: cadastro → onboarding → check-in → recomendação → prática → feedback → Home muda. *No navegador: coberta por testes automatizados de ponta a ponta. **No Android: pendente** — o projeto está gerado, falta rodar no aparelho ([teste-manual-android.md](teste-manual-android.md)).*
+- Yoga Nidra continua tocando por 20 minutos com a tela bloqueada no Android, com controles na tela de bloqueio. ***Impossível enquanto o vídeo for YouTube*** (P-03): os Termos deles reservam isso ao Premium. Ver [audio-em-segundo-plano.md](audio-em-segundo-plano.md).
 
 **Fora desta fase:** abas Aprender, Ayurveda e Eu completas (Fase 5); build de iOS (Fase 7); layout de desktop (Fase 5).
 
@@ -758,6 +758,10 @@ Toda ideia nova entra aqui antes de virar código.
 
 | Data | Pedido | Impacto | Decisão |
 |---|---|---|---|
+| 24/12/2026 | **As etapas 7, 8 e 9 do motor e a camada de jornada estavam marcadas prontas e não tinham um só chamador.** O `hoje.service.ts` chamava `recomendarDia(contexto, conteudos, { agora, config })` — sem `acervo` —, e cada etapa que não recebe o seu acervo simplesmente não acontece. F1.14 e F1.16 estavam `[x]` desde a Fase 1 | **Alto.** São três dos seis cards do HOME-04 e a camada inteira de jornada (JOR-001 a JOR-006): aula do dia, orientação ayurvédica e receitas nunca chegaram à Home, e o `/hoje` devolvia os campos vazios sem erro nenhum | **Corrigido em 24/12 no F4.8:** nasce `hoje/acervo.ts`, que monta `AcervoDoDia` do banco (aulas não concluídas, orientações ativas e aprovadas, receitas aprovadas com alérgeno normalizado) e passa ao motor. Coberto por cinco testes de unidade sem banco e três e2e. **Parte do acervo não existe no banco** e degrada em silêncio: `AulaDoAcervo.trilhaId`/`.praticaRelacionadaId`, `OrientacaoDoAcervo.sinais`, `ReceitaDoAcervo.digestao`/`.doshas`. Está anotado no código, campo por campo |
+| 24/12/2026 | **Aposentar o sorteio da aba Ayurveda e usar a etapa 8 do motor (MOT-16)**, para não haver duas regras concorrentes escolhendo a orientação do dia | **Médio.** O `ayurveda.service.ts` sorteia por semente `userId:dia`; o MOT-16 escolhe por sinais do check-in com contagem de confiança | **Aprovado** por Leonardo em 24/12, **mas não executado**, por um achado da própria tarefa: a coluna `sinais` da orientação **não existe no banco**, então o `melhorPara` da etapa 8 desempata por `id.localeCompare` e a orientação do dia **congelaria na mesma para sempre**, enquanto o sorteio atual troca por dia. Unificar hoje pioraria a tela. Destrava por um dos dois caminhos: criar a coluna `sinais` (a etapa 8 passa a ter em que se apoiar), ou trocar o desempate do `melhorPara` por semente `userId:dia`. Fica para a Fase 5, junto do resto do F5.2 |
+| 24/12/2026 | **O `concluiuHoje` do `eventos.service.ts` não tinha chamador**, e por isso o CTX-004/HOME-05 — "a Home muda depois que a pessoa pratica" — nunca acontecia. O `ResultadoDia` também não tinha campo nenhum para o HOME-06 ("Explore algo novo"): a `fatiaDeDescoberta` empurra o score de quem a pessoa nunca praticou, mas isso se dissolve no ranking, e nada dizia *qual* item era o de descobrir | **Médio.** Dois dos seis requisitos da Home sem fonte de dados | **Aprovado** por Leonardo em 24/12 fazer agora, em vez de empurrar para a Fase 6. O `ResultadoDia` ganhou `descoberta` e `jaPraticouHoje`. O `jaPraticouHoje` sai do próprio `historico` e não de um campo novo no contexto: a informação já estava lá, e duplicá-la deixaria as duas podendo divergir. Achado de tabela: o motivo do modificador de repetição dizia "Você praticou isto ontem" para quem praticou de manhã e abriu a Home à tarde — a faixa pega 0 e 1 dia |
+| 24/12/2026 | **O token de sessão ficava em armazenamento comum** (`@capacitor/preferences`), e o F4.3 pede cofre do sistema. **E o consentimento de saúde (ONB-03) nunca existiu:** `aceiteSaude` era `respostas.saude !== null`, ou seja, **marcar uma condição valia como consentir** | **Alto nos dois.** O token em `Preferences` é legível por qualquer app com acesso ao armazenamento do aplicativo em aparelho com root; e consentir dado sensível por dedução não é consentimento — a pergunta era a própria resposta | **Corrigido em 24/12:** o token vai para `@aparajita/capacitor-secure-storage` (linha 8; a 9 exige Capacitor 9) e só ele — nome, e-mail e papel seguem em `Preferences`, que não são segredo. O ONB-03 ganhou tela própria, com a caixa desmarcada, Continuar desligado até marcar, e um "Pular" que registra a recusa e avisa, antes, que as recomendações ficam mais conservadoras (MOT-12). Pular o consentimento não pula o onboarding: as etapas 4, 5 e 6 não têm nada de saúde |
 | 23/12/2026 | **O `EngineConfig` nunca existiu no banco.** O F2.2 estava marcado pronto, mas não havia tabela de configuração, nem linha no seed, nem chamada de `recomendarDia` com `config`: o motor rodava sempre com a `CONFIG_V1` escrita em código, e `Recommendation.versaoConfig` gravava a constante `"v1"` em toda recomendação. O `lerConfig` da Fase 1 não tinha um só chamador em produção | **Médio.** Sem isso o ADM-08 não tem onde gravar, e o histórico de versões seria decorativo: trocar um peso não mudaria nada no `/hoje`, e a recomendação continuaria dizendo que usou a v1 | **Corrigido em 23/12 no F3.11**, com a tabela `EngineConfigVersion` (uma só vigente, garantida por índice parcial), a v1 semeada, e o `/hoje` lendo a versão vigente a cada recomendação. Três testes e2e cobrem o critério de saída: mudar um peso cria versão nova e a recomendação seguinte registra essa versão |
 | 23/12/2026 | **O F3.10 estava marcado pronto e fazia o contrário do que promete.** Editar um conteúdo aprovado gravava por cima das colunas e punha o status em `EM_REVISAO`; como o app só mostra o que está `APROVADO`, corrigir uma vírgula **tirava a prática do ar e apagava o texto aprovado**. Devolver a edição não desfazia nada. Nenhum teste cobria | **Alto.** É a tarefa que a Fase 3 entrega aos professores: a correção de um erro de digitação derrubaria a prática do dia de quem já estava usando | **Corrigido em 23/12, antes de replicar o fluxo nas receitas**, por decisão de Leonardo: a edição pendente vai para um campo `rascunhoPendente` nos três modelos (prática, receita e orientação) e a versão aprovada continua no ar até o master aprovar; devolvida, a antiga segue publicada e o comentário do master chega a quem editou. Um `statusDoPendente` separado guarda o estado da edição, para que devolver não despublique. Coberto por testes automatizados |
 | 23/12/2026 | **Afrouxar o limite de requisições só no ambiente de teste.** O `ThrottlerModule` é global (120 requisições por minuto por IP) e as 13 suítes de e2e dividem esse mesmo balde, porque na máquina de teste todas vêm do mesmo IP | **Baixo**, e só em teste: nada muda em produção, onde o limite é defesa de verdade (F2.7). Hoje, sob pressão de requisições, `conta` e `seguranca-da-conta` devolvem 429 e estouram o tempo limite — foi o que me levou a uma hipótese errada ao investigar a CI em 23/12. O comportamento do limite já tem teste unitário em `limite-de-tentativas.spec.ts`, então afrouxá-lo no e2e não deixa a regra sem cobertura | **Registrado** por Leonardo em 23/12 como melhoria futura: não mexer agora para não sair do escopo da Fase 0, e rever quando a suíte crescer |
@@ -785,6 +789,7 @@ Toda ideia nova entra aqui antes de virar código.
 
 | Versão | Data | Mudança |
 |---|---|---|
+| 3.8 | 24/12/2026 | Fase 4 concluída, menos o que depende de aparelho e do provedor de vídeo. As etapas 7, 8 e 9 e a jornada do motor ganham chamador (F4.8); `descoberta` e `jaPraticouHoje` entram no `ResultadoDia` (HOME-05, HOME-06); feedback pós-prática e os cinco tipos de evento (F4.13); resumo do perfil e retomada do onboarding (ONB-07, ONB-08); **consentimento de saúde em tela própria, que não existia** (ONB-03); escala por área corrigida (ONB-02); token em cofre do sistema (F4.3). O segundo `F4.14` vira **F4.16** (seção 12) |
 | 3.7 | 23/12/2026 | Fase 3 concluída: ficha de receita e de orientação ayurvédica no painel com o fluxo de aprovação (F3.7, fecha a P-08) e editor de pesos com versionamento e reversão (F3.11). O `EngineConfig` passa a viver no banco e o `/hoje` lê a versão vigente; a edição de conteúdo aprovado deixa de despublicar (seção 12) |
 | 1.0 | 10/09/2026 | Primeira versão |
 | 1.1 | 10/09/2026 | Fases detalhadas com tarefas (F0.1 a F7.14), dependências, entregáveis e critérios de saída; novo requisito MOT-20 (aprendizado); nova pendência P-07; EU-02 movido para a Fase 6; módulos Aprender e Ayurveda renomeados para EDU e AYV |

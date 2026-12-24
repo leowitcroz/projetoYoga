@@ -7,12 +7,16 @@ O plano completo está em [plano-de-desenvolvimento.md](plano-de-desenvolvimento
 
 ## Onde estamos agora
 
-- **Fase atual:** 4 · App núcleo (não iniciada). As **Fases 0, 1, 2 e 3 estão concluídas**. A `main` está verde no GitHub desde 23/12.
+- **Fase atual:** 5 · App completo (não iniciada). As **Fases 0, 1, 2, 3 e 4 estão concluídas**. A `main` está verde no GitHub desde 23/12.
 - **Fase 1 fechada em 23/12/2026**, com duas dependências registradas: o **MOT-16 só alcança kapha** até o check-in semanal de Ayurveda existir (F5.2), e o **JOR-003 (progressão)** espera o feedback pós-prática (F4.13). As duas estão presas por teste.
 - **Fase 3 fechada em 23/12/2026**, com o guia de catalogação em [guia-de-catalogacao.md](guia-de-catalogacao.md). O **F3.5 está resolvido enquanto for YouTube**: o professor cola o link e digita a duração, como a decisão de 01/10 previu; ele volta a abrir quando a troca pelo Mux acontecer.
 - **Os professores já podem catalogar.** Prática, receita e orientação têm ficha no painel, o master tem uma fila só com os três tipos, e editar algo aprovado não tira mais nada do ar.
-- **Próximo passo:** **Fase 4 · App núcleo**. Duas pendências entram com ela: o **PRA-04** (áudio com a tela bloqueada) segue impossível enquanto o vídeo for YouTube (P-03), e os testes do **F4.4** e do **F4.15** pedem o Android Studio na máquina.
-- **Commits locais ainda não enviados:** toda a Fase 3, a partir de `c32b649`.
+- **Fase 4 fechada em 24/12/2026**, com quatro tarefas abertas de propósito, por dependerem de coisas que não estão no código:
+  - **F4.4 e F4.15** — o projeto Android está gerado e o build passa; falta **o Leonardo rodar no aparelho**, com o roteiro de [teste-manual-android.md](teste-manual-android.md).
+  - **F4.11 e F4.12** — presas no **P-03**. O player existe; o áudio em segundo plano é impossível enquanto o vídeo for YouTube. A justificativa e o roteiro de quando o Mux chegar estão em [audio-em-segundo-plano.md](audio-em-segundo-plano.md).
+- **O que a Fase 4 achou de errado no que estava marcado pronto:** as etapas 7, 8 e 9 e a jornada do motor **não tinham chamador** desde a Fase 1; o **ONB-03 nunca existiu** — marcar uma condição de saúde valia como consentir; o **ONB-02** dava um nível só, replicado nas áreas; o **ONB-01** nascia com três objetivos marcados do protótipo; o feedback pós-prática exigia `gostou` contra o "opcional" do requisito e não tinha a terceira pergunta. Tudo nas quatro linhas novas da seção 12 do plano.
+- **Próximo passo:** **Fase 5 · App completo**. Entra com uma pendência do motor: a aba Ayurveda **continua com o sorteio próprio** em vez da etapa 8 (MOT-16), porque a coluna `sinais` da orientação não existe no banco e unificar hoje congelaria a orientação do dia na mesma para sempre.
+- **Commits locais ainda não enviados:** toda a Fase 4, a partir de `b606ac2`.
 
 ## Esperando resposta
 
@@ -23,12 +27,27 @@ O plano completo está em [plano-de-desenvolvimento.md](plano-de-desenvolvimento
 | Cliente | Quem desenha as telas que faltam: **player e feedback** (o cadastro já foi feito) | Fase 4 |
 | Cliente | **Idade mínima** do app (P-01) | Fase 7 |
 | Cliente | Lista de **sinais de alerta** e limites de persistência (P-02) | Fase 7 |
-| Leonardo | Confirmar o **App ID** (`com.life.app` é provisório) | Fase 4 |
+| Leonardo | Confirmar o **App ID** (`com.life.app` é provisório; trocar depois obriga a reinstalar em todo aparelho de teste) | Fase 4, e toda instalação daqui em diante |
+| Leonardo | **Rodar o T01 no aparelho** ([teste-manual-android.md](teste-manual-android.md)) e anotar o que não bater | Fechar F4.4 e F4.15 |
 | Leonardo | Atualizar o npm: `npm install -g npm@11` | Já contornado |
 
 ---
 
 ## Linha do tempo
+
+### 24/12/2026
+
+- **A Fase 4 começou descobrindo que boa parte dela já estava feita — e que outra parte estava marcada como feita sem estar.** As etapas 7, 8 e 9 do motor (aula do dia, orientação ayurvédica, receitas) e a camada de jornada inteira **nunca tiveram um chamador**: o `/hoje` pedia a recomendação sem o acervo, e cada etapa que não recebe o seu acervo simplesmente não acontece. F1.14 e F1.16 estavam `[x]` desde a Fase 1. Agora o `/hoje` monta o acervo do banco e as quatro camadas respondem.
+- **Nem todo o acervo existe no banco, e isso degrada em silêncio.** `trilhaId` e `praticaRelacionadaId` na aula, `sinais` na orientação, `digestao` e `doshas` na receita: as colunas não existem. O código anota campo por campo onde o valor é um lugar vazio esperando migração, para ninguém concluir que a regra está errada quando ela só está sem dado.
+- **O `ResultadoDia` ganhou `descoberta` e `jaPraticouHoje`**, e com eles o HOME-05 e o HOME-06 passaram a ter fonte de dados. De tabela: o motivo do modificador de repetição dizia "Você praticou isto **ontem**" para quem praticou de manhã e abriu a Home à tarde — a faixa pega 0 e 1 dia, e o texto não separava os dois.
+- **O consentimento de saúde (ONB-03) nunca existiu.** O app deduzia a autorização de a pessoa ter marcado alguma condição: a pergunta era a própria resposta. Agora é tela própria, com a caixa desmarcada, o Continuar desligado até marcar, e um "Pular" que registra a recusa e avisa, **antes**, que as recomendações ficam mais conservadoras. Pular o consentimento não pula o onboarding — as etapas 4, 5 e 6 não têm nada de saúde.
+- **A experiência por área (ONB-02) não era por área.** A tela tinha uma escala própria de cinco degraus ("Estou começando", "Pratico há vários anos", "Sou professor(a)") e gravava o mesmo nível em todas as áreas que a pessoa dizia conhecer. Agora são as sete áreas do requisito, cada uma com Nunca/Básico/Regular/Experiente. O tradutor da API mantém os valores antigos: há contas gravadas com eles.
+- **A tela de objetivos nascia com três marcados**, herdados do protótipo — quem só tocasse em Continuar cadastrava objetivos que nunca escolheu.
+- **O feedback pós-prática não cumpria o PRA-05.** O requisito diz "opcional" e a API exigia a resposta de "Gostei": pular virava erro 400. A terceira pergunta ("Melhor / Igual / Pior") não existia, e o enum de eventos tinha três dos cinco tipos que o PRA-06 lista. Agora a tela de feedback tem os rótulos exatos do requisito, tocar duas vezes desmarca, e a ficha da prática registra quem começou e quem parou no meio, com o tempo.
+- **O token de sessão saiu do armazenamento comum** para o cofre do sistema (`@aparajita/capacitor-secure-storage`). Só o token: nome, e-mail e papel seguem em `Preferences`, porque não são segredo.
+- **Nasceram o resumo do perfil (ONB-07) e a retomada do onboarding (ONB-08).** O resumo mostra uma linha por etapa e cada uma volta para a sua tela; a linha de saúde diz **quantas** condições, não quais. A tela de boas-vindas passa a dizer "Continuar de onde parei" quando há onboarding pela metade.
+- **A `DailyCheckinPage.vue` foi apagada:** 555 linhas para onde ninguém navegava, com um `concluirCheckin()` que só chamava `router.push`. O check-in que funciona é o da própria Home.
+- **Projeto Android gerado** com o Capacitor 8. O `com.life.app` fica como está até o Leonardo confirmar — trocar depois obriga a reinstalar em todo aparelho de teste.
 
 ### 23/12/2026
 
