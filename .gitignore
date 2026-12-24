@@ -12,6 +12,14 @@ apps/api/src/generated/
 # Capacitor: as pastas android/ e ios/ SÃO versionadas; só os artefatos de build não.
 apps/app/android/app/build/
 apps/app/android/.gradle/
+apps/app/android/build/
+# Caminho do SDK na máquina de quem builda: nunca é o mesmo em duas máquinas.
+apps/app/android/local.properties
+# Cópia do dist e dos plugins, refeita por `npx cap sync` a cada build.
+apps/app/android/app/src/main/assets/public/
+apps/app/android/app/src/main/assets/capacitor.config.json
+apps/app/android/app/src/main/assets/capacitor.plugins.json
+apps/app/android/capacitor-cordova-android-plugins/
 apps/app/ios/App/Pods/
 apps/app/ios/DerivedData/
 
