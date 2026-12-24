@@ -167,7 +167,11 @@ describe('Check-in na Home', () => {
     await tela.find('.principal').trigger('click');
     await flushPromises();
 
-    const caminhos = chamar.mock.calls.map(([caminho]) => String(caminho));
+    // Fora a leitura do progresso, que a Home faz ao montar por causa da
+    // revisão de objetivo (EU-03), a ordem é: grava o check-in, pede o dia.
+    const caminhos = chamar.mock.calls
+      .map(([caminho]) => String(caminho))
+      .filter((caminho) => !caminho.startsWith('/eu/'));
     expect(caminhos[0]).toBe('/checkin');
     expect(caminhos[1]).toContain('/hoje?dia=');
   });
