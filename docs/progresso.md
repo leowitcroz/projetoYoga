@@ -12,7 +12,7 @@ O plano completo está em [plano-de-desenvolvimento.md](plano-de-desenvolvimento
 - **Fase 3 fechada em 23/12/2026**, com o guia de catalogação em [guia-de-catalogacao.md](guia-de-catalogacao.md). O **F3.5 está resolvido enquanto for YouTube**: o professor cola o link e digita a duração, como a decisão de 01/10 previu; ele volta a abrir quando a troca pelo Mux acontecer.
 - **Os professores já podem catalogar.** Prática, receita e orientação têm ficha no painel, o master tem uma fila só com os três tipos, e editar algo aprovado não tira mais nada do ar.
 - **Próximo passo:** **Fase 4 · App núcleo**. Duas pendências entram com ela: o **PRA-04** (áudio com a tela bloqueada) segue impossível enquanto o vídeo for YouTube (P-03), e os testes do **F4.4** e do **F4.15** pedem o Android Studio na máquina.
-- **Commits locais ainda não enviados:** 11, da Fase 3 (`c32b649`..`c042f2b`).
+- **Commits locais ainda não enviados:** toda a Fase 3, a partir de `c32b649`.
 
 ## Esperando resposta
 
