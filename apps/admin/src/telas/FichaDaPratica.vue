@@ -276,7 +276,7 @@
         </button>
 
         <button
-          v-if="!ehNova && status !== 'EM_REVISAO'"
+          v-if="!ehNova && podeEnviar"
           type="button"
           class="botao secundario"
           :disabled="salvando"
@@ -311,6 +311,12 @@ const router = useRouter();
 const ehNova = computed(() => rota.params.id === undefined);
 const ficha = ref<FichaDaPratica>(fichaEmBranco());
 const status = ref<StatusDoConteudo>('RASCUNHO');
+
+// Aprovado e sem edição pendente não tem o que revisar, e a API recusa: mexer
+// no status da linha publicada tiraria do ar o que o app mostra agora. Quando
+// existe edição pendente, o status visível é o dela (EM_REVISAO ou DEVOLVIDO),
+// nunca APROVADO — então esta condição não esconde o reenvio de uma devolvida.
+const podeEnviar = computed(() => status.value !== 'EM_REVISAO' && status.value !== 'APROVADO');
 const comentario = ref<string | null>(null);
 const carregando = ref(false);
 const salvando = ref(false);

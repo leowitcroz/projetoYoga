@@ -175,10 +175,27 @@ describe('Painel · orientações ayurvédicas (e2e)', () => {
       .set(como('master'))
       .expect(201);
 
-    await prisma.ayurvedaGuidance.update({
-      where: { id: orientacaoId },
-      data: { ativo: false },
-    });
+    // Pela rota do painel, que é por onde o professor desmarca a caixa. Mandar
+    // `ativo: false` direto no banco provaria só que a coluna existe. A tela
+    // devolve a ficha que carregou, com a caixa desmarcada e nada mais.
+    const atual = await request(app.getHttpServer())
+      .get(`/painel/orientacoes/${orientacaoId}`)
+      .set(como('professor'))
+      .expect(200);
+
+    await request(app.getHttpServer())
+      .put(`/painel/orientacoes/${orientacaoId}`)
+      .set(como('professor'))
+      .send({
+        dosha: atual.body.dosha,
+        titulo: atual.body.titulo,
+        resumo: atual.body.resumo,
+        tradicao: atual.body.tradicao,
+        fisiologia: atual.body.fisiologia,
+        acoes: atual.body.acoes,
+        ativo: false,
+      })
+      .expect(200);
 
     await request(app.getHttpServer())
       .get(`/ayurveda/orientacoes/${orientacaoId}`)
@@ -189,7 +206,16 @@ describe('Painel · orientações ayurvédicas (e2e)', () => {
       .get(`/painel/orientacoes/${orientacaoId}`)
       .set(como('professor'))
       .expect(200);
+    // Nem volta para a fila, nem fica dizendo que está no rodízio.
     expect(ficha.body.status).toBe('APROVADO');
+    expect(ficha.body.ativo).toBe(false);
+
+    const lista = await request(app.getHttpServer())
+      .get('/painel/orientacoes')
+      .set(como('professor'))
+      .expect(200);
+    const naLista = lista.body.find((item: { id: string }) => item.id === orientacaoId);
+    expect(naLista?.ativo).toBe(false);
   });
 
   it('AYU: recusa menos de duas ou mais de quatro ações', async () => {

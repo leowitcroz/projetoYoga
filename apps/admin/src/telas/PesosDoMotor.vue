@@ -121,6 +121,7 @@ import { computed, onMounted, ref } from 'vue';
 import {
   GRUPOS_DE_PESO,
   configVigente,
+  corpoEditavel,
   listarVersoes,
   reverterPara,
   salvarConfig,
@@ -287,11 +288,9 @@ async function salvar() {
 
   salvando.value = true;
   try {
-    // O `versao` não vai no corpo: quem numera a versão nova é a API.
-    const mudancas: Record<string, unknown> = { ...config.value };
-    delete mudancas.versao;
-
-    const nova = await salvarConfig(mudancas);
+    // Só as chaves editáveis: a API devolve o Json inteiro e recusa receber de
+    // volta as regras SEG-* e EST-*. Quem numera a versão nova é ela também.
+    const nova = await salvarConfig(corpoEditavel(config.value));
     recado.value = `Salvo como ${nova.versao}. As recomendações a partir de agora usam esta versão.`;
     await carregar();
   } catch (problema) {

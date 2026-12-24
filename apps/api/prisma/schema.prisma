@@ -703,7 +703,17 @@ model EngineConfigVersion {
   autorId String?
   /// A versão de onde esta saiu — preenchida também quando é uma reversão.
   baseadaEm String?
-  /// Só uma linha por vez. Um índice único parcial garante isso no banco.
+  /// Só uma linha por vez, garantido pelo índice único parcial
+  /// `EngineConfigVersion_uma_vigente`, criado com SQL cru na migração
+  /// `20261224022934_versoes_do_motor` porque o Prisma não sabe declarar um
+  /// índice com `WHERE`.
+  ///
+  /// ATENÇÃO: por não estar aqui, ele aparece como diferença de esquema para o
+  /// `prisma migrate dev`, que vai propor um `DROP INDEX`. **Apague essa linha
+  /// da migração gerada.** Sem o índice, duas versões podem ficar vigentes ao
+  /// mesmo tempo e o motor passa a usar uma ou outra a cada requisição. O teste
+  /// "recusa uma segunda linha vigente", em `test/motor-config.e2e-spec.ts`,
+  /// falha se isso acontecer.
   vigente Boolean @default(false)
   criadoEm DateTime @default(now())
 

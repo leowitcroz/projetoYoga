@@ -161,3 +161,75 @@ describe('patchDeDevolucao', () => {
     });
   });
 });
+
+describe('nada tira do ar o que já está publicado', () => {
+  // O F3.10 foi consertado para a edição, mas `revisao` e `devolucao`
+  // continuavam podendo mexer no `status` da linha publicada. Com o app
+  // filtrando `APROVADO`, isso é a prática sumindo no meio do dia.
+  it('recusa mandar para revisão o que está aprovado e não tem edição', () => {
+    const publicada = linha({ status: 'APROVADO' });
+
+    expect(() => patchDeRevisao(publicada, 'Esta prática')).toThrow(
+      /já está aprovad|não há mudança/i,
+    );
+  });
+
+  it('recusa devolver o que está aprovado e não tem edição', () => {
+    const publicada = linha({ status: 'APROVADO' });
+
+    expect(() => patchDeDevolucao(publicada, 'Não gostei')).toThrow(/em revisão/i);
+  });
+
+  it('recusa devolver o que é rascunho', () => {
+    expect(() => patchDeDevolucao(linha({ status: 'RASCUNHO' }), 'Não gostei')).toThrow(
+      /em revisão/i,
+    );
+  });
+});
+
+describe('salvar sem mudar nada', () => {
+  // A ficha do painel volta inteira a cada PUT. Se o texto é o mesmo, não houve
+  // edição para o master revisar — e mandar a orientação para a fila só porque
+  // alguém desmarcou "entra no rodízio" é recomeçar a aprovação à toa.
+  const publicada = {
+    status: 'APROVADO' as const,
+    statusDoPendente: null,
+    rascunhoPendente: null,
+    titulo: 'Rotina da tarde',
+    acoes: ['Caminhar', 'Respirar'],
+    fisiologia: null,
+  };
+
+  it('não cria edição pendente quando a ficha é igual à publicada', () => {
+    const patch = patchDeEdicao(publicada, {
+      titulo: 'Rotina da tarde',
+      acoes: ['Caminhar', 'Respirar'],
+      fisiologia: null,
+    });
+
+    expect(patch.nasColunas).toBe(true);
+    expect(patch.dados.statusDoPendente).toBeNull();
+    expect(patch.dados.status).toBeUndefined();
+  });
+
+  it('cria edição pendente quando um item da lista muda', () => {
+    const patch = patchDeEdicao(publicada, {
+      titulo: 'Rotina da tarde',
+      acoes: ['Caminhar', 'Alongar'],
+      fisiologia: null,
+    });
+
+    expect(patch.nasColunas).toBe(false);
+    expect(patch.dados.statusDoPendente).toBe('EM_REVISAO');
+  });
+
+  it('cria edição pendente quando o texto muda', () => {
+    const patch = patchDeEdicao(publicada, {
+      titulo: 'Rotina da noite',
+      acoes: ['Caminhar', 'Respirar'],
+      fisiologia: null,
+    });
+
+    expect(patch.nasColunas).toBe(false);
+  });
+});

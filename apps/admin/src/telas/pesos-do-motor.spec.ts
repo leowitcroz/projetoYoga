@@ -25,6 +25,11 @@ const CONFIG = {
   jornada: { sessoesPadrao: 3, janelaDeRevisaoDias: 30 },
   demandaMaximaConservadora: 2,
   diasParaPersistencia: 3,
+  // A API devolve o Json inteiro do banco, estas duas listas inclusive. Elas
+  // ficam aqui de propósito: sem elas o teste não reproduz o que a tela recebe,
+  // e foi essa diferença que deixou o editor sem conseguir salvar.
+  seguranca: [{ id: 'SEG-001', quando: 'dor-lombar-forte', acao: 'excluir' }],
+  estado: [{ id: 'EST-005', quando: 'energia-baixa', acao: 'suavizar' }],
 };
 
 vi.mock('../servicos/motor.js', async () => {
@@ -114,6 +119,23 @@ describe('Pesos do motor', () => {
     const corpo = salvarConfig.mock.calls[0]?.[0];
     expect(corpo?.pesos).toMatchObject({ estado: 25, objetivoPrincipal: 30 });
     expect(corpo?.cozinha?.pesos).toMatchObject({ objetivo: 40 });
+  });
+
+  it('ADM-08: o corpo não leva de volta as regras que a API recusa', async () => {
+    // A API devolve a config inteira e recusa com 400 quem lhe mandar
+    // `seguranca` ou `estado` de volta. Mandar o que foi lido deixaria o
+    // editor sem conseguir salvar nada.
+    const wrapper = await montar();
+    await wrapper.find('input[name=pesos-estado]').setValue(25);
+    await wrapper.find('input[name=pesos-objetivoPrincipal]').setValue(30);
+
+    await wrapper.find('form').trigger('submit.prevent');
+    await flushPromises();
+
+    const corpo = salvarConfig.mock.calls[0]?.[0] as Record<string, unknown>;
+    expect(Object.keys(corpo)).not.toContain('seguranca');
+    expect(Object.keys(corpo)).not.toContain('estado');
+    expect(Object.keys(corpo)).not.toContain('versao');
   });
 
   it('ADM-08: o histórico lista as versões e marca a vigente', async () => {

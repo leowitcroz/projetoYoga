@@ -115,3 +115,37 @@ describe('lerConfig sobre uma base', () => {
     expect(lerConfig({ pesos: { estado: 40 } }).pesos.historico).toBe(CONFIG_V1.pesos.historico);
   });
 });
+
+describe('lerConfig e as chaves ausentes', () => {
+  // O DTO da API é uma classe, e com `useDefineForClassFields` (padrão a
+  // partir do ES2022) toda propriedade opcional existe no objeto valendo
+  // `undefined`. Espalhá-la por cima da base apagaria o valor que estava lá:
+  // salvar um peso zeraria, em silêncio, tudo que o corpo não mencionou.
+  const base = { ...CONFIG_V1, demandaMaximaConservadora: 3, diasParaPersistencia: 7 };
+
+  it('não deixa `undefined` apagar um valor da base', () => {
+    const lida = lerConfig(
+      { jornada: { sessoesPadrao: 4 }, demandaMaximaConservadora: undefined },
+      base,
+    );
+
+    expect(lida.demandaMaximaConservadora).toBe(3);
+    expect(lida.diasParaPersistencia).toBe(7);
+    expect(lida.jornada.sessoesPadrao).toBe(4);
+  });
+
+  it('não deixa `undefined` apagar um valor dentro de uma seção', () => {
+    const lida = lerConfig({ jornada: { sessoesPadrao: 4, janelaDeRevisaoDias: undefined } }, base);
+
+    expect(lida.jornada.sessoesPadrao).toBe(4);
+    expect(lida.jornada.janelaDeRevisaoDias).toBe(CONFIG_V1.jornada.janelaDeRevisaoDias);
+  });
+
+  it('`null` continua sendo um valor, e não um buraco', () => {
+    // Só `undefined` quer dizer "não mandei". Confundir os dois esconderia um
+    // campo que a pessoa esvaziou de propósito.
+    const lida = lerConfig({ tempo: { tolerancia: 0 } }, base);
+
+    expect(lida.tempo.tolerancia).toBe(0);
+  });
+});

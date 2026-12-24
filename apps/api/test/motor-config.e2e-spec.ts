@@ -278,10 +278,44 @@ describe('Painel · pesos do motor (e2e)', () => {
       expect(resposta.status).toBe(400);
     });
 
+    it('MOT-03: recusa penalidade de tempo maior que o peso do estado do dia', async () => {
+      // Decisão de 29/09, na seção 12: "a qualidade tem que vencer o tempo".
+      // Com a penalidade acima do peso do estado, quem está cansado e escolheu
+      // 60 minutos deixa de receber a prática suave de 30 e passa a receber
+      // uma longa e pesada — as duas somas continuam 100 e ninguém percebe.
+      const resposta = await salvar({ tempo: { penalidadeMaxima: 60 } });
+      expect(resposta.status).toBe(400);
+      expect(resposta.body.message).toMatch(/estado do dia/i);
+    });
+
+    it('MOT-03: aceita a penalidade abaixo do peso do estado', async () => {
+      const resposta = await salvar({ tempo: { penalidadeMaxima: 20 } });
+      expect(resposta.status).toBe(201);
+    });
+
     it('nenhuma das recusas cria versão', async () => {
       const antes = await prisma.engineConfigVersion.count();
       await salvar({ pesos: { ...pesosTrocados, historico: 4 } });
       expect(await prisma.engineConfigVersion.count()).toBe(antes);
+    });
+  });
+
+  describe('ADM-08: o banco garante uma só versão vigente', () => {
+    it('recusa uma segunda linha vigente', async () => {
+      // O índice parcial que garante isto é SQL cru na migração: o Prisma não
+      // sabe declará-lo, e o `schema.prisma` traz só `@@index([vigente])`. Se
+      // um `migrate dev` futuro o apagar como se fosse diferença de esquema,
+      // `vigente()` passa a devolver qualquer uma das linhas, e a configuração
+      // do motor muda de uma requisição para a outra. Este teste é o alarme.
+      const intrusa = prisma.engineConfigVersion.create({
+        data: {
+          versao: `vTESTE-${Date.now()}`,
+          config: {},
+          vigente: true,
+        },
+      });
+
+      await expect(intrusa).rejects.toThrow();
     });
   });
 

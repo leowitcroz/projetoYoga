@@ -128,13 +128,19 @@ export class OrientacoesService {
   async atualizar(id: string, usuarioId: string, papel: Papel, dados: OrientacaoDto) {
     await this.buscar(id, usuarioId, papel);
     const atual = await this.linha(id);
-    const patch = patchDeEdicao(atual, this.paraColunas(dados));
+
+    // `ativo` é rodízio, não texto: tirar uma orientação do ar não é uma edição
+    // que o master precise aprovar, e guardá-la no rascunho pendente deixaria a
+    // orientação aparecendo para os alunos com a caixa desmarcada na ficha.
+    const { ativo, ...editorial } = this.paraColunas(dados);
+    const patch = patchDeEdicao(atual, editorial);
 
     await this.prisma.ayurvedaGuidance.update({
       where: { id },
       data: {
         ...(patch.dados as Prisma.AyurvedaGuidanceUpdateInput),
         ...(patch.nasColunas ? { rascunhoPendente: Prisma.DbNull } : {}),
+        ativo: ativo as boolean,
       },
     });
 

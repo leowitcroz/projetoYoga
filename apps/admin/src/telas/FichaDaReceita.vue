@@ -210,7 +210,11 @@ const recado = ref('');
 const categorias = ref<TermoDaCozinha[]>([]);
 const objetivos = ref<TermoDaCozinha[]>([]);
 
-const podeEnviar = computed(() => status.value !== 'EM_REVISAO');
+// Aprovado e sem edição pendente não tem o que revisar, e a API recusa: mexer
+// no status da linha publicada tiraria do ar o que o app mostra agora. Quando
+// existe edição pendente, o status visível é o dela (EM_REVISAO ou DEVOLVIDO),
+// nunca APROVADO — então esta condição não esconde o reenvio de uma devolvida.
+const podeEnviar = computed(() => status.value !== 'EM_REVISAO' && status.value !== 'APROVADO');
 
 function fichaEmBranco(): FichaDeReceita {
   return {

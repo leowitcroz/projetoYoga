@@ -20,6 +20,8 @@ export interface LinhaComFluxo {
   status: Status;
   statusDoPendente: Status | null;
   rascunhoPendente: unknown;
+  /** As colunas da própria linha, para comparar com a ficha que chegou. */
+  [coluna: string]: unknown;
 }
 
 /**
@@ -54,8 +56,21 @@ export interface PatchDeEdicao {
  * Quem chama precisa traduzir `rascunhoPendente: null` para o nulo que o
  * Prisma exige em campo Json (`Prisma.DbNull`).
  */
+/**
+ * `true` quando a ficha que chegou é, campo a campo, a que já está gravada.
+ *
+ * O formulário do painel devolve a ficha inteira a cada gravação, então salvar
+ * sem mexer no texto chega aqui como uma "edição". Tratá-la como tal mandaria
+ * para a fila do master um conteúdo publicado que ninguém editou.
+ */
+function mesmaFicha(linha: LinhaComFluxo, ficha: Record<string, unknown>): boolean {
+  return Object.entries(ficha).every(
+    ([campo, valor]) => JSON.stringify(valor ?? null) === JSON.stringify(linha[campo] ?? null),
+  );
+}
+
 export function patchDeEdicao(linha: LinhaComFluxo, ficha: Record<string, unknown>): PatchDeEdicao {
-  if (temVersaoNoAr(linha)) {
+  if (temVersaoNoAr(linha) && !mesmaFicha(linha, ficha)) {
     return {
       nasColunas: false,
       dados: {
@@ -82,6 +97,12 @@ export function patchDeRevisao(linha: LinhaComFluxo, nome = 'Isto'): Record<stri
 
   if (linha.statusDoPendente !== null) {
     return { statusDoPendente: 'EM_REVISAO' satisfies Status, comentarioRevisao: null };
+  }
+
+  // Aprovado e sem edição pendente: não há o que revisar, e mexer no `status`
+  // da linha publicada tiraria do ar o que o app está mostrando agora.
+  if (linha.status === 'APROVADO') {
+    throw new BadRequestException(`${nome} já está aprovado, e não há mudança para revisar`);
   }
 
   return { status: 'EM_REVISAO' satisfies Status, comentarioRevisao: null };
@@ -117,6 +138,12 @@ export function patchDeDevolucao(
   linha: LinhaComFluxo,
   comentario: string,
 ): Record<string, unknown> {
+  // Mesma guarda da aprovação: devolver é a resposta a um pedido de revisão.
+  // Sem isso, devolver algo publicado punha `DEVOLVIDO` na linha no ar.
+  if (statusVisivel(linha) !== 'EM_REVISAO') {
+    throw new BadRequestException('Só é possível devolver o que está em revisão');
+  }
+
   if (linha.statusDoPendente !== null) {
     return { statusDoPendente: 'DEVOLVIDO' satisfies Status, comentarioRevisao: comentario };
   }

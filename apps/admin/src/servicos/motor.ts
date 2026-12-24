@@ -81,6 +81,37 @@ export function somar(pesos: Record<string, number>): number {
   return Object.values(pesos).reduce((total, peso) => total + (Number(peso) || 0), 0);
 }
 
+/**
+ * As chaves que a API aceita gravar. `GET /painel/motor/config` devolve o Json
+ * inteiro do banco — `seguranca` (SEG-*) e `estado` (EST-*) junto — e o DTO
+ * recusa com 400 quem as mandar de volta. Montar o corpo a partir desta lista,
+ * em vez de copiar o que foi lido, é o que impede o editor de devolver uma
+ * chave que ele nem mostra.
+ */
+const CHAVES_EDITAVEIS = [
+  'pesos',
+  'modificadores',
+  'tempo',
+  'aprender',
+  'ayurveda',
+  'cozinha',
+  'jornada',
+  'demandaMaximaConservadora',
+  'diasParaPersistencia',
+] as const satisfies readonly (keyof MudancasDoMotor)[];
+
+/** O corpo do POST: só o que o editor conhece, sem `versao` nem as regras. */
+export function corpoEditavel(config: ConfigDoMotor): MudancasDoMotor {
+  const lido = config as unknown as Record<string, unknown>;
+  const corpo: Record<string, unknown> = {};
+
+  for (const chave of CHAVES_EDITAVEIS) {
+    if (lido[chave] !== undefined) corpo[chave] = lido[chave];
+  }
+
+  return corpo as MudancasDoMotor;
+}
+
 export function configVigente(): Promise<{ versao: string; config: ConfigDoMotor }> {
   return chamar<{ versao: string; config: ConfigDoMotor }>('/painel/motor/config');
 }

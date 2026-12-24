@@ -470,5 +470,30 @@ export function lerConfig(parcial: unknown, base: unknown = CONFIG_V1): EngineCo
 }
 
 function comoParcial(valor: unknown): Partial<EngineConfig> {
-  return typeof valor === 'object' && valor !== null ? (valor as Partial<EngineConfig>) : {};
+  if (typeof valor !== 'object' || valor === null) return {};
+  return semBuracos(valor as Record<string, unknown>) as Partial<EngineConfig>;
+}
+
+/**
+ * Tira as chaves que valem `undefined`, em profundidade.
+ *
+ * Quem chama de fora costuma mandar a classe de um DTO, e a partir do ES2022
+ * uma propriedade opcional declarada existe no objeto valendo `undefined`.
+ * Espalhá-la por cima da base apagaria o valor que estava gravado: salvar um
+ * peso zeraria, calado, tudo que o corpo não mencionou. `null` não entra nesta
+ * regra — ele é um valor, e só `undefined` quer dizer "não mandei".
+ */
+function semBuracos(objeto: Record<string, unknown>): Record<string, unknown> {
+  const limpo: Record<string, unknown> = {};
+
+  for (const [chave, valor] of Object.entries(objeto)) {
+    if (valor === undefined) continue;
+
+    limpo[chave] =
+      valor !== null && typeof valor === 'object' && !Array.isArray(valor)
+        ? semBuracos(valor as Record<string, unknown>)
+        : valor;
+  }
+
+  return limpo;
 }

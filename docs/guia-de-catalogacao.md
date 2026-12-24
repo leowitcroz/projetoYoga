@@ -19,11 +19,17 @@ Tudo que você cadastra passa pelo mesmo caminho:
 | **Aprovado** | Está no ar para os alunos. |
 | **Devolvido** | O master pediu uma mudança, e escreveu qual. O recado aparece no topo da ficha. |
 
-Para mandar para o master: abra a ficha e clique em **Enviar para revisão**.
+Para mandar um rascunho ao master: abra a ficha e clique em **Enviar para
+revisão**.
 
-**Editar o que já está aprovado não tira nada do ar.** A versão que os alunos
-veem continua valendo até o master aprovar a mudança. Se ele devolver a sua
-edição, a versão antiga segue publicada — ninguém perde a aula no meio do dia.
+**Editar o que já está aprovado não tira nada do ar.** Salvar a mudança já a
+coloca na fila do master, e a versão que os alunos veem continua valendo até
+ele aprovar. Se ele devolver a sua edição, a versão antiga segue publicada —
+ninguém perde a aula no meio do dia.
+
+Em algo já aprovado e sem mudança esperando, o botão **Enviar para revisão**
+não aparece: não há o que revisar, e mexer no que está publicado só tiraria a
+prática do ar sem motivo.
 
 ## Cadastrar uma prática
 
@@ -61,8 +67,8 @@ vazios não são neutros: eles fazem o motor errar.
 - **Resumo** é o texto curto do cartão; a **leitura tradicional** é a tela
   inteira.
 - **De duas a quatro ações** para o dia. Mais do que quatro ninguém faz.
-- A caixa **"entra no rodízio"** desmarcada aposenta a orientação sem apagar e
-  sem recomeçar a aprovação.
+- A caixa **"entra no rodízio"** desmarcada aposenta a orientação na hora, sem
+  apagar e sem recomeçar a aprovação. Marcada de novo, ela volta.
 
 ## Como escrever os textos
 
