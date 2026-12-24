@@ -15,6 +15,8 @@
         <router-link to="/revisao">Aguardando revisão</router-link>
         <router-link to="/alunos">Alunos</router-link>
         <router-link to="/cozinha">Cozinha</router-link>
+        <!-- Mudar um peso muda a recomendação de todo mundo: só admin (ADM-08). -->
+        <router-link v-if="ehAdmin" to="/motor">Pesos do motor</router-link>
       </nav>
 
       <div class="rodape">
@@ -31,8 +33,11 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { limparSessao, sessao } from './servicos/api.js';
+
+const ehAdmin = computed(() => sessao.value?.usuario.papel === 'ADMIN');
 
 const NOME_DO_PAPEL: Record<string, string> = {
   PROFESSOR: 'Professor',
