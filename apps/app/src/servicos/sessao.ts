@@ -1,6 +1,6 @@
 import { ref } from 'vue';
 import { apagar, guardar, ler } from './armazenamento.js';
-import { apagarTokens, guardarTokens, lerTokens } from './cofre.js';
+import { apagarTokens, guardarTokens, lerTokens, type TokensDaSessao } from './cofre.js';
 
 export interface Usuario {
   id: string;
@@ -34,7 +34,15 @@ export const sessaoCarregada = ref(false);
 /** Lê a sessão guardada no aparelho para que o login não seja refeito toda vez. */
 export async function carregarSessaoSalva(): Promise<Sessao | null> {
   if (!sessaoCarregada.value) {
-    const [guardada, tokens] = await Promise.all([ler<SessaoSemTokens>(CHAVE), lerTokens()]);
+    const [guardada, doCofre] = await Promise.all([ler<SessaoSemTokens>(CHAVE), lerTokens()]);
+
+    // F4.3 — até esta versão, `salvarSessao` gravava os dois tokens junto do
+    // perfil no `Preferences`. Quem atualiza o app tem esse registro no
+    // aparelho: os tokens vão para o cofre e saem de lá na mesma abertura.
+    // Sem isto, a pessoa cairia deslogada e o par ficaria em texto claro no
+    // armazenamento comum até ela entrar de novo — com o refresh token ainda
+    // valendo no servidor nesse intervalo.
+    const tokens = doCofre ?? (await migrarTokensAntigos(guardada));
 
     // Metade sem a outra não serve: sem token não dá para chamar a API, e sem
     // o perfil não dá para saber de quem é o token. Nos dois casos a pessoa
@@ -43,6 +51,34 @@ export async function carregarSessaoSalva(): Promise<Sessao | null> {
     sessaoCarregada.value = true;
   }
   return sessao.value;
+}
+
+/**
+ * Tira os tokens da sessão antiga do armazenamento comum e os põe no cofre.
+ *
+ * Devolve o par encontrado, ou `null` quando não havia nada a migrar. Reescrever
+ * o registro sem os tokens é parte da migração, e não um detalhe: é o que
+ * garante que eles deixem de existir fora do cofre.
+ */
+async function migrarTokensAntigos(
+  guardada: SessaoSemTokens | null,
+): Promise<TokensDaSessao | null> {
+  const legado = guardada as (SessaoSemTokens & Partial<TokensDaSessao>) | null;
+  if (!legado?.accessToken || !legado.refreshToken) return null;
+
+  const tokens: TokensDaSessao = {
+    accessToken: legado.accessToken,
+    refreshToken: legado.refreshToken,
+  };
+
+  const { accessToken, refreshToken, ...semTokens } = legado;
+  void accessToken;
+  void refreshToken;
+
+  await guardarTokens(tokens);
+  await guardar(CHAVE, semTokens);
+
+  return tokens;
 }
 
 export async function salvarSessao(nova: Sessao): Promise<void> {
