@@ -199,6 +199,10 @@ model OnboardingProfile {
   constituicao String?
   estadoAtual  String?
 
+  /// Quando a pessoa respondeu pela última vez "meu objetivo continua sendo
+  /// esse?" (EU-03). Vazio = nunca respondeu, e a conta vale como marco.
+  objetivoRevisadoEm DateTime?
+
   /// Meta semanal de sessões (JOR-002). Vazio = a padrão da config vigente.
   ///
   /// O motor aceita `frequenciaDesejada` desde a Fase 1, e até aqui nada a

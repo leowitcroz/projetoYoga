@@ -21,4 +21,10 @@ export interface MeuProgresso {
    * matemática falsa, e "67% da meta" é exatamente isso.
    */
   semana: { feitas: number; meta: number };
+  /**
+   * EU-03 — a pergunta de revisão do objetivo, quando é hora de fazê-la.
+   *
+   * Ausente quase sempre: a pergunta aparece a cada 30 dias, não todo dia.
+   */
+  revisaoDeObjetivo?: { objetivo: string };
 }

@@ -171,4 +171,80 @@ describe('Eu (e2e)', () => {
 
     await prisma.user.deleteMany({ where: { email: outra.email } });
   });
+
+  /**
+   * EU-03 — a pergunta de revisão do objetivo.
+   *
+   * O "hoje" destes testes é o dia do aparelho, e o marco é a data em que a
+   * conta foi criada: mexer no `criadoEm` é o que deixa a janela de 30 dias
+   * cair dentro do dia fixo da suíte.
+   */
+  describe('EU-03: a revisão do objetivo', () => {
+    function responder(corpo: object) {
+      return request(app.getHttpServer())
+        .post('/eu/objetivo/revisao')
+        .set('Authorization', `Bearer ${token}`)
+        .send(corpo);
+    }
+
+    afterEach(async () => {
+      await prisma.onboardingProfile.update({
+        where: { userId },
+        data: { criadoEm: new Date(), objetivoRevisadoEm: null },
+      });
+    });
+
+    it('não pergunta a quem acabou de se cadastrar', async () => {
+      const resposta = await pedir(`/eu/progresso?dia=${hoje}`).expect(200);
+
+      expect(resposta.body.revisaoDeObjetivo).toBeUndefined();
+    });
+
+    it('pergunta passados 30 dias, dizendo qual é o objetivo de hoje', async () => {
+      await prisma.onboardingProfile.update({
+        where: { userId },
+        data: { criadoEm: new Date('2026-08-01T12:00:00Z') },
+      });
+
+      const resposta = await pedir(`/eu/progresso?dia=${hoje}`).expect(200);
+
+      expect(resposta.body.revisaoDeObjetivo).toEqual({ objetivo: 'estresse' });
+    });
+
+    it('respondida, a pergunta some', async () => {
+      await prisma.onboardingProfile.update({
+        where: { userId },
+        data: { criadoEm: new Date('2026-08-01T12:00:00Z') },
+      });
+
+      const resposta = await responder({ manter: true }).expect(201);
+      expect(resposta.body.irPara).toBeUndefined();
+
+      // O relógio recomeça hoje, e hoje é depois do dia do aparelho da suíte.
+      const depois = await pedir(`/eu/progresso?dia=${hoje}`).expect(200);
+      expect(depois.body.revisaoDeObjetivo).toBeUndefined();
+    });
+
+    it('"quero ajustar" leva ao perfil, e também cala a pergunta', async () => {
+      await prisma.onboardingProfile.update({
+        where: { userId },
+        data: { criadoEm: new Date('2026-08-01T12:00:00Z') },
+      });
+
+      const resposta = await responder({ manter: false }).expect(201);
+      expect(resposta.body.irPara).toBe('/tabs/eu/editar');
+
+      const depois = await pedir(`/eu/progresso?dia=${hoje}`).expect(200);
+      expect(depois.body.revisaoDeObjetivo).toBeUndefined();
+    });
+
+    it('exige login e um corpo com a resposta', async () => {
+      await request(app.getHttpServer())
+        .post('/eu/objetivo/revisao')
+        .send({ manter: true })
+        .expect(401);
+      await responder({}).expect(400);
+      await responder({ manter: 'sim' }).expect(400);
+    });
+  });
 });

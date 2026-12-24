@@ -29,6 +29,19 @@ export function textoDoTempo(minutos: number): string {
   return `${horas} h ${resto}`;
 }
 
+/**
+ * A resposta à pergunta de revisão do objetivo (EU-03).
+ *
+ * `irPara` só vem quando a pessoa quer ajustar: quem mantém o objetivo fica
+ * onde está, e quem quer mudar vai ao bloco de objetivos do perfil.
+ */
+export function registrarRevisaoDeObjetivo(manter: boolean): Promise<{ irPara?: string }> {
+  return chamar<{ irPara?: string }>('/eu/objetivo/revisao', {
+    metodo: 'POST',
+    corpo: { manter },
+  });
+}
+
 /** O perfil do onboarding inteiro, para a tela de editar (EU-04). */
 export interface PerfilDoOnboarding {
   objetivoPrincipal?: string | null;

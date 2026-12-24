@@ -3,6 +3,7 @@ import type { MeuProgresso } from '@life/shared';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ConfigDoMotorService } from '../comum/config-do-motor.service.js';
 import { calcularProgresso } from './progresso.js';
+import { cabeRevisao } from './revisao-de-objetivo.js';
 
 /**
  * A área "Eu" (EU-01).
@@ -31,14 +32,19 @@ export class EuService {
       this.prisma.savedRecipe.count({ where: { userId } }),
       this.prisma.onboardingProfile.findUnique({
         where: { userId },
-        select: { frequenciaDesejada: true },
+        select: {
+          frequenciaDesejada: true,
+          objetivoPrincipal: true,
+          objetivoRevisadoEm: true,
+          criadoEm: true,
+        },
       }),
       this.config.vigente(),
     ]);
 
     const duracoes = await this.duracoesDe(eventos.map((evento) => evento.conteudoId));
 
-    return calcularProgresso(
+    const progresso = calcularProgresso(
       {
         eventos: eventos.map((evento) => ({
           dia: evento.dia,
@@ -53,6 +59,46 @@ export class EuService {
       dia,
       config.jornada.sessoesPadrao,
     );
+
+    return { ...progresso, revisaoDeObjetivo: this.revisaoPendente(perfil, dia) };
+  }
+
+  /**
+   * EU-03 — a pergunta de revisão, quando é hora.
+   *
+   * Vem junto do progresso em vez de numa rota própria: a resposta é
+   * `undefined` na quase totalidade dos dias, e um pedido de rede a mais por
+   * abertura de app para quase sempre não dizer nada é desperdício.
+   */
+  private revisaoPendente(
+    perfil: {
+      objetivoPrincipal: string | null;
+      objetivoRevisadoEm: Date | null;
+      criadoEm: Date;
+    } | null,
+    dia: string,
+  ): { objetivo: string } | undefined {
+    if (!perfil?.objetivoPrincipal) return undefined;
+
+    const cabe = cabeRevisao(
+      {
+        criadoEm: emDia(perfil.criadoEm),
+        objetivoRevisadoEm: perfil.objetivoRevisadoEm ? emDia(perfil.objetivoRevisadoEm) : null,
+      },
+      dia,
+    );
+
+    return cabe ? { objetivo: perfil.objetivoPrincipal } : undefined;
+  }
+
+  /** EU-03 — a pessoa respondeu. O relógio recomeça, mantendo ou ajustando. */
+  async registrarRevisao(userId: string, manter: boolean): Promise<RespostaDaRevisao> {
+    await this.prisma.onboardingProfile.updateMany({
+      where: { userId },
+      data: { objetivoRevisadoEm: new Date() },
+    });
+
+    return manter ? { revisado: true } : { revisado: true, irPara: '/tabs/eu/editar' };
   }
 
   private async duracoesDe(ids: string[]): Promise<Map<string, number>> {
@@ -65,4 +111,15 @@ export class EuService {
 
     return new Map(conteudos.map((conteudo) => [conteudo.id, conteudo.duracaoMin]));
   }
+}
+
+/** O que a rota de revisão devolve: para onde ir, quando a pessoa quer ajustar. */
+export interface RespostaDaRevisao {
+  revisado: true;
+  irPara?: string;
+}
+
+/** A data como o dia do calendário em UTC, para comparar com o dia do aparelho. */
+function emDia(data: Date): string {
+  return data.toISOString().slice(0, 10);
 }

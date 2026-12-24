@@ -196,6 +196,46 @@
           </article>
         </section>
 
+        <!-- EU-03: de tempos em tempos, confere se o objetivo ainda é aquele.
+             Fica acima dos cards, e abaixo da prática: é pergunta de rumo, não
+             do dia — não pode passar à frente do que a pessoa veio fazer. -->
+        <section v-if="revisao" class="bloco" data-secao="revisao-objetivo">
+          <h2 class="bloco-titulo">Seu objetivo</h2>
+
+          <p class="pergunta-adaptativa">
+            Seu objetivo principal continua sendo
+            {{ NOME_DO_OBJETIVO[revisao.objetivo] ?? revisao.objetivo }}?
+          </p>
+          <p class="pergunta-porque">
+            O que você busca muda com o tempo, e a prática que a gente sugere acompanha.
+          </p>
+
+          <ul class="opcoes duas">
+            <li>
+              <button
+                type="button"
+                class="opcao"
+                data-acao="manter"
+                :disabled="respondendoRevisao"
+                @click="responderRevisao(true)"
+              >
+                Sim, continua
+              </button>
+            </li>
+            <li>
+              <button
+                type="button"
+                class="opcao"
+                data-acao="ajustar"
+                :disabled="respondendoRevisao"
+                @click="responderRevisao(false)"
+              >
+                Quero ajustar
+              </button>
+            </li>
+          </ul>
+        </section>
+
         <!-- HOME-04: os três cards secundários, menores que a prática. Cada um
              só aparece se a sua etapa respondeu: etapa sem acervo não vira
              card vazio nem buraco na tela. -->
@@ -267,6 +307,7 @@ import {
   type ChaveCheckin,
 } from '@/dados/checkin';
 import { acolhimentoDoDia, ditadoDoDia, saudacaoDaHora } from '@/dados/frases';
+import { NOME_DO_OBJETIVO } from '@/dados/onboarding';
 import {
   carregarCheckin,
   checkin,
@@ -285,6 +326,7 @@ import {
   recomendacao,
   responderContexto,
 } from '@/servicos/pratica-de-hoje';
+import { buscarProgresso, registrarRevisaoDeObjetivo } from '@/servicos/eu';
 import { sessao } from '@/servicos/sessao';
 
 const router = useRouter();
@@ -298,6 +340,16 @@ const ditado = ditadoDoDia(agora);
 const primeiroNome = computed(() => sessao.value?.usuario.nome.split(' ')[0] ?? '');
 // Ainda não guardamos foto de perfil; o espaço já fica pronto para ela.
 const foto = ref<string | null>(null);
+
+/**
+ * EU-03 — a pergunta de revisão do objetivo, quando a API diz que é hora.
+ *
+ * Lida uma vez por abertura do app, e não a cada volta à aba: a janela do
+ * requisito é de 30 dias, e repetir o pedido a cada troca de aba seria rede
+ * gasta para ouvir a mesma coisa.
+ */
+const revisao = ref<{ objetivo: string } | null>(null);
+const respondendoRevisao = ref(false);
 
 /** Respostas da tela atual, antes de a pessoa confirmar no Continuar. */
 const escolhas = reactive<Partial<Record<ChaveCheckin, string>>>({});
@@ -471,6 +523,30 @@ onIonViewWillEnter(async () => {
 });
 
 onMounted(conferirODia);
+onMounted(carregarRevisao);
+
+async function carregarRevisao() {
+  try {
+    const progresso = await buscarProgresso(checkin.dia ?? undefined);
+    revisao.value = progresso.revisaoDeObjetivo ?? null;
+  } catch {
+    // A revisão é um extra: se a rede falhar, a Home segue inteira sem ela.
+    revisao.value = null;
+  }
+}
+
+async function responderRevisao(manter: boolean) {
+  if (respondendoRevisao.value) return;
+  respondendoRevisao.value = true;
+
+  try {
+    const resposta = await registrarRevisaoDeObjetivo(manter);
+    revisao.value = null;
+    if (!manter) router.push(resposta.irPara ?? '/tabs/eu/editar');
+  } finally {
+    respondendoRevisao.value = false;
+  }
+}
 
 async function continuar() {
   if (!podeContinuar.value) return;

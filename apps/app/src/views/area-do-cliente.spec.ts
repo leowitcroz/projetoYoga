@@ -1,6 +1,6 @@
 import { mount, flushPromises } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Conteudo, ResultadoDia } from '@life/shared';
+import type { Conteudo, MeuProgresso, ResultadoDia } from '@life/shared';
 
 /**
  * A Home (HOME-01 a HOME-06).
@@ -116,7 +116,31 @@ function respostaCompleta(): ResultadoDia {
   };
 }
 
+/** O progresso de quem ainda não tem pergunta de revisão para responder. */
+function progressoVazio(): MeuProgresso {
+  return {
+    praticas: 0,
+    diasSeguidos: 0,
+    minutosTotais: 0,
+    aulasConcluidas: 0,
+    receitasSalvas: 0,
+    semana: { feitas: 0, meta: 3 },
+  };
+}
+
 /** Respondeu as sete perguntas e escolheu o tempo: a Home mostra a prática. */
+/**
+ * Os caminhos que a tela pediu, fora o do progresso.
+ *
+ * A Home lê `/eu/progresso` uma vez ao montar, por causa do EU-03; o que
+ * estes testes vigiam é o que ela pede do dia — e de quando em quando.
+ */
+function caminhosPedidos(): string[] {
+  return chamar.mock.calls
+    .map(([caminho]) => String(caminho))
+    .filter((caminho) => !caminho.startsWith('/eu/'));
+}
+
 function checkinCompleto(dia = diaDeHoje()) {
   checkin.dia = dia;
   checkin.respostas = {
@@ -132,7 +156,21 @@ function checkinCompleto(dia = diaDeHoje()) {
   checkin.tempo = 20;
 }
 
-function montar() {
+/**
+ * Monta a Home.
+ *
+ * O `progresso` é o que `GET /eu/progresso` devolve: a Home só o lê por causa
+ * da revisão de objetivo (EU-03), e por isso o padrão é não ter revisão
+ * nenhuma pendente.
+ */
+function montar(progresso: Partial<MeuProgresso> = {}) {
+  const resposta = chamar.getMockImplementation();
+  chamar.mockImplementation((caminho: string, opcoes?: unknown) =>
+    caminho.startsWith('/eu/progresso')
+      ? Promise.resolve({ ...progressoVazio(), ...progresso })
+      : (resposta?.(caminho, opcoes) ?? Promise.resolve(respostaCompleta())),
+  );
+
   return mount(AreaDoClientePage, {
     global: {
       stubs: {
@@ -187,9 +225,7 @@ describe('Área do cliente (Home)', () => {
       await reentrar?.();
       await flushPromises();
 
-      expect(chamar.mock.calls.map(([caminho]) => String(caminho))).toEqual([
-        `/hoje?dia=${checkin.dia}`,
-      ]);
+      expect(caminhosPedidos()).toEqual([`/hoje?dia=${checkin.dia}`]);
       expect(tela.find('[data-secao="pratica"]').text()).toContain('Você já praticou hoje');
     });
 
@@ -204,8 +240,7 @@ describe('Área do cliente (Home)', () => {
       await reentrar?.();
       await flushPromises();
 
-      const caminhos = chamar.mock.calls.map(([caminho]) => String(caminho));
-      expect(caminhos).not.toContain('/checkin');
+      expect(caminhosPedidos()).not.toContain('/checkin');
     });
 
     it('não pede nada quando ainda não há recomendação na tela', async () => {
@@ -215,7 +250,7 @@ describe('Área do cliente (Home)', () => {
       await reentrar?.();
       await flushPromises();
 
-      expect(chamar).not.toHaveBeenCalled();
+      expect(caminhosPedidos()).toEqual([]);
     });
 
     it('CHK-02: virou o dia com o app aberto, a tela volta a perguntar', async () => {
@@ -237,7 +272,7 @@ describe('Área do cliente (Home)', () => {
       expect(recomendacao.value).toBeNull();
       expect(tela.find('.carrossel').exists()).toBe(true);
       // E não pediu recomendação nova: não há check-in de hoje para pedir.
-      expect(chamar).not.toHaveBeenCalled();
+      expect(caminhosPedidos()).toEqual([]);
     });
 
     it('CHK-02: o dia guardado passa a ser o de hoje, e não o de ontem', async () => {
@@ -490,5 +525,67 @@ describe('Pergunta adaptativa na Home (MOT-18)', () => {
     });
     expect(resultado).toEqual(refeita);
     expect(recomendacao.value).toEqual(refeita);
+  });
+});
+
+/**
+ * EU-03 — a pergunta do objetivo, quando a API diz que é hora.
+ *
+ * A Home é a tela que a pessoa abre; a revisão aparece nela, e não numa aba
+ * que pode ficar meses sem visita.
+ */
+describe('Revisão do objetivo na Home (EU-03)', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    push.mockClear();
+    chamar.mockReset();
+    recomendacao.value = null;
+    sessao.value = {
+      accessToken: 'a',
+      refreshToken: 'r',
+      expiraEm: Date.now() + 60_000,
+      usuario: { id: 'u1', nome: 'Leonardo Teste', email: 'leo@life.local' },
+    };
+    checkinCompleto();
+  });
+
+  it('pergunta pelo objetivo de hoje e some quando a pessoa responde', async () => {
+    const tela = montar({ revisaoDeObjetivo: { objetivo: 'estresse' } });
+    await flushPromises();
+
+    const faixa = tela.find('[data-secao="revisao-objetivo"]');
+    expect(faixa.text()).toContain('Reduzir estresse');
+
+    await faixa.find('[data-acao="manter"]').trigger('click');
+    await flushPromises();
+
+    expect(chamar).toHaveBeenCalledWith('/eu/objetivo/revisao', {
+      metodo: 'POST',
+      corpo: { manter: true },
+    });
+    expect(tela.find('[data-secao="revisao-objetivo"]').exists()).toBe(false);
+  });
+
+  it('"quero ajustar" leva ao bloco de objetivos do perfil', async () => {
+    chamar.mockImplementation((caminho: string) =>
+      caminho === '/eu/objetivo/revisao'
+        ? Promise.resolve({ revisado: true, irPara: '/tabs/eu/editar' })
+        : Promise.resolve({ ...progressoVazio(), revisaoDeObjetivo: { objetivo: 'sono' } }),
+    );
+
+    const tela = montar({ revisaoDeObjetivo: { objetivo: 'sono' } });
+    await flushPromises();
+
+    await tela.find('[data-acao="ajustar"]').trigger('click');
+    await flushPromises();
+
+    expect(push).toHaveBeenCalledWith('/tabs/eu/editar');
+  });
+
+  it('sem revisão pendente, não há faixa nenhuma', async () => {
+    const tela = montar();
+    await flushPromises();
+
+    expect(tela.find('[data-secao="revisao-objetivo"]').exists()).toBe(false);
   });
 });
