@@ -5,10 +5,12 @@ import { PainelController } from './painel.controller.js';
 import { AlunosController } from './alunos.controller.js';
 import { TrilhasController } from './trilhas.controller.js';
 import { TaxonomiaDaCozinhaController } from './taxonomia-da-cozinha.controller.js';
+import { ReceitasController } from './receitas.controller.js';
 import { PainelService } from './painel.service.js';
 import { AlunosService } from './alunos.service.js';
 import { TrilhasService } from './trilhas.service.js';
 import { TaxonomiaDaCozinhaService } from './taxonomia-da-cozinha.service.js';
+import { ReceitasService } from './receitas.service.js';
 
 @Module({
   imports: [AuthModule],
@@ -17,7 +19,15 @@ import { TaxonomiaDaCozinhaService } from './taxonomia-da-cozinha.service.js';
     TrilhasController,
     AlunosController,
     TaxonomiaDaCozinhaController,
+    ReceitasController,
   ],
-  providers: [PainelService, TrilhasService, AlunosService, TaxonomiaDaCozinhaService, PapeisGuard],
+  providers: [
+    PainelService,
+    TrilhasService,
+    AlunosService,
+    TaxonomiaDaCozinhaService,
+    ReceitasService,
+    PapeisGuard,
+  ],
 })
 export class PainelModule {}
