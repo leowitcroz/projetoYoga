@@ -2,8 +2,8 @@
   <section>
     <h1 class="titulo">Aguardando revisão</h1>
     <p class="subtitulo">
-      Práticas que os professores enviaram. Aprovar coloca a prática no ar para os alunos; devolver
-      manda de volta com o que precisa mudar.
+      O que os professores enviaram: práticas, receitas e orientações. Aprovar coloca no ar para os
+      alunos; devolver manda de volta com o que precisa mudar.
     </p>
 
     <p v-if="carregando" class="recado">Carregando...</p>
@@ -11,19 +11,22 @@
     <p v-else-if="fila.length === 0" class="recado">Nada esperando revisão no momento.</p>
 
     <ul v-else class="lista">
-      <li v-for="item in fila" :key="item.id" class="item">
+      <li v-for="item in fila" :key="`${item.tipo}-${item.id}`" class="item">
         <div class="texto">
+          <span class="etiqueta" :class="item.tipo">{{ NA_FILA[item.tipo].etiqueta }}</span>
           <strong>{{ item.titulo }}</strong>
           <span class="detalhe">
-            {{ item.modalidade }} · {{ item.duracaoMin }} min
+            {{ item.detalhe }}
             <template v-if="item.autor"> · {{ item.autor.nome }}</template>
           </span>
         </div>
 
         <div class="acoes">
-          <router-link :to="`/conteudos/${item.id}`" class="link">Ver ficha</router-link>
-          <button type="button" class="botao" @click="aprovarItem(item.id)">Aprovar</button>
-          <button type="button" class="botao secundario" @click="devolverItem(item.id)">
+          <router-link :to="`${NA_FILA[item.tipo].rota}/${item.id}`" class="link">
+            Ver ficha
+          </router-link>
+          <button type="button" class="botao" @click="aprovarItem(item)">Aprovar</button>
+          <button type="button" class="botao secundario" @click="devolverItem(item)">
             Devolver
           </button>
         </div>
@@ -36,9 +39,15 @@
 
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
-import { aprovar, devolver, listarFila, type ConteudoNaLista } from '../servicos/conteudos.js';
+import {
+  NA_FILA,
+  aprovarDaFila,
+  devolverDaFila,
+  listarFila,
+  type ItemDaFila,
+} from '../servicos/fila.js';
 
-const fila = ref<ConteudoNaLista[]>([]);
+const fila = ref<ItemDaFila[]>([]);
 const carregando = ref(true);
 const erro = ref('');
 const recado = ref('');
@@ -57,23 +66,23 @@ async function carregar() {
 
 onMounted(carregar);
 
-async function aprovarItem(id: string) {
+async function aprovarItem(item: ItemDaFila) {
   try {
-    await aprovar(id);
-    recado.value = 'Prática aprovada. Já pode ser recomendada aos alunos.';
+    await aprovarDaFila(item);
+    recado.value = `${NA_FILA[item.tipo].etiqueta} aprovada. Já está no ar para os alunos.`;
     await carregar();
   } catch (problema) {
     erro.value = problema instanceof Error ? problema.message : 'Não foi possível aprovar';
   }
 }
 
-async function devolverItem(id: string) {
-  const comentario = window.prompt('O que precisa mudar nesta prática?');
+async function devolverItem(item: ItemDaFila) {
+  const comentario = window.prompt('O que precisa mudar?');
   if (!comentario) return;
 
   try {
-    await devolver(id, comentario);
-    recado.value = 'Prática devolvida ao professor, com o seu comentário.';
+    await devolverDaFila(item, comentario);
+    recado.value = 'Devolvido ao professor, com o seu comentário.';
     await carregar();
   } catch (problema) {
     erro.value = problema instanceof Error ? problema.message : 'Não foi possível devolver';
@@ -119,6 +128,19 @@ async function devolverItem(id: string) {
 .texto strong {
   display: block;
   color: var(--texto);
+}
+
+.etiqueta {
+  display: inline-block;
+  margin-bottom: 4px;
+  padding: 2px 8px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border-radius: 999px;
+  background: var(--borda);
+  color: var(--texto-medio);
 }
 
 .detalhe {

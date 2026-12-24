@@ -7,12 +7,14 @@ import { TrilhasController } from './trilhas.controller.js';
 import { TaxonomiaDaCozinhaController } from './taxonomia-da-cozinha.controller.js';
 import { ReceitasController } from './receitas.controller.js';
 import { OrientacoesController } from './orientacoes.controller.js';
+import { FilaController } from './fila.controller.js';
 import { PainelService } from './painel.service.js';
 import { AlunosService } from './alunos.service.js';
 import { TrilhasService } from './trilhas.service.js';
 import { TaxonomiaDaCozinhaService } from './taxonomia-da-cozinha.service.js';
 import { ReceitasService } from './receitas.service.js';
 import { OrientacoesService } from './orientacoes.service.js';
+import { FilaService } from './fila.service.js';
 
 @Module({
   imports: [AuthModule],
@@ -23,6 +25,7 @@ import { OrientacoesService } from './orientacoes.service.js';
     TaxonomiaDaCozinhaController,
     ReceitasController,
     OrientacoesController,
+    FilaController,
   ],
   providers: [
     PainelService,
@@ -31,6 +34,7 @@ import { OrientacoesService } from './orientacoes.service.js';
     TaxonomiaDaCozinhaService,
     ReceitasService,
     OrientacoesService,
+    FilaService,
     PapeisGuard,
   ],
 })

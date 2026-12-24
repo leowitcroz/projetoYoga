@@ -16,6 +16,7 @@ import {
   patchDeRevisao,
   statusVisivel,
 } from './fluxo-de-aprovacao.js';
+import { proximoId } from './proximo-id.js';
 
 const TENTATIVAS_DE_ID = 5;
 
@@ -194,14 +195,15 @@ export class OrientacoesService {
 
   /** Ids no formato do acervo: AYU-001, AYU-002... */
   private async gerarId(): Promise<string> {
-    const ultima = await this.prisma.ayurvedaGuidance.findFirst({
+    const existentes = await this.prisma.ayurvedaGuidance.findMany({
       where: { id: { startsWith: 'AYU-' } },
-      orderBy: { id: 'desc' },
       select: { id: true },
     });
 
-    const numero = ultima ? Number(ultima.id.replace('AYU-', '')) + 1 : 1;
-    return `AYU-${String(numero).padStart(3, '0')}`;
+    return proximoId(
+      'AYU-',
+      existentes.map((linha) => linha.id),
+    );
   }
 
   private paraColunas(dados: OrientacaoDto) {

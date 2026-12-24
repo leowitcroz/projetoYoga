@@ -17,6 +17,7 @@ import {
   patchDeRevisao,
   statusVisivel,
 } from './fluxo-de-aprovacao.js';
+import { proximoId } from './proximo-id.js';
 import { lerVideo } from './video.js';
 
 /** Quantas vezes insistir quando dois cadastros disputam o mesmo número. */
@@ -237,14 +238,15 @@ export class PainelService {
 
   /** Ids no formato do catálogo: PRAT-001, PRAT-002... */
   private async gerarId(): Promise<string> {
-    const ultimo = await this.prisma.content.findFirst({
+    const existentes = await this.prisma.content.findMany({
       where: { id: { startsWith: 'PRAT-' } },
-      orderBy: { id: 'desc' },
       select: { id: true },
     });
 
-    const numero = ultimo ? Number(ultimo.id.replace('PRAT-', '')) + 1 : 1;
-    return `PRAT-${String(numero).padStart(3, '0')}`;
+    return proximoId(
+      'PRAT-',
+      existentes.map((linha) => linha.id),
+    );
   }
 
   private paraColunas(dados: ConteudoDto) {

@@ -16,6 +16,7 @@ import {
   patchDeRevisao,
   statusVisivel,
 } from './fluxo-de-aprovacao.js';
+import { proximoId } from './proximo-id.js';
 
 /** Quantas vezes insistir quando dois cadastros disputam o mesmo número. */
 const TENTATIVAS_DE_ID = 5;
@@ -246,14 +247,15 @@ export class ReceitasService {
 
   /** Ids no formato do acervo: REC-001, REC-002... */
   private async gerarId(): Promise<string> {
-    const ultima = await this.prisma.recipe.findFirst({
+    const existentes = await this.prisma.recipe.findMany({
       where: { id: { startsWith: 'REC-' } },
-      orderBy: { id: 'desc' },
       select: { id: true },
     });
 
-    const numero = ultima ? Number(ultima.id.replace('REC-', '')) + 1 : 1;
-    return `REC-${String(numero).padStart(3, '0')}`;
+    return proximoId(
+      'REC-',
+      existentes.map((linha) => linha.id),
+    );
   }
 
   private async paraColunas(dados: ReceitaDto) {
