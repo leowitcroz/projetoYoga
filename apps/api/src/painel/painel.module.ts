@@ -6,11 +6,13 @@ import { AlunosController } from './alunos.controller.js';
 import { TrilhasController } from './trilhas.controller.js';
 import { TaxonomiaDaCozinhaController } from './taxonomia-da-cozinha.controller.js';
 import { ReceitasController } from './receitas.controller.js';
+import { OrientacoesController } from './orientacoes.controller.js';
 import { PainelService } from './painel.service.js';
 import { AlunosService } from './alunos.service.js';
 import { TrilhasService } from './trilhas.service.js';
 import { TaxonomiaDaCozinhaService } from './taxonomia-da-cozinha.service.js';
 import { ReceitasService } from './receitas.service.js';
+import { OrientacoesService } from './orientacoes.service.js';
 
 @Module({
   imports: [AuthModule],
@@ -20,6 +22,7 @@ import { ReceitasService } from './receitas.service.js';
     AlunosController,
     TaxonomiaDaCozinhaController,
     ReceitasController,
+    OrientacoesController,
   ],
   providers: [
     PainelService,
@@ -27,6 +30,7 @@ import { ReceitasService } from './receitas.service.js';
     AlunosService,
     TaxonomiaDaCozinhaService,
     ReceitasService,
+    OrientacoesService,
     PapeisGuard,
   ],
 })
