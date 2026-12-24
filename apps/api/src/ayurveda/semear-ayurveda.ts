@@ -11,7 +11,8 @@ import { DICAS_DE_TESTE, ORIENTACOES_DE_TESTE } from './conteudo-de-teste.js';
 export async function semearAyurveda(prisma: PrismaClient) {
   await Promise.all([
     ...ORIENTACOES_DE_TESTE.map(({ fisiologia, ...dados }) => {
-      const linha = { ...dados, fisiologia: fisiologia ?? null };
+      // ADM-07: mesma razão da cozinha — o default do banco é rascunho.
+      const linha = { ...dados, fisiologia: fisiologia ?? null, status: 'APROVADO' as const };
       return prisma.ayurvedaGuidance.upsert({
         where: { id: dados.id },
         create: linha,

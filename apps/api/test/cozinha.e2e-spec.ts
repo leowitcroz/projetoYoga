@@ -180,6 +180,46 @@ describe('Cozinha (e2e)', () => {
     });
   });
 
+  describe('aprovação (ADM-07)', () => {
+    const idEmRascunho = `REC-RASCUNHO-${marca}`;
+
+    beforeAll(async () => {
+      const categoria = await prisma.recipeCategory.findFirstOrThrow({ where: { ativo: true } });
+      await prisma.recipe.create({
+        data: {
+          id: idEmRascunho,
+          titulo: 'Receita que ainda não foi aprovada',
+          tempoMin: 10,
+          categoriaId: categoria.id,
+          ingredientes: ['água', 'folha'],
+          preparo: ['ferver', 'coar'],
+          status: 'RASCUNHO',
+        },
+      });
+    });
+
+    afterAll(async () => {
+      await prisma.recipe.deleteMany({ where: { id: idEmRascunho } });
+    });
+
+    it('receita em rascunho não aparece na aba Cozinha', async () => {
+      const resposta = await pedir('/cozinha/receitas').expect(200);
+      const ids = resposta.body.receitas.map((receita: { id: string }) => receita.id);
+      expect(ids).not.toContain(idEmRascunho);
+    });
+
+    it('receita em rascunho não abre pela ficha', async () => {
+      await pedir(`/cozinha/receitas/${idEmRascunho}`).expect(404);
+    });
+
+    it('as receitas que já estavam publicadas continuam publicadas', async () => {
+      // A migração marcou como aprovado o que existia antes do fluxo. Se o
+      // default RASCUNHO tivesse valido para elas, a aba esvaziava.
+      const resposta = await pedir('/cozinha/receitas').expect(200);
+      expect(resposta.body.receitas.length).toBeGreaterThanOrEqual(15);
+    });
+  });
+
   describe('alérgenos (COZ-01)', () => {
     let comAlergia = '';
     let emailAlergico = '';

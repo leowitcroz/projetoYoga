@@ -42,7 +42,14 @@ export async function semearCozinha(prisma: PrismaClient) {
         if (objectiveId) ligacoes.push({ recipeId: receita.id, objectiveId });
       }
 
-      const linha = { ...dados, categoria: { connect: { slug: categoria } } };
+      // ADM-07: a receita de teste nasce aprovada. O default do banco é
+      // rascunho, que é o certo para quem cadastra pelo painel — mas deixaria
+      // a aba Cozinha vazia em todo ambiente semeado.
+      const linha = {
+        ...dados,
+        status: 'APROVADO' as const,
+        categoria: { connect: { slug: categoria } },
+      };
       return prisma.recipe.upsert({ where: { id: receita.id }, create: linha, update: linha });
     }),
     ...ENSINOS_DE_TESTE.map((ensino) =>

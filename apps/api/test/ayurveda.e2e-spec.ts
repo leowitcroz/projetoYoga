@@ -196,5 +196,60 @@ describe('Ayurveda hoje (e2e)', () => {
         });
       }
     });
+
+    it('ADM-07: orientação em rascunho não abre', async () => {
+      // `ativo` e `status` são coisas diferentes: aposentar uma orientação
+      // publicada não é o mesmo que ainda não ter passado pelo master.
+      await prisma.ayurvedaGuidance.update({
+        where: { id: umaOrientacao.id },
+        data: { status: 'RASCUNHO' },
+      });
+      try {
+        await pedir(`/ayurveda/orientacoes/${umaOrientacao.id}`).expect(404);
+      } finally {
+        await prisma.ayurvedaGuidance.update({
+          where: { id: umaOrientacao.id },
+          data: { status: 'APROVADO' },
+        });
+      }
+    });
+  });
+
+  describe('aprovação (ADM-07)', () => {
+    const idEmRascunho = `AYU-RASCUNHO-${marca}`;
+
+    afterAll(async () => {
+      await prisma.ayurvedaGuidance.deleteMany({ where: { id: idEmRascunho } });
+    });
+
+    it('orientação em rascunho não entra no sorteio do dia', async () => {
+      await prisma.ayurvedaGuidance.create({
+        data: {
+          id: idEmRascunho,
+          dosha: 'vata',
+          titulo: 'Orientação ainda não aprovada',
+          resumo: 'Texto que o master ainda não leu.',
+          tradicao: 'Leitura tradicional em rascunho.',
+          acoes: ['Primeira ação', 'Segunda ação'],
+          status: 'RASCUNHO',
+        },
+      });
+
+      // Trinta dias bastam para o rodízio passar por todas as orientações
+      // ativas de vata: se a de rascunho pudesse sair, sairia em algum deles.
+      const sorteadas = new Set<string>();
+      for (let dia = 1; dia <= 30; dia += 1) {
+        const data = `2026-12-${String(dia).padStart(2, '0')}`;
+        const resposta = await pedir(`/ayurveda/hoje?dia=${data}`).expect(200);
+        sorteadas.add(resposta.body.orientacao.id as string);
+      }
+
+      expect(sorteadas).not.toContain(idEmRascunho);
+    });
+
+    it('as orientações que já estavam publicadas continuam publicadas', async () => {
+      const resposta = await pedir('/ayurveda/hoje?dia=2026-12-23').expect(200);
+      expect(resposta.body.orientacao.id).toBeTruthy();
+    });
   });
 });

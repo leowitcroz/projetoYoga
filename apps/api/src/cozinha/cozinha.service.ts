@@ -79,7 +79,9 @@ export class CozinhaService {
       this.salvasDe(usuarioId),
     ]);
 
-    const where: Record<string, unknown> = {};
+    // ADM-07: a aba só mostra o que o master aprovou. O rascunho do professor
+    // fica no painel.
+    const where: Record<string, unknown> = { status: 'APROVADO' };
     if (filtros.categoria) {
       await this.conferirTermo('categoria', filtros.categoria);
       where.categoria = { slug: filtros.categoria };
@@ -153,8 +155,8 @@ export class CozinhaService {
       this.salvasDe(usuarioId),
     ]);
 
-    const receita = await this.prisma.recipe.findUnique({
-      where: { id },
+    const receita = await this.prisma.recipe.findFirst({
+      where: { id, status: 'APROVADO' },
       include: {
         categoria: { select: { slug: true, nome: true, icone: true } },
         objetivos: { select: { objetivo: { select: { slug: true, nome: true } } } },
@@ -174,8 +176,8 @@ export class CozinhaService {
 
   /** COZ-03: guardar e desguardar com o mesmo toque. */
   async alternarSalva(id: string, usuarioId: string) {
-    const receita = await this.prisma.recipe.findUnique({
-      where: { id },
+    const receita = await this.prisma.recipe.findFirst({
+      where: { id, status: 'APROVADO' },
       select: { id: true },
     });
     if (!receita) throw new NotFoundException('Receita não encontrada');

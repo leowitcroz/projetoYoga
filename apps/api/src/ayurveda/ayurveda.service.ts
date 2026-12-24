@@ -42,10 +42,13 @@ export class AyurvedaService {
 
     const [orientacoes, dicas] = await Promise.all([
       this.prisma.ayurvedaGuidance.findMany({
-        where: { ativo: true, dosha: { in: doshas } },
+        where: { ativo: true, status: 'APROVADO', dosha: { in: doshas } },
         orderBy: { id: 'asc' },
         select: RESUMO_DA_ORIENTACAO,
       }),
+      // A dica rápida não passa por aprovação: o ADM-07 fala de receitas e
+      // orientações, e a dica é uma frase que o master escreve na própria
+      // orientação. `ativo` basta para tirá-la do rodízio.
       this.prisma.ayurvedaTip.findMany({
         where: { ativo: true, dosha: { in: doshas } },
         orderBy: { id: 'asc' },
@@ -66,7 +69,7 @@ export class AyurvedaService {
   /** A explicação inteira, para a tela "Entenda por quê". */
   async orientacao(id: string) {
     const orientacao = await this.prisma.ayurvedaGuidance.findFirst({
-      where: { id, ativo: true },
+      where: { id, ativo: true, status: 'APROVADO' },
       select: {
         ...RESUMO_DA_ORIENTACAO,
         tradicao: true,
