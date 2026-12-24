@@ -16,6 +16,23 @@ export class EventosService {
   async registrar(userId: string, conteudoId: string, dados: EventoDto) {
     await this.confirmarQueExiste(conteudoId);
 
+    // Concluir é um fato do dia, não uma contagem: a mesma prática concluída
+    // de novo no mesmo dia é o mesmo evento. A tela de feedback grava a
+    // conclusão antes de enviar o feedback e deixa o botão funcionando quando
+    // o envio falha — duas tentativas não podem virar duas práticas, porque
+    // `sessoesFeitasNaSemana` (JOR-002) conta linhas e o histórico do motor
+    // (MOT-07) guarda só as 30 mais recentes. Quem praticou de novo de
+    // verdade manda `REPETIDA`, que é o evento que o PRA-06 reserva para isso.
+    if (dados.tipo === 'CONCLUIDA') {
+      const jaConcluida = await this.prisma.practiceEvent.findFirst({
+        where: { userId, conteudoId, dia: dados.dia, tipo: 'CONCLUIDA' },
+        select: { id: true, tipo: true, dia: true, segundosAssistidos: true },
+      });
+      // Devolve o que já existe sem tocar nas colunas: um reenvio não pode
+      // apagar o feedback que a pessoa já deu.
+      if (jaConcluida) return jaConcluida;
+    }
+
     const evento = await this.prisma.practiceEvent.create({
       data: {
         userId,
