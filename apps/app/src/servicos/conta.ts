@@ -32,8 +32,10 @@ export async function criarConta(dados: DadosDoCadastro): Promise<ResultadoDoCad
     publica: true,
     corpo: {
       ...dados,
-      // Quem respondeu o passo 3 aceitou compartilhar os dados de saúde ali (ONB-03).
-      aceiteSaude: respostas.saude !== null,
+      // ONB-03 — o consentimento é a caixa que a pessoa marcou na tela própria.
+      // Antes isto era `respostas.saude !== null`, ou seja: marcar uma condição
+      // valia como consentir. Dado sensível não se consente por dedução.
+      aceiteSaude: respostas.onboarding.consentimentoSaude === true,
       onboarding: respostas.onboarding,
       saude: respostas.saude ?? undefined,
     },

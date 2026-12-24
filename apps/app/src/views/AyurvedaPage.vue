@@ -23,9 +23,11 @@
           <p class="passo-texto">Passo {{ passo }} de {{ total }}</p>
 
           <h1 class="titulo">Conheça seu<br />perfil ayurvédico</h1>
+          <!-- AYU-001: estimativa, não diagnóstico. "Descobrir sua
+               constituição" prometia uma certeza que o questionário não dá. -->
           <p class="subtitulo">
-            Responda algumas perguntas para descobrir sua constituição (Prakṛti) e seu estado atual
-            (Vikṛti).
+            As respostas montam uma estimativa da sua constituição (Prakṛti) e do seu estado atual
+            (Vikṛti). É um ponto de partida para a leitura ayurvédica do dia, e não um laudo.
           </p>
 
           <ul class="doshas">

@@ -249,6 +249,14 @@ const MODALIDADES: Modalidade[] = [
  * O passo 2 do cadastro usa as palavras da tela; o motor usa a escala da
  * Matriz (PER-003).
  */
+/**
+ * A escala do ONB-02 é `nunca | basico | regular | experiente`.
+ *
+ * Os outros valores são de contas criadas antes do F4.16, quando a tela tinha
+ * uma escala própria de cinco degraus ("Estou começando", "Pratico há vários
+ * anos", "Sou professor(a)"). Continuam traduzidos porque essas contas
+ * existem no banco: tirar o mapeamento rebaixaria essa gente para 'basico'.
+ */
 function traduzirNivel(valor: string): NivelExperiencia {
   if (valor === 'nunca') return 'nunca';
   if (valor === 'comecando' || valor === 'basico') return 'basico';

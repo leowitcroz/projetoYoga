@@ -16,7 +16,9 @@ export interface EtapaDoOnboarding {
 export const ETAPAS: EtapaDoOnboarding[] = [
   { passo: 1, rota: '/onboarding', nome: 'Seus objetivos' },
   { passo: 2, rota: '/onboarding/relacao', nome: 'Sua experiência' },
-  { passo: 3, rota: '/onboarding/saude', nome: 'Sua saúde' },
+  // ONB-03: a etapa começa pelo consentimento, em tela própria. Quem recusa
+  // nunca chega à lista de condições.
+  { passo: 3, rota: '/onboarding/consentimento-saude', nome: 'Sua saúde' },
   { passo: 4, rota: '/onboarding/ayurveda', nome: 'Seu Ayurveda' },
   { passo: 5, rota: '/onboarding/preferencias', nome: 'Suas preferências' },
   { passo: 6, rota: '/onboarding/alergias', nome: 'Suas alergias' },

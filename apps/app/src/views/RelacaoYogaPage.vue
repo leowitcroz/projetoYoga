@@ -23,43 +23,36 @@
           <p class="passo-texto">Passo {{ passo }} de {{ total }}</p>
 
           <h1 class="titulo">Qual sua relação<br />com o Yoga?</h1>
-          <p class="subtitulo">Você pode escolher mais de uma opção.</p>
+          <p class="subtitulo">
+            Uma resposta por área. Deixe em branco o que não quiser responder — o motor trata branco
+            como quem está começando, que é a escolha mais segura.
+          </p>
 
-          <ul class="opcoes">
-            <li v-for="nivel in niveis" :key="nivel.id">
-              <label class="opcao" :class="{ marcada: experiencia === nivel.id }">
-                <img :src="nivel.icone" alt="" class="icone" />
-                <span class="nome">{{ nivel.nome }}</span>
-                <input
-                  v-model="experiencia"
-                  type="radio"
-                  name="experiencia"
-                  :value="nivel.id"
-                  class="marca-real"
-                />
-                <span class="bolinha" aria-hidden="true"></span>
-              </label>
+          <ul class="areas">
+            <li v-for="area in AREAS" :key="area.id" class="area" :data-area="area.id">
+              <p class="area-nome">
+                <img :src="area.icone" alt="" class="icone-grande" />
+                {{ area.nome }}
+              </p>
+
+              <ul class="niveis">
+                <li v-for="nivel in NIVEIS" :key="nivel.id">
+                  <button
+                    type="button"
+                    class="nivel"
+                    :class="{ marcada: experiencia[area.id] === nivel.id }"
+                    :data-nivel="nivel.id"
+                    :aria-pressed="experiencia[area.id] === nivel.id"
+                    @click="escolher(area.id, nivel.id)"
+                  >
+                    {{ nivel.nome }}
+                  </button>
+                </li>
+              </ul>
             </li>
           </ul>
 
-          <h2 class="subtitulo-secao">Quais práticas você conhece?</h2>
-
-          <ul class="grade">
-            <li v-for="pratica in praticas" :key="pratica.id">
-              <label class="cartao" :class="{ marcada: conhecidas.includes(pratica.id) }">
-                <img :src="pratica.icone" alt="" class="icone-grande" />
-                <span class="nome-pratica">{{ pratica.nome }}</span>
-                <input
-                  v-model="conhecidas"
-                  type="checkbox"
-                  :value="pratica.id"
-                  class="marca-real"
-                />
-              </label>
-            </li>
-          </ul>
-
-          <button type="button" class="continuar" @click="continuar">
+          <button type="button" class="continuar" data-acao="continuar" @click="continuar">
             Continuar
             <ion-icon :icon="arrowForwardOutline" aria-hidden="true" />
           </button>
@@ -74,17 +67,13 @@ import { IonContent, IonIcon, IonPage } from '@ionic/vue';
 import { arrowForwardOutline, chevronBackOutline } from 'ionicons/icons';
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import iconeAnos from '@/assets/icones/relacao/anos.png';
-import iconeComecando from '@/assets/icones/relacao/comecando.png';
-import iconeNunca from '@/assets/icones/relacao/nunca.png';
-import iconeProfessor from '@/assets/icones/relacao/professor.png';
-import iconeRegular from '@/assets/icones/relacao/regular.png';
 import iconeAsanas from '@/assets/icones/praticas/asanas.png';
 import iconeKriyas from '@/assets/icones/praticas/kriyas.png';
 import iconeMeditacaoPratica from '@/assets/icones/praticas/meditacao.png';
 import iconeNidra from '@/assets/icones/praticas/nidra.png';
 import iconeOutras from '@/assets/icones/praticas/outras.png';
 import iconePranayama from '@/assets/icones/praticas/pranayama.png';
+import { NOME_DA_AREA } from '@/dados/onboarding';
 import { guardarPasso } from '@/servicos/respostas';
 
 // Passo 2 do cadastro. Só aparece na primeira vez que a pessoa entra.
@@ -93,26 +82,43 @@ const passo = 2;
 const total = 6;
 const rotuloPasso = computed(() => 'Passo ' + passo + ' de ' + total);
 
-const niveis = [
-  { id: 'nunca', nome: 'Nunca pratiquei', icone: iconeNunca },
-  { id: 'comecando', nome: 'Estou começando', icone: iconeComecando },
-  { id: 'regular', nome: 'Pratico regularmente', icone: iconeRegular },
-  { id: 'anos', nome: 'Pratico há vários anos', icone: iconeAnos },
-  { id: 'professor', nome: 'Sou professor(a)', icone: iconeProfessor },
-];
+/**
+ * ONB-02 — a escala do requisito, e só ela.
+ *
+ * A tela tinha cinco níveis próprios ("Estou começando", "Pratico há vários
+ * anos", "Sou professor(a)") e gravava o mesmo nível em todas as áreas que a
+ * pessoa dizia conhecer. O motor filtra por área (MOT-04, PER-003) e só
+ * entende `nunca | basico | regular | experiente`: o resto chegava lá como
+ * valor desconhecido, e um teto de pranayama valia como teto de ásanas.
+ */
+const NIVEIS = [
+  { id: 'nunca', nome: 'Nunca' },
+  { id: 'basico', nome: 'Básico' },
+  { id: 'regular', nome: 'Regular' },
+  { id: 'experiente', nome: 'Experiente' },
+] as const;
 
-const praticas = [
-  { id: 'asanas', nome: 'Asanas', icone: iconeAsanas },
-  { id: 'pranayama', nome: 'Pranáyama', icone: iconePranayama },
-  { id: 'meditacao', nome: 'Meditação', icone: iconeMeditacaoPratica },
-  { id: 'nidra', nome: 'Yoga Nidra', icone: iconeNidra },
-  { id: 'kriyas', nome: 'Kriyás', icone: iconeKriyas },
-  { id: 'outras', nome: 'Outras', icone: iconeOutras },
-];
+/** As sete áreas do ONB-02, nesta ordem. */
+const AREAS = [
+  { id: 'asanas', icone: iconeAsanas },
+  { id: 'pranayama', icone: iconePranayama },
+  { id: 'meditacao', icone: iconeMeditacaoPratica },
+  { id: 'nidra', icone: iconeNidra },
+  { id: 'kriyas', icone: iconeKriyas },
+  { id: 'filosofia', icone: iconeOutras },
+  { id: 'ayurveda', icone: iconeOutras },
+].map((area) => ({ ...area, nome: NOME_DA_AREA[area.id] ?? area.id }));
 
-// Protótipo: começa com a mesma marcação da tela de referência.
-const experiencia = ref('comecando');
-const conhecidas = ref<string[]>([]);
+const experiencia = ref<Record<string, string>>({});
+
+/** Tocar de novo no nível escolhido o desmarca: deixar em branco é resposta. */
+function escolher(area: string, nivel: string) {
+  if (experiencia.value[area] === nivel) {
+    delete experiencia.value[area];
+    return;
+  }
+  experiencia.value[area] = nivel;
+}
 
 function voltar() {
   router.back();
@@ -125,12 +131,10 @@ function pular() {
 }
 
 async function continuar() {
-  // Um nível geral mais as práticas que a pessoa já conhece (ONB-02).
-  const porArea: Record<string, string> = { geral: experiencia.value };
-  for (const pratica of conhecidas.value) porArea[pratica] = experiencia.value;
-
-  await guardarPasso(2, { experiencia: porArea });
-  router.push('/onboarding/saude');
+  // Só as áreas respondidas viajam: área em branco é "não disse", e o motor
+  // já trata ausência como o teto mais baixo.
+  await guardarPasso(2, { experiencia: { ...experiencia.value } });
+  router.push('/onboarding/consentimento-saude');
 }
 </script>
 
@@ -239,129 +243,78 @@ async function continuar() {
   color: #46617d;
 }
 
-/* --- Lista de experiência (escolha única) --- */
+/* --- Experiência por área (ONB-02) --- */
 
-.opcoes {
+.areas {
   margin: 0;
   padding: 0;
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 10px;
 }
 
-.opcao {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 12px;
+.area {
+  padding: 10px 12px;
   background: rgba(255, 255, 255, 0.82);
   border: 1px solid rgba(255, 255, 255, 0.85);
   border-radius: 16px;
   box-shadow: 0 3px 12px rgba(20, 48, 79, 0.07);
-  cursor: pointer;
 }
 
-.opcao.marcada {
-  background: rgba(255, 255, 255, 0.95);
+.area-nome {
+  margin: 0 0 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--life-serif);
+  font-size: 0.82rem;
+  color: var(--life-texto);
 }
 
-.icone {
-  width: 21px;
-  height: 21px;
+.icone-grande {
+  width: 22px;
+  height: 22px;
   object-fit: contain;
   flex: none;
 }
 
-.nome {
-  flex: 1;
-  min-width: 0;
-  font-family: var(--life-serif);
-  font-size: 0.78rem;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  color: var(--life-texto);
-}
-
-.marca-real {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.bolinha {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  border: 1.5px solid #c3d2de;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.75);
-}
-
-.opcao.marcada .bolinha {
-  border: 5px solid var(--life-texto);
-  background: #fff;
-}
-
-.marca-real:focus-visible ~ .bolinha,
-.marca-real:focus-visible ~ .nome-pratica {
-  outline: 2px solid var(--life-azul-claro);
-  outline-offset: 2px;
-}
-
-/* --- Grade de práticas conhecidas (várias) --- */
-
-.subtitulo-secao {
-  margin: 16px 0 8px;
-  font-family: var(--life-serif);
-  font-size: 0.92rem;
-  font-weight: 600;
-  color: var(--life-texto);
-}
-
-.grade {
+.niveis {
   margin: 0;
   padding: 0;
   list-style: none;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 7px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
 }
 
-.cartao {
-  position: relative;
-  height: 100%;
+.niveis li {
+  min-width: 0;
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  padding: 10px 4px;
-  background: rgba(255, 255, 255, 0.82);
-  border: 1px solid rgba(255, 255, 255, 0.85);
-  border-radius: 16px;
-  box-shadow: 0 3px 12px rgba(20, 48, 79, 0.07);
+}
+
+.nivel {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 2px;
+  background: rgba(255, 255, 255, 0.6);
+  border: 1px solid #c3d2de;
+  border-radius: 10px;
+  color: var(--life-texto-medio);
+  font-size: 0.72rem;
+  line-height: 1.2;
   cursor: pointer;
 }
 
-.cartao.marcada {
-  background: rgba(255, 255, 255, 0.98);
+.nivel.marcada {
+  background: var(--life-texto);
   border-color: var(--life-texto);
+  color: #fff;
 }
 
-.icone-grande {
-  width: 27px;
-  height: 27px;
-  object-fit: contain;
-}
-
-.nome-pratica {
-  font-family: var(--life-serif);
-  font-size: 0.68rem;
-  text-align: center;
-  color: var(--life-texto);
+.nivel:focus-visible {
+  outline: 2px solid var(--life-azul-claro);
+  outline-offset: 2px;
 }
 
 .continuar {
@@ -396,35 +349,21 @@ async function continuar() {
     font-size: 1rem;
   }
 
-  .nome {
-    font-size: 0.95rem;
-  }
-
   .passo-texto {
     font-size: 0.68rem;
   }
 
-  .icone {
-    width: 26px;
-    height: 26px;
-  }
-
   .icone-grande {
-    width: 34px;
-    height: 34px;
+    width: 28px;
+    height: 28px;
   }
 
-  .nome-pratica {
+  .area-nome {
+    font-size: 0.95rem;
+  }
+
+  .nivel {
     font-size: 0.85rem;
-  }
-
-  .subtitulo-secao {
-    font-size: 1.15rem;
-  }
-
-  .opcao {
-    gap: 16px;
-    padding: 12px 16px;
   }
 
   .continuar {

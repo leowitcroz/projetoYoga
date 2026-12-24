@@ -27,23 +27,35 @@
 
           <ul class="opcoes">
             <li v-for="opcao in objetivos" :key="opcao.id">
-              <label class="opcao" :class="{ marcada: selecionados.includes(opcao.id) }">
+              <button
+                type="button"
+                class="opcao"
+                :class="{ marcada: selecionados.includes(opcao.id) }"
+                :data-objetivo="opcao.id"
+                :aria-pressed="selecionados.includes(opcao.id)"
+                @click="alternar(opcao.id)"
+              >
                 <img :src="opcao.icone" alt="" class="icone" />
                 <span class="nome">{{ opcao.nome }}</span>
-                <input
-                  v-model="selecionados"
-                  type="checkbox"
-                  :value="opcao.id"
-                  class="caixa-real"
-                />
                 <span class="caixa" aria-hidden="true">
                   <ion-icon :icon="checkmarkOutline" />
                 </span>
-              </label>
+              </button>
             </li>
           </ul>
 
-          <button type="button" class="continuar" @click="continuar">
+          <p v-if="selecionados.length >= 3" class="limite">
+            O primeiro que você escolheu é o seu objetivo principal; os outros dois entram como
+            secundários. Para trocar, desmarque um.
+          </p>
+
+          <button
+            type="button"
+            class="continuar"
+            :disabled="selecionados.length === 0"
+            data-acao="continuar"
+            @click="continuar"
+          >
             Continuar
             <ion-icon :icon="arrowForwardOutline" aria-hidden="true" />
           </button>
@@ -93,8 +105,28 @@ const objetivos = [
   { id: 'formacao', nome: 'Formação profissional', icone: iconeFormacao },
 ];
 
-// Protótipo: começa com as mesmas marcações da tela de referência.
-const selecionados = ref<string[]>(['forca', 'estresse', 'sono']);
+/**
+ * ONB-01 — um objetivo principal, obrigatório, e até dois secundários.
+ *
+ * A ordem do toque é a ordem da importância: o primeiro escolhido vira o
+ * principal. Nada começa marcado — o protótipo trazia três marcações da tela
+ * de referência, e quem só tocasse em Continuar cadastrava objetivos que
+ * nunca escolheu.
+ */
+const selecionados = ref<string[]>([]);
+
+/** O quarto toque não entra: o requisito é "principal + até 2". */
+const MAXIMO = 3;
+
+function alternar(id: string) {
+  const onde = selecionados.value.indexOf(id);
+  if (onde >= 0) {
+    selecionados.value.splice(onde, 1);
+    return;
+  }
+  if (selecionados.value.length >= MAXIMO) return;
+  selecionados.value.push(id);
+}
 
 function voltar() {
   router.back();
@@ -107,6 +139,9 @@ function pular() {
 }
 
 async function continuar() {
+  // Sem objetivo principal não há ONB-01: a tela não deixa seguir.
+  if (selecionados.value.length === 0) return;
+
   // O primeiro escolhido é o objetivo principal; os outros são secundários (ONB-01).
   const [principal, ...secundarios] = selecionados.value;
   await guardarPasso(1, {
@@ -281,12 +316,6 @@ async function continuar() {
   color: var(--life-texto);
 }
 
-.caixa-real {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
-}
-
 .caixa {
   flex: none;
   width: 18px;
@@ -307,9 +336,16 @@ async function continuar() {
   color: #fff;
 }
 
-.caixa-real:focus-visible + .caixa {
+.opcao:focus-visible .caixa {
   outline: 2px solid var(--life-azul-claro);
   outline-offset: 2px;
+}
+
+.limite {
+  margin: 0;
+  font-size: 0.76rem;
+  line-height: 1.45;
+  color: var(--life-texto-suave);
 }
 
 .continuar {

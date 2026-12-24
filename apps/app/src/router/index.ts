@@ -10,6 +10,11 @@ const routes: RouteRecordRaw[] = [
   { path: '/login', component: () => import('@/views/LoginPage.vue') },
   { path: '/onboarding', component: () => import('@/views/OnboardingPage.vue') },
   { path: '/onboarding/relacao', component: () => import('@/views/RelacaoYogaPage.vue') },
+  {
+    // ONB-03 — o consentimento vem antes das condições, em tela própria.
+    path: '/onboarding/consentimento-saude',
+    component: () => import('@/views/ConsentimentoDeSaudePage.vue'),
+  },
   { path: '/onboarding/saude', component: () => import('@/views/SaudePage.vue') },
   { path: '/onboarding/ayurveda', component: () => import('@/views/AyurvedaPage.vue') },
   { path: '/onboarding/preferencias', component: () => import('@/views/PreferenciasPage.vue') },

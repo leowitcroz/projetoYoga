@@ -42,7 +42,9 @@ describe('respostas do onboarding', () => {
     it('devolve a rota da etapa em que parou', async () => {
       await guardarPasso(2, { experiencia: { asanas: 'basico' } });
 
-      expect(await passoEmQueParou()).toBe('/onboarding/saude');
+      // A etapa 3 começa pelo consentimento, não pela lista de condições
+      // (ONB-03): retomar direto nas condições pularia a autorização.
+      expect(await passoEmQueParou()).toBe('/onboarding/consentimento-saude');
     });
 
     it('devolve a rota da etapa seguinte, não a já respondida', async () => {

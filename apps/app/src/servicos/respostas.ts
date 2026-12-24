@@ -16,6 +16,16 @@ export interface RespostasOnboarding {
   estilos?: string[];
   temas?: string[];
   horarioPreferido?: string;
+  /**
+   * ONB-03 — a caixa de consentimento de saúde, marcada na tela própria.
+   *
+   * Mora aqui, e não em `RespostasSaude`, porque é a resposta **sobre** os
+   * dados de saúde, e não um dado de saúde. `false` é uma resposta: a pessoa
+   * foi perguntada e recusou, e isso é diferente de nunca ter sido perguntada
+   * (`undefined`). Sem o consentimento, o motor entra em modo conservador
+   * (MOT-12).
+   */
+  consentimentoSaude?: boolean;
   /** Passo 6 (ONB-06, COZ-01). Vazia + respondido = "não tenho alergia". */
   alergias?: string[];
   alergiasRespondido?: boolean;
@@ -50,6 +60,23 @@ export async function guardarPasso(
 ): Promise<void> {
   Object.assign(respostas.onboarding, novas);
   respostas.onboarding.passoConcluido = Math.max(respostas.onboarding.passoConcluido ?? 0, passo);
+  await guardar(CHAVE, { onboarding: respostas.onboarding, saude: respostas.saude });
+}
+
+/**
+ * ONB-03 — registra o consentimento de saúde.
+ *
+ * Quem recusa fecha a etapa 3 aqui mesmo: não há condição a marcar, e deixar
+ * a etapa aberta faria a retomada (ONB-08) devolver a pessoa a uma pergunta
+ * que ela já respondeu com "não". Quem aceita ainda tem as condições pela
+ * frente, e a etapa só fecha lá.
+ */
+export async function registrarConsentimentoSaude(aceitou: boolean): Promise<void> {
+  respostas.onboarding.consentimentoSaude = aceitou;
+  if (!aceitou) {
+    respostas.saude = null;
+    respostas.onboarding.passoConcluido = Math.max(respostas.onboarding.passoConcluido ?? 0, 3);
+  }
   await guardar(CHAVE, { onboarding: respostas.onboarding, saude: respostas.saude });
 }
 
