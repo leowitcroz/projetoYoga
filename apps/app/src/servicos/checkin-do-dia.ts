@@ -37,8 +37,14 @@ export function diaDeHoje(agora: Date = new Date()): string {
 
 export const checkin = reactive<CheckinDoDia>({ dia: diaDeHoje(), respostas: {} });
 
-/** Lê o check-in guardado. Se for de outro dia, começa um novo (CHK-06). */
-export async function carregarCheckin(agora: Date = new Date()): Promise<void> {
+/**
+ * Lê o check-in guardado. Se for de outro dia, começa um novo (CHK-06).
+ *
+ * Devolve `true` quando o dia virou — quem chama precisa saber, porque a
+ * recomendação que estava na tela foi feita com as respostas de ontem e não
+ * vale mais para hoje (CHK-02).
+ */
+export async function carregarCheckin(agora: Date = new Date()): Promise<boolean> {
   const salvo = await ler<CheckinDoDia>(chaveDoAparelho());
   const hoje = diaDeHoje(agora);
 
@@ -48,14 +54,18 @@ export async function carregarCheckin(agora: Date = new Date()): Promise<void> {
     checkin.localDaDor = salvo.localDaDor;
     checkin.tempo = salvo.tempo;
     checkin.enviadoEm = salvo.enviadoEm;
-    return;
+    return false;
   }
+
+  const virouODia = checkin.dia !== hoje || salvo !== null;
 
   checkin.dia = hoje;
   checkin.respostas = {};
   checkin.localDaDor = undefined;
   checkin.tempo = undefined;
   checkin.enviadoEm = undefined;
+
+  return virouODia;
 }
 
 export async function responder(id: ChaveCheckin, valor: string): Promise<void> {

@@ -20,11 +20,6 @@ const routes: RouteRecordRaw[] = [
   { path: '/esqueci-senha', component: () => import('@/views/RecuperarSenhaPage.vue') },
   { path: '/politica-de-privacidade', component: () => import('@/views/PoliticaPage.vue') },
   {
-    path: '/checkin',
-    component: () => import('@/views/DailyCheckinPage.vue'),
-    meta: { conta: true },
-  },
-  {
     path: '/tabs/',
     component: TabsPage,
     meta: { conta: true },

@@ -134,8 +134,13 @@
         </section>
 
         <!-- HOME-02 e HOME-03: a prática de hoje, com o porquê. -->
-        <section v-if="recomendacao?.principal" class="bloco">
+        <section v-if="recomendacao?.principal" class="bloco" data-secao="pratica">
           <h2 class="bloco-titulo">Sua prática de hoje</h2>
+
+          <!-- HOME-05 / CTX-004: a Home muda depois que a pessoa pratica. -->
+          <p v-if="recomendacao.jaPraticouHoje" class="concluida">
+            Você já praticou hoje. Se quiser repetir ou fazer mais, fique à vontade.
+          </p>
 
           <p v-if="recomendacao.aviso" class="aviso-seguranca">{{ recomendacao.aviso }}</p>
 
@@ -166,6 +171,47 @@
           </article>
         </section>
 
+        <!-- HOME-04: os três cards secundários, menores que a prática. Cada um
+             só aparece se a sua etapa respondeu: etapa sem acervo não vira
+             card vazio nem buraco na tela. -->
+        <section v-if="cards.length" class="bloco">
+          <h2 class="bloco-titulo">Para hoje também</h2>
+
+          <ul class="cards">
+            <li v-for="card in cards" :key="card.id">
+              <button
+                type="button"
+                class="card"
+                :data-card="card.id"
+                @click="router.push(card.destino)"
+              >
+                <ion-icon :icon="card.icone" class="card-icone" />
+                <span class="card-nome">{{ card.nome }}</span>
+                <span class="card-detalhe">{{ card.detalhe }}</span>
+              </button>
+            </li>
+          </ul>
+        </section>
+
+        <!-- HOME-06: explore algo novo. Convite, nunca prescrição (SEG-R02). -->
+        <section v-if="recomendacao?.descoberta" class="bloco" data-secao="descoberta">
+          <h2 class="bloco-titulo">Explore algo novo</h2>
+
+          <article class="pratica descoberta">
+            <p class="pratica-tipo">{{ recomendacao.descoberta.conteudo.modalidade }}</p>
+            <h3 class="pratica-titulo">{{ recomendacao.descoberta.conteudo.titulo }}</h3>
+            <p class="pratica-tempo">{{ recomendacao.descoberta.conteudo.duracaoMin }} min</p>
+            <p class="pratica-porque">{{ recomendacao.descoberta.explicacao }}</p>
+            <p class="convite">
+              Se tiver vontade, experimente. Não faz parte da prática de hoje — é só uma porta
+              aberta.
+            </p>
+            <button type="button" class="secundario" @click="abrirDescoberta">
+              Ver esta prática
+            </button>
+          </article>
+        </section>
+
         <!-- CHK-07: quem não quer recomendação escolhe a própria aula. -->
         <button type="button" class="escolher" @click="escolherSozinho">
           Prefiro escolher minha prática
@@ -182,7 +228,7 @@
 
 <script setup lang="ts">
 import { IonContent, IonIcon, IonPage } from '@ionic/vue';
-import { personOutline } from 'ionicons/icons';
+import { leafOutline, personOutline, restaurantOutline, schoolOutline } from 'ionicons/icons';
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import CapaDaPratica from '@/components/CapaDaPratica.vue';
@@ -269,8 +315,73 @@ function valorNoResumo(id: ChaveCheckin): string | undefined {
   return regiao ? `${valor} · ${regiao}` : valor;
 }
 
+/**
+ * HOME-04 — os três cards secundários, na ordem das etapas 7, 8 e 9.
+ *
+ * As etapas só devolvem o id do item: quem mostra título e capa é a aba de
+ * destino, que já carrega a ficha inteira. O card leva o *porquê*, que é o
+ * que a Home tem para dizer.
+ */
+const cards = computed(() => {
+  const dia = recomendacao.value;
+  if (!dia) return [];
+
+  const lista: { id: string; nome: string; detalhe: string; icone: string; destino: string }[] = [];
+
+  if (dia.aprendaHoje) {
+    lista.push({
+      id: 'aprenda',
+      nome: 'Aprenda hoje',
+      detalhe: dia.aprendaHoje.motivo,
+      icone: schoolOutline,
+      destino: `/tabs/aprender/aula/${dia.aprendaHoje.aulaId}`,
+    });
+  }
+
+  if (dia.ayurvedaHoje) {
+    lista.push({
+      id: 'ayurveda',
+      nome: 'Ayurveda hoje',
+      // AYU-001 proíbe precisão matemática falsa: é contagem de sinais, não
+      // porcentagem de certeza.
+      detalhe: textoDaConfianca(dia.ayurvedaHoje.confianca),
+      icone: leafOutline,
+      destino: `/tabs/ayurveda/orientacao/${dia.ayurvedaHoje.orientacaoId}`,
+    });
+  }
+
+  if (dia.cozinhaHoje) {
+    lista.push({
+      id: 'cozinha',
+      nome: 'Cozinha hoje',
+      detalhe: textoDasReceitas(dia.cozinhaHoje.receitaIds.length),
+      icone: restaurantOutline,
+      destino: '/tabs/cozinha',
+    });
+  }
+
+  return lista;
+});
+
+function textoDaConfianca(sinais: number): string {
+  if (sinais <= 0) return 'Uma leitura para observar';
+  return sinais === 1 ? 'Um sinal do seu dia aponta para isto' : `${sinais} sinais do seu dia apontam para isto`;
+}
+
+function textoDasReceitas(quantas: number): string {
+  if (quantas === 0) return 'Nada combinando com o seu dia hoje';
+  return quantas === 1 ? 'Uma receita para o seu dia' : `${quantas} receitas para o seu dia`;
+}
+
+function abrirDescoberta() {
+  const id = recomendacao.value?.descoberta?.conteudo.id;
+  if (id) router.push(`/tabs/praticar/${id}`);
+}
+
 onMounted(async () => {
-  await carregarCheckin();
+  // CHK-02 — virou o dia: a recomendação que ficou na tela foi montada com as
+  // respostas de ontem, e apresentá-la como a de hoje seria mentira.
+  if (await carregarCheckin()) esquecerRecomendacao();
 });
 
 async function continuar() {
@@ -679,6 +790,95 @@ function escolherSozinho() {
 .alternativa {
   background: transparent;
   border-style: dashed;
+}
+
+.concluida {
+  margin: 0 0 12px;
+  padding: 10px 13px;
+  background: var(--life-creme);
+  border-radius: var(--life-raio-pequeno);
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--life-texto-medio);
+}
+
+/* Cards secundários (HOME-04): menores que a prática, de propósito. */
+
+.cards {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.cards li {
+  min-width: 0;
+  display: flex;
+}
+
+.card {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 14px 8px;
+  background: var(--life-superficie);
+  border: 1px solid var(--life-borda);
+  border-radius: var(--life-raio);
+  text-align: center;
+}
+
+.card-icone {
+  font-size: 1.5rem;
+  color: var(--life-verde-texto);
+}
+
+.card-nome {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--life-texto);
+}
+
+.card-detalhe {
+  font-size: 0.68rem;
+  line-height: 1.35;
+  color: var(--life-texto-suave);
+}
+
+/* Descoberta (HOME-06) */
+
+.descoberta {
+  background: transparent;
+  border-style: dashed;
+}
+
+.pratica-tempo {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--life-texto-suave);
+}
+
+.convite {
+  margin: 12px 0 0;
+  font-size: 0.76rem;
+  line-height: 1.45;
+  color: var(--life-texto-suave);
+}
+
+.secundario {
+  margin-top: 12px;
+  width: 100%;
+  padding: 11px;
+  background: transparent;
+  border: 1px solid var(--life-verde);
+  border-radius: 999px;
+  color: var(--life-verde-texto);
+  font-size: 0.88rem;
+  font-weight: 600;
 }
 
 .escolher {
