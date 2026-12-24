@@ -161,7 +161,16 @@ describe('T03 — Helena, 52, iniciante: força e sono, com trilha em andamento'
   });
 
   it('T03: as quatro camadas aparecem juntas quando o acervo vem', () => {
-    const integrado = recomendarDia(helena, CATALOGO_DE_TESTE, {
+    // O check-in precisa produzir sinal ayurvédico, senão a etapa 8 devolve
+    // `undefined` e o teste prometeria no nome uma camada que não prova.
+    // Corpo cansado (AYU-006) e digestão pesada (AYU-009) são dois de kapha.
+    const comSinais = contextoDeTeste({
+      perfil: helena.perfil,
+      historico: helena.historico,
+      checkin: { ...helena.checkin, corpo: 'cansado', digestao: 'pesada' },
+    });
+
+    const integrado = recomendarDia(comSinais, CATALOGO_DE_TESTE, {
       agora: MANHA,
       acervo: {
         aulas: [
@@ -173,7 +182,7 @@ describe('T03 — Helena, 52, iniciante: força e sono, com trilha em andamento'
             nivel: 1,
           },
         ],
-        orientacoes: [{ id: 'ORI-GERAL', dosha: 'geral', sinais: [] }],
+        orientacoes: [{ id: 'ORI-KAPHA', dosha: 'kapha', sinais: ['AYU-006', 'AYU-009'] }],
         receitas: [
           {
             id: 'REC-SONO',
@@ -189,6 +198,8 @@ describe('T03 — Helena, 52, iniciante: força e sono, com trilha em andamento'
 
     expect(integrado.principal).toBeDefined();
     expect(integrado.aprendaHoje?.aulaId).toBe('AULA-MOB-2');
+    expect(integrado.ayurvedaHoje?.orientacaoId).toBe('ORI-KAPHA');
+    expect(integrado.ayurvedaHoje?.confianca).toBe(2);
     expect(integrado.cozinhaHoje?.receitaIds).toEqual(['REC-SONO']);
     expect(integrado.jornada?.objetivoEstrategico).toBe('mobilidade');
   });
@@ -261,6 +272,20 @@ describe('etapas 7 a 9 e jornada no recomendarDia', () => {
     const outra = recomendarDia(contexto, CATALOGO_DE_TESTE, { agora: MANHA, semente: 3, acervo });
 
     expect(JSON.stringify(uma)).toBe(JSON.stringify(outra));
+  });
+
+  it('a etapa 8 chega ao resultado quando há sinais e orientação', () => {
+    // Sem este teste, trocar a linha da etapa 8 em `recomendar.ts` por
+    // `undefined` deixava a suíte inteira verde: todas as outras asserções
+    // sobre `ayurvedaHoje` eram `toBeUndefined()`.
+    const comSinais = contextoDeTeste({ checkin: { corpo: 'cansado', digestao: 'pesada' } });
+
+    const resultado = recomendarDia(comSinais, CATALOGO_DE_TESTE, {
+      agora: MANHA,
+      acervo: { orientacoes: [{ id: 'ORI-K', dosha: 'kapha', sinais: ['AYU-006'] }] },
+    });
+
+    expect(resultado.ayurvedaHoje).toEqual({ orientacaoId: 'ORI-K', confianca: 2 });
   });
 
   it('alergia do perfil é respeitada pelo caminho completo', () => {

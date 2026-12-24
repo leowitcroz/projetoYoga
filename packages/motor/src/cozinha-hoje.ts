@@ -44,8 +44,12 @@ export function cozinhaHoje(
     (receita) => !receita.alergenos.some((alergeno) => alergias.has(normalizarAlergeno(alergeno))),
   );
 
+  // A leitura ayurvédica é a mesma para todas as receitas: calculada uma vez,
+  // fora do laço, em vez de uma vez por receita.
+  const dosha = doshaDoDia(contexto);
+
   const ranking = permitidas
-    .map((receita) => ({ receita, nota: pontuar(receita, contexto, config, agora) }))
+    .map((receita) => ({ receita, nota: pontuar(receita, contexto, config, agora, dosha) }))
     // Empate pelo id, para a saída não depender da ordem do acervo.
     .sort((a, b) => b.nota - a.nota || a.receita.id.localeCompare(b.receita.id));
 
@@ -61,13 +65,14 @@ function pontuar(
   contexto: ContextoUsuario,
   config: EngineConfig,
   agora: Date,
+  dosha: string | undefined,
 ): number {
   const { pesos } = config.cozinha;
 
   return (
     notaDoObjetivo(receita, contexto.perfil.objetivoPrincipal) * pesos.objetivo +
     notaDaDigestao(receita, contexto) * pesos.digestao +
-    notaDoAyurveda(receita, contexto) * pesos.ayurveda +
+    notaDoAyurveda(receita, dosha) * pesos.ayurveda +
     notaDoHorario(receita, agora) * pesos.horario
   );
 }
@@ -102,16 +107,29 @@ function notaDaDigestao(receita: ReceitaDoAcervo, contexto: ContextoUsuario): nu
  * afirmação sobre o dosha da pessoa. É a diferença para a etapa 8, onde
  * AYU-001 proíbe decidir pela constituição.
  */
-function notaDoAyurveda(receita: ReceitaDoAcervo, contexto: ContextoUsuario): number {
-  if (receita.doshas.length === 0) return 0;
+function notaDoAyurveda(receita: ReceitaDoAcervo, dosha: string | undefined): number {
+  if (receita.doshas.length === 0 || !dosha) return 0;
 
-  const porSinais = sinaisAyurvedicos(contexto);
-  const dosha = porSinais.sort((a, b) => b.sinais.length - a.sinais.length)[0]?.dosha;
+  return receita.doshas.includes(dosha) ? 1 : 0;
+}
 
-  const referencia = dosha ?? contexto.perfil.constituicao;
-  if (!referencia) return 0;
+/**
+ * O dosha que orienta a ordem das receitas: o de mais sinais hoje, ou a
+ * constituição do perfil quando não há sinal nenhum.
+ *
+ * Diferente da etapa 8, aqui não se aplica `sinaisParaConfiar`, e a
+ * constituição pode valer sozinha. A etapa 8 **afirma** algo à pessoa ("hoje
+ * sua leitura é kapha"), e afirmar com um sinal só é o que AYU-002 proíbe.
+ * Esta etapa só ordena uma lista de receitas: ninguém lê uma ordem como
+ * diagnóstico, e ignorar a constituição aqui desperdiçaria a única informação
+ * ayurvédica que quase todo mundo tem.
+ */
+function doshaDoDia(contexto: ContextoUsuario): string | undefined {
+  const porSinais = [...sinaisAyurvedicos(contexto)].sort(
+    (a, b) => b.sinais.length - a.sinais.length || a.dosha.localeCompare(b.dosha),
+  );
 
-  return receita.doshas.includes(referencia) ? 1 : 0;
+  return porSinais[0]?.dosha ?? contexto.perfil.constituicao;
 }
 
 /** Receita sem horário serve a qualquer hora — vale o mesmo que a da hora certa. */

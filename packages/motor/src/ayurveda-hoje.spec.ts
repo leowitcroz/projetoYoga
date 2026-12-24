@@ -152,9 +152,8 @@ describe('ayurvedaHoje (MOT-16, etapa 8)', () => {
     const escolha = ayurvedaHoje(contexto, ORIENTACOES, CONFIG_V1);
 
     expect(Number.isInteger(escolha?.confianca)).toBe(true);
+    // Dois sinais são 2, e não 0.67 nem 67: é contagem, não proporção (AYU-001).
     expect(escolha?.confianca).toBe(2);
-    // Nunca 0–1 nem 0–100: é contagem de sinais (AYU-001).
-    expect(escolha?.confianca).toBeLessThanOrEqual(3);
   });
 
   it('AYU-001: a constituição desempata também quando vem em segundo na ordem', () => {
@@ -174,6 +173,37 @@ describe('ayurvedaHoje (MOT-16, etapa 8)', () => {
     const duas = [
       { id: 'ORI-Z', dosha: 'kapha', sinais: [] },
       { id: 'ORI-A', dosha: 'kapha', sinais: [] },
+    ];
+
+    expect(ayurvedaHoje(contexto, duas, CONFIG_V1)?.orientacaoId).toBe('ORI-A');
+    expect(ayurvedaHoje(contexto, [...duas].reverse(), CONFIG_V1)?.orientacaoId).toBe('ORI-A');
+  });
+
+  it('a orientação escolhida é a que atende os sinais do dia, não a primeira do alfabeto', () => {
+    // Achado da revisão: `sinais` estava documentado no tipo como "sinais AYU
+    // que esta orientação atende" e nunca era lido. O curador do painel (F3.7)
+    // etiquetaria sinais sem efeito nenhum.
+    const contexto = contextoDeTeste({ checkin: DOIS_DE_KAPHA });
+    const duas = [
+      { id: 'ORI-A', dosha: 'kapha', sinais: ['AYU-007'] },
+      { id: 'ORI-B', dosha: 'kapha', sinais: ['AYU-006', 'AYU-009'] },
+    ];
+
+    expect(ayurvedaHoje(contexto, duas, CONFIG_V1)?.orientacaoId).toBe('ORI-B');
+  });
+
+  it('orientação sem sinal etiquetado continua servindo quando é a única', () => {
+    const contexto = contextoDeTeste({ checkin: DOIS_DE_KAPHA });
+    const semEtiqueta = [{ id: 'ORI-X', dosha: 'kapha', sinais: [] }];
+
+    expect(ayurvedaHoje(contexto, semEtiqueta, CONFIG_V1)?.orientacaoId).toBe('ORI-X');
+  });
+
+  it('empate na interseção de sinais é desempatado pelo id', () => {
+    const contexto = contextoDeTeste({ checkin: DOIS_DE_KAPHA });
+    const duas = [
+      { id: 'ORI-Z', dosha: 'kapha', sinais: ['AYU-006'] },
+      { id: 'ORI-A', dosha: 'kapha', sinais: ['AYU-009'] },
     ];
 
     expect(ayurvedaHoje(contexto, duas, CONFIG_V1)?.orientacaoId).toBe('ORI-A');

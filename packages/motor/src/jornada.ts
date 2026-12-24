@@ -22,6 +22,16 @@ import type { EngineConfig } from './configuracao.js';
 
 const DIAS_DA_SEMANA = 7;
 
+/**
+ * Quantas semanas de histórico entram na média da meta.
+ *
+ * O histórico que chega são as últimas 30 práticas, sem recorte de data. Sem
+ * esta janela, uma sessão de um ano atrás entrava no divisor e achatava a
+ * média: quem praticava sete vezes na semana recebia meta 1, e a tela dizia
+ * "7 de 1". Quatro semanas é o passado que ainda descreve o presente.
+ */
+const SEMANAS_NA_MEDIA = 4;
+
 export function planejarJornada(
   contexto: ContextoUsuario,
   config: EngineConfig,
@@ -71,9 +81,18 @@ export function planejarJornada(
  */
 function metaSemanal(contexto: ContextoUsuario, config: EngineConfig, agora: Date): number {
   const desejada = contexto.perfil.frequenciaDesejada ?? config.jornada.sessoesPadrao;
-  if (contexto.historico.length === 0) return Math.max(1, desejada);
+  const recente = contexto.historico.filter((item) => {
+    const dias = diferencaEmDias(item.dia, agora);
+    return dias !== undefined && dias >= 0 && dias < SEMANAS_NA_MEDIA * DIAS_DA_SEMANA;
+  });
 
-  const media = mediaPorSemana(contexto.historico, agora);
+  if (recente.length === 0) return Math.max(1, desejada);
+
+  // A meta não sobe acima do que a pessoa pediu, mesmo que ela esteja fazendo
+  // mais: superar o próprio objetivo é boa notícia, e transformar isso em meta
+  // nova é como mover a trave depois do gol.
+  const media = mediaPorSemana(recente, agora);
+
   return Math.max(1, Math.min(desejada, Math.floor(media) + 1));
 }
 
@@ -85,7 +104,10 @@ function metaSemanal(contexto: ContextoUsuario, config: EngineConfig, agora: Dat
  * (foco de revisão 4).
  */
 function mediaPorSemana(historico: PraticaRealizada[], agora: Date): number {
-  const diasAtras = historico.map((item) => diferencaEmDias(item.dia, agora));
+  const diasAtras = historico
+    .map((item) => diferencaEmDias(item.dia, agora))
+    .filter((dias): dias is number => dias !== undefined);
+
   const maisAntiga = Math.max(...diasAtras, 0);
   const semanas = Math.max(1, Math.ceil((maisAntiga + 1) / DIAS_DA_SEMANA));
 
@@ -101,7 +123,12 @@ function mediaPorSemana(historico: PraticaRealizada[], agora: Date): number {
  * ou na segunda, que muda de país para país.
  */
 function contarNaSemana(historico: PraticaRealizada[], agora: Date): number {
-  return historico.filter((item) => diferencaEmDias(item.dia, agora) < DIAS_DA_SEMANA).length;
+  return historico.filter((item) => {
+    const dias = diferencaEmDias(item.dia, agora);
+    // `dias >= 0` descarta data no futuro: quem informa o dia é o cliente, e
+    // relógio adiantado existe. Sem isso, uma sessão de amanhã já contava.
+    return dias !== undefined && dias >= 0 && dias < DIAS_DA_SEMANA;
+  }).length;
 }
 
 /**
@@ -113,15 +140,25 @@ function precisaRecuperar({ checkin }: ContextoUsuario): boolean {
 }
 
 /**
- * Dias inteiros entre um `AAAA-MM-DD` e o relógio recebido.
+ * Dias inteiros entre um `AAAA-MM-DD` e o relógio recebido, em UTC dos dois
+ * lados — ou `undefined` quando a data não é uma data.
  *
- * As duas datas viram meia-noite UTC antes da conta: comparar um dia sem hora
- * com um instante com hora faria o resultado depender do fuso de quem roda, e
- * o motor é determinístico.
+ * O `dia` é gravado pelo cliente e o DTO só confere o formato
+ * `\d{4}-\d{2}-\d{2}`, que aceita `2026-13-45`. Aí `Date.parse` devolve `NaN`,
+ * e `NaN` atravessa tudo: `Math.max(1, NaN)` também é `NaN`, então nem o piso
+ * da meta segurava, e `sessoesPorSemana` saía `null` no JSON da resposta. Uma
+ * data impossível é dado ausente, não dado zero — por isso `undefined`, que o
+ * compilador obriga a tratar.
+ *
+ * O lado do relógio usa `getUTCFullYear` e não `getFullYear`: com os campos
+ * locais de um lado e meia-noite UTC do outro, a conta mudava de resultado
+ * conforme o fuso da máquina, e o motor é determinístico.
  */
-function diferencaEmDias(dia: string, agora: Date): number {
+function diferencaEmDias(dia: string, agora: Date): number | undefined {
   const doHistorico = Date.parse(`${dia}T00:00:00Z`);
-  const hoje = Date.UTC(agora.getFullYear(), agora.getMonth(), agora.getDate());
+  if (Number.isNaN(doHistorico)) return undefined;
+
+  const hoje = Date.UTC(agora.getUTCFullYear(), agora.getUTCMonth(), agora.getUTCDate());
 
   return Math.round((hoje - doHistorico) / (24 * 60 * 60 * 1000));
 }

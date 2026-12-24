@@ -185,6 +185,47 @@ describe('aprendaHoje (MOT-15, etapa 7)', () => {
     expect(aprendaHoje(contexto, TRILHA, undefined, CONFIG_V1)?.aulaId).toBe('AULA-T2');
   });
 
+  it('JOR-005: duas aulas da trilha no mesmo dia, em qualquer ordem, dão a mesma próxima', () => {
+    // Achado da revisão: `historico.find` confiava que a primeira entrada era a
+    // mais avançada. Dentro do mesmo dia não há ordem — a API ordena só por
+    // `dia` — e invertendo as duas a etapa reoferecia a aula já assistida.
+    const naOrdem = contextoDeTeste({
+      historico: [
+        { conteudoId: 'A', dia: '2026-12-23', trilhaId: 'TRILHA-FIL-01', ordemTrilha: 2 },
+        { conteudoId: 'B', dia: '2026-12-23', trilhaId: 'TRILHA-FIL-01', ordemTrilha: 1 },
+      ],
+    });
+    const aoContrario = contextoDeTeste({
+      historico: [...naOrdem.historico].reverse(),
+    });
+
+    expect(aprendaHoje(naOrdem, TRILHA, undefined, CONFIG_V1)?.aulaId).toBe('AULA-T3');
+    expect(aprendaHoje(aoContrario, TRILHA, undefined, CONFIG_V1)?.aulaId).toBe('AULA-T3');
+  });
+
+  it('JOR-005: entrada da trilha sem ordem não recomeça a trilha do zero', () => {
+    // `Content.trilhaId` pode existir com `ordemTrilha` nulo no banco. Antes,
+    // o `?? 0` fazia essa entrada mandar a pessoa de volta para a aula 1.
+    const contexto = contextoDeTeste({
+      historico: [
+        { conteudoId: 'A', dia: '2026-12-23', trilhaId: 'TRILHA-FIL-01' },
+        { conteudoId: 'B', dia: '2026-12-22', trilhaId: 'TRILHA-FIL-01', ordemTrilha: 2 },
+      ],
+    });
+
+    expect(aprendaHoje(contexto, TRILHA, undefined, CONFIG_V1)?.aulaId).toBe('AULA-T3');
+  });
+
+  it('MOT-15: tema com caixa diferente ainda casa com o objetivo do perfil', () => {
+    // A fonte provável de `temas` é `Course.tema`, que vem capitalizado
+    // ("Filosofia"), e o objetivo do perfil é o slug ("filosofia"). Comparar
+    // cru falharia justamente no único valor que coincide.
+    const contexto = contextoDeTeste({ perfil: { objetivoPrincipal: 'filosofia' } });
+    const maiusculo: AulaDoAcervo[] = [{ id: 'AULA-CAP', temas: ['Filosofia'], nivel: 1 }];
+
+    expect(aprendaHoje(contexto, maiusculo, undefined, CONFIG_V1)?.aulaId).toBe('AULA-CAP');
+  });
+
   it('mesma entrada, mesma saída', () => {
     const contexto = contextoDeTeste({ perfil: { objetivosSecundarios: ['filosofia'] } });
     const uma = aprendaHoje(contexto, POR_TEMA, undefined, CONFIG_V1);

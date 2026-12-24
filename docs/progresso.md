@@ -7,11 +7,11 @@ O plano completo está em [plano-de-desenvolvimento.md](plano-de-desenvolvimento
 
 ## Onde estamos agora
 
-- **Fase atual:** 3 · Painel (parcial). As **Fases 1 e 2 estão concluídas**. A Fase 0 espera só a confirmação do verde da CI no GitHub (F0.11).
+- **Fase atual:** 3 · Painel (parcial). As **Fases 0, 1 e 2 estão concluídas**. A `main` está verde no GitHub desde 23/12.
 - **Fase 1 fechada em 23/12/2026**, com duas dependências registradas: o **MOT-16 só alcança kapha** até o check-in semanal de Ayurveda existir (F5.2), e o **JOR-003 (progressão)** espera o feedback pós-prática (F4.13). As duas estão presas por teste.
 - **Falta para fechar a fase 3:** receitas e orientações ayurvédicas (F3.7) e o editor de pesos do motor (F3.11). O **F3.5 está resolvido enquanto for YouTube**: o professor cola o link e digita a duração, como a decisão de 01/10 previu; ele volta a abrir quando a troca pelo Mux acontecer.
 - **Próximo passo:** **receitas e orientações ayurvédicas (F3.7)**, que andam junto com a aba Cozinha (F1.14, da Fase 1) — vale fazer as duas de uma vez. O editor de pesos (F3.11) fica por último: serve para o Marcos ajustar o motor, e ele ainda não validou os pesos atuais.
-- **Commits locais ainda não enviados:** os da Fase 1 (`e5137b3` em diante).
+- **Commits locais ainda não enviados:** nenhum.
 
 ## Esperando resposta
 
@@ -30,6 +30,9 @@ O plano completo está em [plano-de-desenvolvimento.md](plano-de-desenvolvimento
 ## Linha do tempo
 
 ### 23/12/2026
+
+- **Revisão final da Fase 1, com contexto novo, achou seis defeitos reais** — nenhum crítico — e todos foram consertados com teste que reproduz antes: a meta semanal desabava para 1 quando uma sessão velha entrava no divisor ("7 de 1" na tela); a trilha podia reoferecer a aula recém-assistida, dependendo da ordem em que o banco devolvesse duas conclusões do mesmo dia; `lerConfig` com `pesos` parcial zerava o score inteiro em `NaN` e a recomendação virava o primeiro item do catálogo; uma data impossível no histórico escapava como `NaN` até a resposta; `OrientacaoDoAcervo.sinais` estava documentado no tipo e nunca era lido; e a ligação da etapa 8 passava verde mesmo trocada por `undefined`. `acd4f2e`
+- **Fase 0 concluída.** A `main` fechou verde no GitHub. O `ci.yml` já existia completo desde o começo — o que faltava era o repositório passar nele.
 
 - **Fase 1 concluída.** O motor ganhou as etapas 7, 8 e 9 da aba 08 e a camada de jornada, cada uma em arquivo próprio e costuradas no `recomendarDia` por um `acervo` opcional — quem chama sem acervo recebe exatamente o que recebia. `a1a9e55`
 - **Motor de jornada (F1.16, MOT-19).** JOR-001, 002, 004, 005 e 006. Devolve só números e IDs de regra: "sem punição por falha" é mais fácil de garantir não havendo frase para cobrar. A semana são os últimos sete dias, não a do calendário. `af763b7`

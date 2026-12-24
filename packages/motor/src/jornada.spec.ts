@@ -202,6 +202,79 @@ describe('planejarJornada (MOT-19)', () => {
     }
   });
 
+  it('JOR-002: uma sessão velha não derruba a meta de quem pratica todo dia', () => {
+    // Achado da revisão: `hoje.service` traz as 30 últimas sessões sem recorte
+    // de data, então uma sessão de um ano atrás achatava a média e a tela
+    // mostrava "7 de 1" — exatamente a punição por falha que a regra proíbe.
+    const contexto = contextoDeTeste({
+      perfil: { frequenciaDesejada: 5 },
+      historico: [...sessoes(0, 1, 2, 3, 4, 5, 6), ...sessoes(368)],
+    });
+
+    const plano = planejarJornada(contexto, CONFIG_V1, HOJE);
+
+    expect(plano.sessoesFeitasNaSemana).toBe(7);
+    expect(plano.sessoesPorSemana).toBe(5);
+  });
+
+  it('JOR-002: um buraco antigo no histórico não desconta da meta de hoje', () => {
+    // Três sessões nesta semana e uma de três meses atrás: a antiga está fora
+    // da janela e não entra no divisor.
+    const contexto = contextoDeTeste({ historico: sessoes(0, 1, 2, 90) });
+
+    const plano = planejarJornada(contexto, CONFIG_V1, HOJE);
+
+    expect(plano.sessoesFeitasNaSemana).toBe(3);
+    expect(plano.sessoesPorSemana).toBe(3);
+  });
+
+  it('JOR-002: quem supera a própria meta não recebe uma meta maior', () => {
+    // Mover a trave depois do gol seria a punição por falha ao contrário.
+    const contexto = contextoDeTeste({
+      perfil: { frequenciaDesejada: 2 },
+      historico: sessoes(0, 1, 2, 3, 4, 5, 6),
+    });
+
+    const plano = planejarJornada(contexto, CONFIG_V1, HOJE);
+
+    expect(plano.sessoesFeitasNaSemana).toBe(7);
+    expect(plano.sessoesPorSemana).toBe(2);
+  });
+
+  it('JOR-002: data inválida no histórico não vira NaN na meta', () => {
+    // O DTO valida /^\d{4}-\d{2}-\d{2}$/, que aceita 2026-13-45. `Date.parse`
+    // devolve NaN e `Math.max(1, NaN)` também é NaN — o piso não protegia, e a
+    // resposta saía com `sessoesPorSemana: null` no JSON.
+    const contexto = contextoDeTeste({
+      historico: [
+        { conteudoId: 'A', dia: '2026-13-45' },
+        { conteudoId: 'B', dia: diasAtras(1) },
+      ],
+    });
+
+    const plano = planejarJornada(contexto, CONFIG_V1, HOJE);
+
+    expect(Number.isFinite(plano.sessoesPorSemana)).toBe(true);
+    expect(Number.isFinite(plano.sessoesFeitasNaSemana)).toBe(true);
+    expect(plano.sessoesPorSemana).toBeGreaterThanOrEqual(1);
+  });
+
+  it('JOR-002: histórico só com data inválida não quebra nada', () => {
+    const contexto = contextoDeTeste({ historico: [{ conteudoId: 'A', dia: 'ontem' }] });
+
+    const plano = planejarJornada(contexto, CONFIG_V1, HOJE);
+
+    expect(plano.sessoesPorSemana).toBe(3);
+    expect(plano.sessoesFeitasNaSemana).toBe(0);
+  });
+
+  it('JOR-002: sessão com data no futuro não conta como desta semana', () => {
+    // Quem informa o dia é o cliente, e relógio adiantado existe.
+    const contexto = contextoDeTeste({ historico: sessoes(-3) });
+
+    expect(planejarJornada(contexto, CONFIG_V1, HOJE).sessoesFeitasNaSemana).toBe(0);
+  });
+
   it('mesma entrada, mesma saída', () => {
     const contexto = contextoDeTeste({ historico: sessoes(1, 5) });
 

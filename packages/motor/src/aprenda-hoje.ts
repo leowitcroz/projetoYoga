@@ -38,23 +38,38 @@ export function aprendaHoje(
 }
 
 /**
- * JOR-005 — a trilha em andamento é a entrada mais recente do histórico que
- * tenha `trilhaId`. O histórico chega do mais recente para o mais antigo, por
- * contrato de `ContextoUsuario`, então o primeiro achado é o certo.
+ * JOR-005 — a próxima aula da trilha em andamento.
+ *
+ * A trilha é a da entrada mais recente do histórico que tenha `trilhaId`. Mas
+ * o ponto em que a pessoa parou **não** é o dessa entrada: é a maior
+ * `ordemTrilha` registrada para aquela trilha. O histórico chega ordenado por
+ * dia, e dentro do mesmo dia não há ordem nenhuma — duas aulas concluídas na
+ * mesma tarde chegam em qualquer sequência. Confiar na primeira entrada fazia
+ * a etapa reoferecer a aula que a pessoa acabou de assistir, conforme a ordem
+ * em que o banco devolvesse as linhas.
  */
 function continuarTrilha(
   contexto: ContextoUsuario,
   aulas: AulaDoAcervo[],
 ): AprendaHoje | undefined {
-  const ultima = contexto.historico.find((item) => item.trilhaId !== undefined);
-  if (!ultima?.trilhaId) return undefined;
+  const trilhaId = contexto.historico.find((item) => item.trilhaId !== undefined)?.trilhaId;
+  if (!trilhaId) return undefined;
+
+  // `ordemTrilha` pode vir vazio (o banco permite `trilhaId` sem ordem). Essas
+  // entradas não dizem onde a pessoa parou, então não entram na conta — antes,
+  // tratadas como ordem 0, mandavam a pessoa de volta para a primeira aula.
+  const ordens = contexto.historico
+    .filter((item) => item.trilhaId === trilhaId && item.ordemTrilha !== undefined)
+    .map((item) => item.ordemTrilha!);
+
+  const ondeParou = ordens.length > 0 ? Math.max(...ordens) : 0;
 
   const seguinte = aulas
     .filter(
       (aula) =>
-        aula.trilhaId === ultima.trilhaId &&
+        aula.trilhaId === trilhaId &&
         aula.ordemTrilha !== undefined &&
-        aula.ordemTrilha > (ultima.ordemTrilha ?? 0),
+        aula.ordemTrilha > ondeParou,
     )
     // A próxima é a de menor ordem entre as que vêm depois — não a última da
     // trilha. Empate pelo id, para a saída não depender da ordem do acervo.
@@ -91,6 +106,22 @@ function aulaDaPratica(
 }
 
 /**
+ * Minúsculas e sem acento, dos dois lados da comparação de tema.
+ *
+ * O objetivo do perfil é um slug (`filosofia`), e a fonte provável de `temas` é
+ * o tema do curso, que o painel guarda capitalizado (`Filosofia`). Sem isto, a
+ * comparação falha justamente no valor que deveria casar — o mesmo problema
+ * que `normalizarAlergeno` resolve na etapa 9.
+ */
+function normalizar(texto: string): string {
+  return texto
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toLowerCase();
+}
+
+/**
  * MOT-15 — os temas são o objetivo principal e os secundários do cadastro.
  *
  * Entre as aulas do tema, a de menor nível: quem está começando num assunto
@@ -99,14 +130,14 @@ function aulaDaPratica(
  */
 function aulaPorTema(contexto: ContextoUsuario, aulas: AulaDoAcervo[]): AprendaHoje | undefined {
   const temas = new Set<string>(
-    [contexto.perfil.objetivoPrincipal, ...contexto.perfil.objetivosSecundarios].filter(
-      (tema): tema is NonNullable<typeof tema> => tema !== undefined,
-    ),
+    [contexto.perfil.objetivoPrincipal, ...contexto.perfil.objetivosSecundarios]
+      .filter((tema): tema is NonNullable<typeof tema> => tema !== undefined)
+      .map(normalizar),
   );
   if (temas.size === 0) return undefined;
 
   const doTema = aulas
-    .filter((aula) => aula.temas.some((tema) => temas.has(tema)))
+    .filter((aula) => aula.temas.some((tema) => temas.has(normalizar(tema))))
     .sort((a, b) => a.nivel - b.nivel || a.id.localeCompare(b.id))[0];
   if (!doTema) return undefined;
 

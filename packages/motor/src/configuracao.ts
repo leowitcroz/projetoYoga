@@ -428,6 +428,13 @@ export const CONFIG_V1: EngineConfig = {
  * passado. Esta função preenche o que falta com `CONFIG_V1` em vez de deixar
  * o motor achar `undefined` no meio de uma conta.
  *
+ * O preenchimento é **por seção**, e não só no primeiro nível. Um editor que
+ * mandasse `{ pesos: { estado: 40 } }` fazia o espalhamento raso sumir com os
+ * outros seis pesos, e `calcularScoreBase` somava `undefined`: o score inteiro
+ * virava `NaN`, o `sort` não reordenava nada e a "recomendação" passava a ser
+ * o primeiro item do array do catálogo. Falha silenciosa e total — por isso
+ * cada objeto aninhado é mesclado, não substituído.
+ *
  * Não valida o resto de propósito: conferir se os pesos somam 100 é trabalho
  * do editor do painel, onde há uma pessoa para avisar. Aqui, recusar uma
  * config só deixaria a pessoa sem recomendação nenhuma.
@@ -439,6 +446,14 @@ export function lerConfig(parcial: unknown): EngineConfig {
   return {
     ...CONFIG_V1,
     ...lida,
+    pesos: { ...CONFIG_V1.pesos, ...lida.pesos },
+    modificadores: { ...CONFIG_V1.modificadores, ...lida.modificadores },
+    tempo: { ...CONFIG_V1.tempo, ...lida.tempo },
+    // Listas são substituídas inteiras, e não mescladas: uma regra de segurança
+    // removida no painel precisa sumir, e um merge por índice deixaria a antiga
+    // no lugar dela.
+    seguranca: lida.seguranca ?? CONFIG_V1.seguranca,
+    estado: lida.estado ?? CONFIG_V1.estado,
     aprender: { ...CONFIG_V1.aprender, ...lida.aprender },
     ayurveda: { ...CONFIG_V1.ayurveda, ...lida.ayurveda },
     cozinha: {

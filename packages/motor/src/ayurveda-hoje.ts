@@ -100,7 +100,8 @@ export function ayurvedaHoje(
   // Sem orientação do dosha, a geral serve: ela não afirma dosha nenhum, então
   // mostrá-la não arrisca dizer à pessoa algo que os sinais não sustentam.
   const escolhida =
-    primeiraPorId(orientacoes, vencedor.dosha) ?? primeiraPorId(orientacoes, 'geral');
+    melhorPara(orientacoes, vencedor.dosha, vencedor.sinais) ??
+    melhorPara(orientacoes, 'geral', vencedor.sinais);
   if (!escolhida) return undefined;
 
   return { orientacaoId: escolhida.id, confianca: vencedor.sinais.length };
@@ -130,11 +131,27 @@ function eleger(
   })[0]!;
 }
 
-function primeiraPorId(
+/**
+ * Entre as orientações do dosha, a que mais atende os sinais de hoje.
+ *
+ * `OrientacaoDoAcervo.sinais` diz quais sinais AYU aquela orientação atende, e
+ * é o curador no painel (F3.7) quem etiqueta. Escolher pela ordem alfabética do
+ * id ignorava esse trabalho: para quem relatou só letargia (AYU-006), vinha a
+ * orientação sobre peso depois de comer, só por começar com "A".
+ *
+ * Orientação sem etiqueta tem interseção zero, e portanto perde para qualquer
+ * uma etiquetada — mas continua servindo quando é a única do dosha. Empate
+ * resolvido pelo id, para a saída não depender da ordem do acervo.
+ */
+function melhorPara(
   orientacoes: OrientacaoDoAcervo[],
   dosha: string,
+  sinaisDeHoje: string[],
 ): OrientacaoDoAcervo | undefined {
+  const atendidos = (item: OrientacaoDoAcervo) =>
+    item.sinais.filter((sinal) => sinaisDeHoje.includes(sinal)).length;
+
   return orientacoes
     .filter((item) => item.dosha === dosha)
-    .sort((a, b) => a.id.localeCompare(b.id))[0];
+    .sort((a, b) => atendidos(b) - atendidos(a) || a.id.localeCompare(b.id))[0];
 }

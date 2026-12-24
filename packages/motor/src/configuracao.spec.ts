@@ -47,6 +47,40 @@ describe('lerConfig', () => {
     expect(lerConfig('v1').cozinha.pesos.horario).toBe(15);
   });
 
+  it('pesos parciais recebem os padrões, e não um objeto pela metade', () => {
+    // Achado da revisão: `...lida` substituía `pesos` inteiro. Um editor que
+    // mandasse `{ estado: 40 }` sumia com os outros seis, e todo o score virava
+    // NaN — com o ranking em NaN o `sort` não reordena, e a "recomendação"
+    // passava a ser o primeiro item do array do catálogo.
+    const lida = lerConfig({ pesos: { estado: 40 } });
+
+    expect(lida.pesos.estado).toBe(40);
+    expect(lida.pesos.objetivoPrincipal).toBe(25);
+    expect(Object.values(lida.pesos).every((n) => Number.isFinite(n))).toBe(true);
+  });
+
+  it('modificadores e janela de tempo parciais também recebem os padrões', () => {
+    const lida = lerConfig({
+      modificadores: { continuidade: 20 },
+      tempo: { tolerancia: 10 },
+    });
+
+    expect(lida.modificadores.continuidade).toBe(20);
+    expect(lida.modificadores.repeticaoOntem).toBe(-15);
+    expect(lida.modificadores.fatiaDeDescoberta).toBe(0.15);
+    expect(lida.tempo.tolerancia).toBe(10);
+    expect(lida.tempo.penalidadeMaxima).toBe(15);
+  });
+
+  it('nenhum número da config lida sai indefinido ou NaN', () => {
+    // A garantia que o docblock promete, verificada de uma vez para o objeto
+    // todo, em vez de campo a campo.
+    const lida = lerConfig({ pesos: { estado: 1 }, cozinha: { pesos: { objetivo: 1 } } });
+    const numeros = JSON.stringify(lida).match(/:\s*(null|NaN)/g);
+
+    expect(numeros).toBeNull();
+  });
+
   it('as regras de segurança e de estado sobrevivem à leitura', () => {
     // São o bloco mais caro da config: se `lerConfig` as perdesse, o motor
     // passaria a recomendar sem o Bloco 1 e nenhum teste de tipo acusaria.

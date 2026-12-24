@@ -357,7 +357,7 @@ Pipeline conforme a aba 08 da Matriz.
 
 ### Fase 0 · Fundação
 
-**Status:** Em andamento (falta a CI verde no GitHub: F0.11)
+**Status:** Concluída em 23/12/2026
 
 **Objetivo:** deixar o repositório pronto para desenvolver, com todas as partes criadas, rodando e verificadas automaticamente a cada push.
 
@@ -373,7 +373,7 @@ Pipeline conforme a aba 08 da Matriz.
 - [x] **F0.8** `apps/app` criado com o starter de abas do Ionic Vue: 6 abas vazias (Hoje, Praticar, Aprender, Ayurveda, Cozinha, Eu).
 - [x] **F0.9** `apps/admin` criado com Vite + Vue 3 + PrimeVue, com uma tela vazia.
 - [x] **F0.10** Banco de dados: decidir entre Docker e Neon; criar `docker-compose.yml` (se Docker) e `.env.example` em cada app.
-- [ ] **F0.11** GitHub Actions: instalar, lint, typecheck, testes e build a cada push e PR.
+- [x] **F0.11** GitHub Actions: instalar, lint, typecheck, testes e build a cada push e PR. O `ci.yml` já existia completo desde o começo; o que faltava era o repositório passar nele. Três consertos fecharam a fase: o `PATCH` de termo da cozinha aceitando ficha parcial, o Prettier em 49 arquivos, e a suíte de progresso de vídeo semeando o próprio catálogo em vez de depender de outra suíte tê-lo semeado em paralelo — esta última só aparecia em banco limpo, por isso passava no PC.
 - [x] **F0.12** Fluxo de trabalho: a partir da Fase 1, cada tarefa em uma branch (`feat/F1.3-filtro-seguranca`) com PR para `main`; `main` sempre verde.
 - [x] **F0.13** README atualizado com "como rodar" no Windows.
 
@@ -414,7 +414,7 @@ Pipeline conforme a aba 08 da Matriz.
 - [x] **F1.11** Seleção de principal + alternativa: MOT-08.
 - [x] **F1.12** Explicação por templates, seguindo a seção 9: MOT-09.
 - [x] **F1.13** Objeto de auditoria completo: MOT-10.
-- [x] **F1.14** Aprenda Hoje, Ayurveda Hoje e Cozinha Hoje: MOT-15, MOT-16, MOT-17. **Pendência de dado no MOT-16:** cinco sinais do Bloco 4 (AYU-003 ressecamento, AYU-004 calor, AYU-005 azia, AYU-007 fome irregular, AYU-008 fome intensa) não são perguntados em lugar nenhum — o check-in diário tem sono, energia, corpo, dor, estresse, digestão e humor. Sobram AYU-002 (vata), AYU-006 e AYU-009 (kapha), então **pitta é hoje inalcançável**. A fonte prevista é o check-in semanal de Ayurveda (F5.2). O mecanismo está pronto e a lacuna presa por teste.
+- [x] **F1.14** Aprenda Hoje, Ayurveda Hoje e Cozinha Hoje: MOT-15, MOT-16, MOT-17. **Pendência de dado no MOT-16:** cinco sinais do Bloco 4 (AYU-003 ressecamento, AYU-004 calor, AYU-005 azia, AYU-007 fome irregular, AYU-008 fome intensa) não são perguntados em lugar nenhum — o check-in diário tem sono, energia, corpo, dor, estresse, digestão e humor. Sobram AYU-002 (vata), AYU-006 e AYU-009 (kapha), então **pitta é hoje inalcançável**. A fonte prevista é o check-in semanal de Ayurveda (F5.2). O mecanismo está pronto e a lacuna presa por teste. **Pendência de dado no MOT-15:** a etapa 7 compara `trilhaId` com o histórico de práticas (`Content.trilhaId` → `Track`), mas no banco a aula pertence a `Course` (`cursoId`, `ordem`) e `Course` não pertence a nenhuma `Track`; e não existe ligação `Lesson → Content` para `praticaRelacionadaId`. Enquanto a API não resolver essas duas traduções ao montar o acervo, **JOR-005 e APR-007 não disparam em produção** e a etapa cai sempre na regra de tema. Documentado em `AulaDoAcervo`. O acervo de aulas também precisa chegar **já filtrado pelas não concluídas**: o motor não tem como saber o que foi assistido, porque o histórico que ele recebe são práticas, não aulas.
 - [x] **F1.15** Pergunta adaptativa: MOT-18. O motor devolve "pergunta pendente" quando a resposta muda a decisão.
 - [x] **F1.16** Jornada (objetivo estratégico, meta semanal, progressão, recuperação, diversidade): MOT-19. **JOR-003 (progressão) fica pendente do F4.13:** a regra pede "pré-requisitos + adesão + feedback", e o feedback pós-prática é o PRA-05, da Fase 4. Só os pré-requisitos dariam uma progressão que avança sem saber se a pessoa deu conta da sessão anterior. Há teste afirmando a ausência, para a dependência não ser esquecida.
 - [x] **F1.17** Função pública única: `recomendarDia(contexto, catalogo, config, { agora, semente })`.

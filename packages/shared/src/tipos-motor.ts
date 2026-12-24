@@ -326,10 +326,33 @@ export interface ResultadoDia {
  */
 export interface AulaDoAcervo {
   id: string;
+  /**
+   * Trilha da aula, **no mesmo vocabulário do histórico de práticas**.
+   *
+   * A etapa 7 compara este campo com `PraticaRealizada.trilhaId`, que vem de
+   * `Content.trilhaId` → `Track`. No banco de hoje, porém, `Lesson` pertence a
+   * `Course` (campos `cursoId` e `ordem`) e `Course` não pertence a nenhuma
+   * `Track`: quem montar o acervo precisa resolver essa tradução, senão a
+   * comparação nunca casa e o JOR-005 não dispara. Pendência registrada no SDD,
+   * junto do F1.14.
+   */
   trilhaId?: string;
   ordemTrilha?: number;
+  /**
+   * Assuntos da aula, comparados com os objetivos do cadastro (`Objetivo`).
+   *
+   * A comparação é feita sem acento e sem caixa, porque a fonte provável é o
+   * tema do curso, que o painel guarda capitalizado ("Filosofia"), enquanto o
+   * objetivo é um slug ("filosofia"). Ainda assim, só casam os assuntos que
+   * existem nos dois vocabulários — "Clássicos" não é um `Objetivo`.
+   */
   temas: string[];
-  /** Prática a que esta aula se liga, se houver (etapa 7: "fazer → entender"). */
+  /**
+   * Prática a que esta aula se liga, se houver (etapa 7: "fazer → entender").
+   *
+   * **Sem fonte no banco de hoje:** não existe ligação `Lesson → Content`. Até
+   * ela existir, o APR-007 não dispara. Pendência registrada no SDD.
+   */
   praticaRelacionadaId?: string;
   nivel: number;
 }
@@ -363,6 +386,15 @@ export interface ReceitaDoAcervo {
  * acontece, em vez de quebrar.
  */
 export interface AcervoDoDia {
+  /**
+   * Aulas candidatas — **só as que a pessoa ainda não concluiu**.
+   *
+   * A etapa 7 não sabe o que já foi assistido: `ContextoUsuario.historico` são
+   * práticas (`conteudoId`), não aulas, e quem guarda a conclusão de aula é o
+   * `LessonEvent`, do lado da API. Mandar o acervo inteiro faz a etapa devolver
+   * a mesma aula todo dia, para sempre. Filtrar é responsabilidade de quem
+   * chama, e está dito aqui porque o compilador não tem como cobrar.
+   */
   aulas?: AulaDoAcervo[];
   orientacoes?: OrientacaoDoAcervo[];
   receitas?: ReceitaDoAcervo[];
