@@ -76,6 +76,17 @@
   --life-borda: rgba(90, 106, 114, 0.12);
 
   /*
+   * Medidas da janela (F5.7).
+   *
+   * `--life-largura-conteudo` é a largura do app no navegador: um celular
+   * centralizado até 1024px, e a partir daí o bastante para o menu lateral e
+   * a coluna de leitura caberem lado a lado. `--life-coluna-lateral` é a
+   * largura desse menu.
+   */
+  --life-largura-conteudo: 480px;
+  --life-coluna-lateral: 184px;
+
+  /*
    * Superfícies de apoio, também conferidas nas referências.
    *
    * `--life-apoio` é o cartão que explica alguma coisa ("Por que esta
@@ -275,10 +286,40 @@ ion-content.tela {
 
   ion-app {
     width: 100%;
-    max-width: 480px;
+    max-width: var(--life-largura-conteudo);
     margin-left: 50%;
     transform: translateX(-50%);
     box-shadow: 0 0 24px rgba(14, 48, 80, 0.12);
+  }
+}
+
+/*
+ * No computador (F5.7).
+ *
+ * A partir de 1024px a navegação sai do rodapé e vira a coluna da esquerda —
+ * a estrutura disso está em `TabsPage.vue`, que lê a mesma largura. Aqui o app
+ * só fica largo o bastante para as duas coisas caberem: a coluna do menu mais
+ * a coluna de leitura. O texto não acompanha a janela: linha longa demais faz
+ * o olho perder a próxima, e o conteúdo de cada tela continua numa medida de
+ * leitura.
+ */
+@media (min-width: 1024px) {
+  :root {
+    --life-largura-conteudo: 980px;
+  }
+
+  /*
+   * A janela cresce; a linha de texto não.
+   *
+   * Sem este limite, o conteúdo ocuparia os ~800px que sobram da coluna
+   * lateral, e cada linha passaria de cem caracteres — leitura em que o olho
+   * perde a linha seguinte. O conteúdo fica numa medida de leitura,
+   * centralizado no espaço que sobrou, e as imagens dentro dele acompanham
+   * essa largura em vez de esticarem.
+   */
+  ion-content::part(scroll) {
+    max-width: 660px;
+    margin-inline: auto;
   }
 }
 

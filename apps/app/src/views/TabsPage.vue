@@ -6,7 +6,7 @@
       regra na folha de estilo, ele ganha uma moldura: o absoluto dele passa a
       medir contra ela, e a moldura divide a altura com a assinatura.
     -->
-    <div class="moldura">
+    <div class="moldura" :data-layout="telaLarga ? 'lateral' : undefined">
       <ion-tabs>
         <ion-router-outlet></ion-router-outlet>
 
@@ -58,7 +58,32 @@ import {
   personOutline,
   restaurantOutline,
 } from 'ionicons/icons';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import lotus from '@/assets/lotus.png';
+
+/*
+ * A partir daqui a navegação vira coluna lateral (F5.7).
+ *
+ * 1024px é onde cabem, lado a lado, a coluna de leitura do app e um menu com
+ * rótulo legível. Abaixo disso a barra de seis abas no rodapé continua sendo
+ * a melhor forma: é o alcance do polegar.
+ *
+ * A largura é lida do `window` e não de uma media query em CSS porque a
+ * estrutura muda, não só o estilo: o `ion-tab-bar` precisa saber que está numa
+ * coluna. E é acompanhada no `resize` porque no navegador a janela muda de
+ * tamanho sem recarregar a página.
+ */
+const LARGURA_DA_COLUNA_LATERAL = 1024;
+
+const largura = ref(window.innerWidth);
+const telaLarga = computed(() => largura.value >= LARGURA_DA_COLUNA_LATERAL);
+
+function medir() {
+  largura.value = window.innerWidth;
+}
+
+onMounted(() => window.addEventListener('resize', medir));
+onBeforeUnmount(() => window.removeEventListener('resize', medir));
 
 const tabs = [
   { path: 'hoje', label: 'Hoje', icon: homeOutline },
@@ -76,6 +101,44 @@ const tabs = [
   position: relative;
   flex: 1;
   min-height: 0;
+}
+
+/*
+ * Em tela larga a barra sai do rodapé e vira a coluna da esquerda.
+ *
+ * O `ion-tabs` posiciona a barra e o conteúdo com `absolute`; aqui os dois
+ * trocam de lugar: a barra ocupa a faixa da esquerda em coluna, e o conteúdo
+ * começa depois dela.
+ */
+.moldura[data-layout='lateral'] ion-tab-bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: var(--life-coluna-lateral);
+  height: auto;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 4px;
+  padding-top: 18px;
+  border-top: 0;
+  border-right: 1px solid var(--life-borda);
+}
+
+.moldura[data-layout='lateral'] ion-tab-button {
+  flex: 0 0 auto;
+  width: 100%;
+  min-height: 46px;
+  --padding-start: 18px;
+  font-size: 0.78rem;
+}
+
+.moldura[data-layout='lateral'] ion-router-outlet {
+  left: var(--life-coluna-lateral);
+}
+
+.moldura[data-layout='lateral'] + .assinatura {
+  padding-left: var(--life-coluna-lateral);
 }
 
 /* A barra segue a paleta da marca: fundo claro e o item atual em verde. */

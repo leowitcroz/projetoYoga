@@ -612,7 +612,7 @@ Pipeline conforme a aba 08 da Matriz.
 - [x] **F5.4** Eu: progresso, revisão de objetivo, perfil e preferências, configurações: EU-01, EU-03, EU-04, EU-06.
 - [x] **F5.5** Privacidade: API e telas para baixar meus dados, apagar dados de saúde e excluir conta: EU-05.
 - [ ] **F5.6** Lembretes locais no horário habitual: NOT-01. *Código, tela de Configurações e testes prontos; fica aberta até o **T02** do [roteiro manual](teste-manual-android.md) rodar no aparelho — notificação com o app fechado não tem como ser verificada daqui.*
-- [ ] **F5.7** Versão web para computador: layout responsivo para telas grandes (conteúdo centralizado ou em duas colunas), sem quebrar o celular.
+- [x] **F5.7** Versão web para computador: layout responsivo para telas grandes (conteúdo centralizado ou em duas colunas), sem quebrar o celular.
 - [ ] **F5.8** Acessibilidade básica: tamanho de fonte do sistema respeitado, contraste, rótulos para leitor de tela.
 - [ ] **F5.9** Revisão de todos os textos do app pelos professores master, seguindo a seção 9.
 
