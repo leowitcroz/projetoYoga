@@ -1,6 +1,6 @@
 # LIFE 1.0 — Plano de Desenvolvimento (SDD)
 
-**Versão do documento:** 3.6 · **Data:** 23/12/2026
+**Versão do documento:** 3.7 · **Data:** 23/12/2026
 **Fontes:** Documento Mestre Motor LIFE 1.0 · Matriz Técnica 1.1 · Storytelling (Ana e Júlia) · telas de referência · [decisoes.md](decisoes.md)
 
 ---
@@ -493,7 +493,7 @@ Pipeline conforme a aba 08 da Matriz.
 
 ### Fase 3 · Painel
 
-**Status:** Em andamento — papéis, login do painel, cadastro de prática com a ficha do motor, trilhas e painel do master (F3.1 a F3.6, F3.8 a F3.10, F3.12 a F3.15). Faltam receitas (F3.7) e o editor de pesos (F3.11)
+**Status:** Concluída em 23/12/2026 — F3.1 a F3.15.
 
 **Objetivo:** permitir que os professores cataloguem conteúdo real, que o master aprove e que o admin ajuste o motor. **Ao final desta fase, os professores já podem começar a catalogar** enquanto o app é terminado.
 
@@ -512,15 +512,15 @@ Pipeline conforme a aba 08 da Matriz.
 - [x] **F3.4** Tags de segurança com marcação obrigatória para casos sensíveis: ADM-03.
 - [x] **F3.5** Upload de mídia para o provedor escolhido, com duração preenchida automaticamente: ADM-04. *Enquanto for YouTube (P-03), o professor cola o link e digita a duração; a duração automática volta a valer com o Mux.*
 - [x] **F3.6** Trilhas: criar, definir número de aulas, ordem e pré-requisitos: ADM-05. A ordem é a lista da tela da trilha, não um número digitado em cada ficha.
-- [ ] **F3.7** Receitas e orientações ayurvédicas: ADM-07.
+- [x] **F3.7** Receitas e orientações ayurvédicas: ADM-07. Fecha a pendência P-08. **Além do texto previsto:** receita e orientação ganharam `status`, autor e comentário de revisão (não tinham — toda receita da tabela já estava no ar), as rotas do app passaram a filtrar `APROVADO`, e a fila "Aguardando revisão" passou a somar os três tipos, porque só enxergava prática.
 
 *Aprovação*
 - [x] **F3.8** Fluxo Rascunho → Em revisão → Aprovado ou Devolvido, com comentário: ADM-06.
 - [x] **F3.9** Fila "Aguardando revisão" para o master.
-- [x] **F3.10** Editar conteúdo aprovado gera nova revisão; a versão aprovada continua no ar até a nova ser aprovada.
+- [x] **F3.10** Editar conteúdo aprovado gera nova revisão; a versão aprovada continua no ar até a nova ser aprovada. *Estava marcado pronto e não era: a edição gravava por cima da versão publicada e tirava a prática do ar. **Corrigido em 23/12/2026**, com teste (seção 12).*
 
 *Admin*
-- [ ] **F3.11** Editor de pesos (soma obrigatória = 100) e de regras, com histórico de versões e botão de voltar versão: ADM-08.
+- [x] **F3.11** Editor de pesos (soma obrigatória = 100) e de regras, com histórico de versões e botão de voltar versão: ADM-08. **Só os parâmetros numéricos** — a API recusa com 400 qualquer tentativa de alterar as regras `SEG-` e `EST-`. **Além do texto previsto:** a tabela de versões do `EngineConfig` não existia, e o motor nunca lia configuração do banco (ver o F2.2 na seção 12).
 - [x] **F3.12** Usuários e papéis: ADM-10. Criar as contas do Marcos (master) e dos professores.
 
 *Testes*
@@ -748,7 +748,7 @@ Um requisito está pronto quando:
 | P-05 | Revisão jurídica da política de privacidade | Publicação | Fase 7 |
 | P-06 | "Minhas anotações" (aparece nas telas, mas não nos documentos): entra ou não? | — | Fase 5 |
 | P-07 | Catálogo mínimo para o beta: quantos conteúdos, trilhas e receitas (definido pelos professores) | Fase 7 | Fim da Fase 3 |
-| P-08 | Cadastro de receita e de conteúdo de cozinha no painel: hoje receita só entra pelo seed, então a equipe não publica nenhuma sozinha | COZ-01, COZ-02 na prática | Fase 5 |
+| P-08 | Cadastro de receita e de conteúdo de cozinha no painel: hoje receita só entra pelo seed, então a equipe não publica nenhuma sozinha | COZ-01, COZ-02 na prática | **Resolvida em 23/12/2026** pelo F3.7: receita e orientação ayurvédica têm ficha própria no painel, com o fluxo de aprovação do ADM-06 |
 
 ---
 
@@ -758,6 +758,8 @@ Toda ideia nova entra aqui antes de virar código.
 
 | Data | Pedido | Impacto | Decisão |
 |---|---|---|---|
+| 23/12/2026 | **O `EngineConfig` nunca existiu no banco.** O F2.2 estava marcado pronto, mas não havia tabela de configuração, nem linha no seed, nem chamada de `recomendarDia` com `config`: o motor rodava sempre com a `CONFIG_V1` escrita em código, e `Recommendation.versaoConfig` gravava a constante `"v1"` em toda recomendação. O `lerConfig` da Fase 1 não tinha um só chamador em produção | **Médio.** Sem isso o ADM-08 não tem onde gravar, e o histórico de versões seria decorativo: trocar um peso não mudaria nada no `/hoje`, e a recomendação continuaria dizendo que usou a v1 | **Corrigido em 23/12 no F3.11**, com a tabela `EngineConfigVersion` (uma só vigente, garantida por índice parcial), a v1 semeada, e o `/hoje` lendo a versão vigente a cada recomendação. Três testes e2e cobrem o critério de saída: mudar um peso cria versão nova e a recomendação seguinte registra essa versão |
+| 23/12/2026 | **O F3.10 estava marcado pronto e fazia o contrário do que promete.** Editar um conteúdo aprovado gravava por cima das colunas e punha o status em `EM_REVISAO`; como o app só mostra o que está `APROVADO`, corrigir uma vírgula **tirava a prática do ar e apagava o texto aprovado**. Devolver a edição não desfazia nada. Nenhum teste cobria | **Alto.** É a tarefa que a Fase 3 entrega aos professores: a correção de um erro de digitação derrubaria a prática do dia de quem já estava usando | **Corrigido em 23/12, antes de replicar o fluxo nas receitas**, por decisão de Leonardo: a edição pendente vai para um campo `rascunhoPendente` nos três modelos (prática, receita e orientação) e a versão aprovada continua no ar até o master aprovar; devolvida, a antiga segue publicada e o comentário do master chega a quem editou. Um `statusDoPendente` separado guarda o estado da edição, para que devolver não despublique. Coberto por testes automatizados |
 | 23/12/2026 | **Afrouxar o limite de requisições só no ambiente de teste.** O `ThrottlerModule` é global (120 requisições por minuto por IP) e as 13 suítes de e2e dividem esse mesmo balde, porque na máquina de teste todas vêm do mesmo IP | **Baixo**, e só em teste: nada muda em produção, onde o limite é defesa de verdade (F2.7). Hoje, sob pressão de requisições, `conta` e `seguranca-da-conta` devolvem 429 e estouram o tempo limite — foi o que me levou a uma hipótese errada ao investigar a CI em 23/12. O comportamento do limite já tem teste unitário em `limite-de-tentativas.spec.ts`, então afrouxá-lo no e2e não deixa a regra sem cobertura | **Registrado** por Leonardo em 23/12 como melhoria futura: não mexer agora para não sair do escopo da Fase 0, e rever quando a suíte crescer |
 | 23/12/2026 | **Assistir às aulas dentro do app**, sem sair para fora: player próprio com ±10s, velocidade, volume e tela cheia; retomar de onde parou; progresso salvo sozinho; conclusão automática a 90%; "Continuar assistindo"; barrinha de progresso e selo de concluída nos cards | **Alto.** Junta o **F4.11 (PRA-03)**, da Fase 4 e não iniciada, com um progresso de vídeo que não era requisito de ninguém — vira o **EDU-07**. Três pontos do pedido não cabem como vieram: (a) `duration_seconds` na aula duplicaria o `duracaoMin` de catálogo, e duas durações editoriais divergem; (b) um `user_video_progress` com um `content_id` só não tem chave estrangeira, porque prática (`Content`) e aula (`Lesson`) são entidades diferentes; (c) um `is_completed` próprio duplicaria o `LessonEvent`, que o "Continue estudando" já lê | **Aprovado** por Leonardo em 23/12. **Decidido:** (1) **dois motores** — vídeo nosso (MP4, e HLS quando vier o Mux) ganha os controles completos, e o YouTube fica com os controles dele, porque sobrepor a nossa barra à deles vai contra os Termos; (2) o seed usa **MP4 públicos conferidos respondendo** (o bucket do Google, o mais citado, hoje devolve 403) — conteúdo de teste, não serve para demonstrar ao Marcos; (3) a aba **Praticar ganha player e retomada, mas não "concluir"**: concluir prática grava `PracticeEvent`, que é o histórico do motor, e isso é PRA-05/PRA-06 (F4.13), junto do feedback pós-prática. A duração real fica na linha de progresso, o progresso tem uma coluna por entidade com FK, e os 90% escrevem o `LessonEvent` em vez de um segundo booleano |
 | 11/09/2026 | Perguntar **"o que você busca?" todos os dias** | Alto: mudaria o Bloco 3 e o ranking | **Recusado / esclarecido** pelo cliente no mesmo dia: as perguntas de objetivo, relação com o Yoga, saúde, Ayurveda e preferências são **só na criação da conta**. Diário é só o check-in ("como você está hoje?"), que leva à recomendação. Virou CHK-06 |
@@ -783,6 +785,7 @@ Toda ideia nova entra aqui antes de virar código.
 
 | Versão | Data | Mudança |
 |---|---|---|
+| 3.7 | 23/12/2026 | Fase 3 concluída: ficha de receita e de orientação ayurvédica no painel com o fluxo de aprovação (F3.7, fecha a P-08) e editor de pesos com versionamento e reversão (F3.11). O `EngineConfig` passa a viver no banco e o `/hoje` lê a versão vigente; a edição de conteúdo aprovado deixa de despublicar (seção 12) |
 | 1.0 | 10/09/2026 | Primeira versão |
 | 1.1 | 10/09/2026 | Fases detalhadas com tarefas (F0.1 a F7.14), dependências, entregáveis e critérios de saída; novo requisito MOT-20 (aprendizado); nova pendência P-07; EU-02 movido para a Fase 6; módulos Aprender e Ayurveda renomeados para EDU e AYV |
 | 1.2 | 11/09/2026 | Fase 0: TypeScript 6.0 (limite do typescript-eslint), Vitest também na API (Nest 12), NestJS 12 em ESM e Prisma 7; banco local decidido (Docker, porta 5433); API na porta 3100 |

@@ -7,11 +7,12 @@ O plano completo está em [plano-de-desenvolvimento.md](plano-de-desenvolvimento
 
 ## Onde estamos agora
 
-- **Fase atual:** 3 · Painel (parcial). As **Fases 0, 1 e 2 estão concluídas**. A `main` está verde no GitHub desde 23/12.
+- **Fase atual:** 4 · App núcleo (não iniciada). As **Fases 0, 1, 2 e 3 estão concluídas**. A `main` está verde no GitHub desde 23/12.
 - **Fase 1 fechada em 23/12/2026**, com duas dependências registradas: o **MOT-16 só alcança kapha** até o check-in semanal de Ayurveda existir (F5.2), e o **JOR-003 (progressão)** espera o feedback pós-prática (F4.13). As duas estão presas por teste.
-- **Falta para fechar a fase 3:** receitas e orientações ayurvédicas (F3.7) e o editor de pesos do motor (F3.11). O **F3.5 está resolvido enquanto for YouTube**: o professor cola o link e digita a duração, como a decisão de 01/10 previu; ele volta a abrir quando a troca pelo Mux acontecer.
-- **Próximo passo:** **receitas e orientações ayurvédicas (F3.7)**, que andam junto com a aba Cozinha (F1.14, da Fase 1) — vale fazer as duas de uma vez. O editor de pesos (F3.11) fica por último: serve para o Marcos ajustar o motor, e ele ainda não validou os pesos atuais.
-- **Commits locais ainda não enviados:** nenhum.
+- **Fase 3 fechada em 23/12/2026**, com o guia de catalogação em [guia-de-catalogacao.md](guia-de-catalogacao.md). O **F3.5 está resolvido enquanto for YouTube**: o professor cola o link e digita a duração, como a decisão de 01/10 previu; ele volta a abrir quando a troca pelo Mux acontecer.
+- **Os professores já podem catalogar.** Prática, receita e orientação têm ficha no painel, o master tem uma fila só com os três tipos, e editar algo aprovado não tira mais nada do ar.
+- **Próximo passo:** **Fase 4 · App núcleo**. Duas pendências entram com ela: o **PRA-04** (áudio com a tela bloqueada) segue impossível enquanto o vídeo for YouTube (P-03), e os testes do **F4.4** e do **F4.15** pedem o Android Studio na máquina.
+- **Commits locais ainda não enviados:** 11, da Fase 3 (`c32b649`..`c042f2b`).
 
 ## Esperando resposta
 
@@ -30,6 +31,13 @@ O plano completo está em [plano-de-desenvolvimento.md](plano-de-desenvolvimento
 ## Linha do tempo
 
 ### 23/12/2026
+
+- **Fase 3 concluída.** O guia de catalogação de 1 página está em [guia-de-catalogacao.md](guia-de-catalogacao.md), escrito para quem cadastra — não para quem programa.
+- **Editor de pesos do motor (F3.11, ADM-08).** O admin ajusta os números, vê a soma de cada grupo mudar enquanto digita e só consegue gravar com 100; cada gravação cria uma versão nova, e qualquer versão do histórico volta ao ar por um botão. As regras `SEG-` e `EST-` são recusadas com 400: elas são segurança, não ajuste fino. `be4ee04`
+- **O motor passou a ler a configuração do banco (F3.11).** O `/hoje` busca a versão vigente a cada recomendação e grava na recomendação qual versão usou. Antes disso, o `EngineConfig` **nunca tinha saído do código**: o F2.2 estava marcado pronto, mas não havia tabela nem linha de seed, e `versaoConfig` gravava a constante `"v1"` em tudo. `1e0678f` `50793ad` `6d9d736`
+- **Receitas e orientações ayurvédicas no painel (F3.7, ADM-07).** Fecha a pendência P-08 — receita só entrava pelo seed. As duas ganharam `status`, autor e comentário de revisão, as rotas do app passaram a filtrar `APROVADO`, e a fila do master passou a somar os três tipos (só enxergava prática). `5da8fa7` `1c008a4` `d6ba087` `fa88e8b`
+- **O F3.10 estava marcado pronto e fazia o contrário do que promete.** Editar um conteúdo aprovado gravava por cima das colunas e punha `EM_REVISAO`; como o app só mostra o que está `APROVADO`, **corrigir uma vírgula tirava a prática do ar e apagava o texto aprovado**, e devolver a edição não desfazia nada. Nenhum teste cobria. A edição pendente passou a viver num `rascunhoPendente` nos três modelos, com a versão publicada intacta até o master decidir. Consertado antes de replicar o fluxo nas receitas. `b13858f` `4b0205c`
+- **Bug de produção achado por uma suíte e2e em paralelo.** O gerador de id do painel (`PRAT-`, `REC-`, `AYU-`) pegava "o maior em ordem alfabética" e lia o sufixo com `Number()`: um id fora do padrão numérico virava `NaN`, e o próximo cadastro batia em 400 depois de cinco tentativas. Extraído para `proximo-id.ts` com teste próprio. `1c008a4`
 
 - **Revisão final da Fase 1, com contexto novo, achou seis defeitos reais** — nenhum crítico — e todos foram consertados com teste que reproduz antes: a meta semanal desabava para 1 quando uma sessão velha entrava no divisor ("7 de 1" na tela); a trilha podia reoferecer a aula recém-assistida, dependendo da ordem em que o banco devolvesse duas conclusões do mesmo dia; `lerConfig` com `pesos` parcial zerava o score inteiro em `NaN` e a recomendação virava o primeiro item do catálogo; uma data impossível no histórico escapava como `NaN` até a resposta; `OrientacaoDoAcervo.sinais` estava documentado no tipo e nunca era lido; e a ligação da etapa 8 passava verde mesmo trocada por `undefined`. `acd4f2e`
 - **Fase 0 concluída.** A `main` fechou verde no GitHub. O `ci.yml` já existia completo desde o começo — o que faltava era o repositório passar nele.
