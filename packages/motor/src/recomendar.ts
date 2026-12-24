@@ -24,8 +24,21 @@ import { descobertaDoDia } from './descoberta.js';
 export interface OpcoesDoMotor {
   /** Relógio de referência. Recebido de fora para o motor ser determinístico. */
   agora?: Date;
-  /** Semente da descoberta (MOT-07). */
+  /**
+   * Quem pede a recomendação, para a descoberta do dia (HOME-06) não ser a
+   * mesma para todo mundo. Número qualquer, estável por pessoa.
+   */
   semente?: number;
+  /**
+   * O dia de quem pratica, AAAA-MM-DD.
+   *
+   * Separado de `agora` de propósito: o histórico grava o dia no fuso do
+   * aparelho (CHK-02), e o processo que calcula pode estar em outro. Sem
+   * isto, uma API em UTC diz que um aluno em BRT praticou "ontem" o que ele
+   * fez às 21h de hoje. Ausente, cai no relógio — que é o certo para quem
+   * chama o motor sem saber de fuso nenhum (os testes, por exemplo).
+   */
+  dia?: string;
   config?: EngineConfig;
   /**
    * Aulas, orientações e receitas para as etapas 7, 8 e 9.
@@ -58,7 +71,7 @@ export function recomendarDia(
 ): ResultadoDia {
   const config = opcoes.config ?? CONFIG_V1;
   const agora = opcoes.agora ?? new Date();
-  const hoje = diaDe(agora);
+  const hoje = opcoes.dia ?? diaDe(agora);
   const periodo = periodoDoDia(agora);
 
   // Etapa 1 — segurança. Nada volta depois daqui (SEG-R01).
@@ -77,7 +90,7 @@ export function recomendarDia(
   const ranking: Candidato[] = filtrados.candidatos
     .map(({ conteudo, status }) => {
       const { criterios, total } = calcularScoreBase(conteudo, contexto, pedidoDoDia, config);
-      const modificadores = aplicarModificadores(conteudo, status, contexto, config, agora);
+      const modificadores = aplicarModificadores(conteudo, status, contexto, config, hoje);
       const ajuste = modificadores.reduce((soma, item) => soma + item.pontos, 0);
 
       return {

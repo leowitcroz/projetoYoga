@@ -57,7 +57,18 @@ export class HojeService {
     // MOT-19). Até a Fase 4 ele não era passado, e as quatro — construídas e
     // testadas na Fase 1 — não tinham chamador em produção: os cards
     // secundários do HOME-04 simplesmente não existiam na resposta.
-    const resultado = recomendarDia(contexto, conteudos, { agora, config, acervo });
+    const resultado = recomendarDia(contexto, conteudos, {
+      agora,
+      config,
+      acervo,
+      // O dia é o do aparelho, e não o do relógio deste processo: o histórico
+      // grava o fuso de quem pratica (CHK-02), e uma API em UTC chamaria de
+      // ontem o que um aluno em BRT fez às 21h.
+      dia,
+      // HOME-06 — sem semente por pessoa, a base inteira recebe a mesma
+      // sugestão de "Explore algo novo" no mesmo dia.
+      semente: sementeDe(userId),
+    });
 
     await this.registrar(userId, dia, resultado);
     return resultado;
@@ -124,4 +135,19 @@ export class HojeService {
       },
     });
   }
+}
+
+/**
+ * Um número estável a partir do id da pessoa (djb2).
+ *
+ * Serve só para a descoberta do dia variar entre pessoas (HOME-06). Não é
+ * identificador nem segredo: é semente de sorteio determinístico, e o motor
+ * não precisa — nem deve — saber de quem é.
+ */
+function sementeDe(userId: string): number {
+  let numero = 5381;
+  for (let i = 0; i < userId.length; i += 1) {
+    numero = (numero * 33) ^ userId.charCodeAt(i);
+  }
+  return Math.abs(numero);
 }

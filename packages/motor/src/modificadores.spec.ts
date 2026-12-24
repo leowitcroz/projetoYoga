@@ -5,7 +5,8 @@ import { CONFIG_V1 } from './configuracao.js';
 import { contextoDeTeste } from './contexto-de-teste.js';
 import { aplicarModificadores, escolherDescoberta } from './modificadores.js';
 
-const HOJE = new Date(2026, 8, 28, 10, 0);
+// O dia de quem pratica, como o histórico o grava: texto, sem fuso.
+const HOJE = '2026-09-28';
 
 function conteudo(id: string): Conteudo {
   const achado = CATALOGO_DE_TESTE.find((item) => item.id === id);

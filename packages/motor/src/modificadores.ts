@@ -9,13 +9,27 @@ import { duracaoIdealMinima } from './filtros.js';
  * repetição e o freio de quem está em "atenção" pela segurança.
  */
 
-function diasAtras(dia: string, hoje: Date): number {
-  const [ano, mes, data] = dia.split('-').map(Number);
-  if (!ano || !mes || !data) return Number.POSITIVE_INFINITY;
+/**
+ * Quantos dias separam duas datas AAAA-MM-DD.
+ *
+ * As duas vêm como texto, e a conta é feita em UTC, porque o fuso não entra
+ * nisto: `dia` foi gravado pelo aparelho de quem praticou (CHK-02) e `hoje`
+ * é o dia que o aparelho está pedindo. Derivar `hoje` de um `Date` fazia a
+ * conta no fuso de quem roda o processo — uma API em UTC chamava de ontem o
+ * que um aluno em BRT fez às 21h.
+ */
+function diasAtras(dia: string, hoje: string): number {
+  const antes = emUtc(dia);
+  const agora = emUtc(hoje);
+  if (antes === undefined || agora === undefined) return Number.POSITIVE_INFINITY;
 
-  const meiaNoiteDeHoje = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
-  const outroDia = new Date(ano, mes - 1, data);
-  return Math.round((meiaNoiteDeHoje.getTime() - outroDia.getTime()) / 86400000);
+  return Math.round((agora - antes) / 86400000);
+}
+
+function emUtc(data: string): number | undefined {
+  const [ano, mes, dia] = data.split('-').map(Number);
+  if (!ano || !mes || !dia) return undefined;
+  return Date.UTC(ano, mes - 1, dia);
 }
 
 /** A próxima aula da trilha que a pessoa está fazendo (PER-008). */
@@ -63,7 +77,8 @@ export function aplicarModificadores(
   status: StatusSeguranca,
   contexto: ContextoUsuario,
   config: EngineConfig,
-  agora: Date,
+  /** O dia de quem pratica, AAAA-MM-DD — não o relógio de quem calcula. */
+  hoje: string,
 ): ModificadorAplicado[] {
   const aplicados: ModificadorAplicado[] = [];
   const { modificadores } = config;
@@ -81,7 +96,7 @@ export function aplicarModificadores(
 
   const feitoEm = contexto.historico
     .filter((item) => item.conteudoId === conteudo.id)
-    .map((item) => diasAtras(item.dia, agora));
+    .map((item) => diasAtras(item.dia, hoje));
   const maisRecente = feitoEm.length > 0 ? Math.min(...feitoEm) : Number.POSITIVE_INFINITY;
 
   if (maisRecente <= 1) {

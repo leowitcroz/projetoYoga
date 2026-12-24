@@ -156,6 +156,29 @@ describe('CTX-004: já praticou hoje', () => {
     expect(resultado.jaPraticouHoje).toBe(false);
   });
 
+  it('o dia é o do aparelho, e não o do relógio do servidor', () => {
+    // O histórico grava o dia no fuso de quem pratica (CHK-02). Se o motor
+    // derivar "hoje" do próprio relógio, uma API em UTC passa a chamar de
+    // ontem o que um aluno em BRT fez às 21h — e o HOME-05 desliga sozinho
+    // toda noite.
+    const contexto = contextoComHistorico('2026-09-28');
+
+    const resultado = recomendarDia(contexto, CATALOGO_DE_TESTE, {
+      // Mesmo instante: 21h40 de 28/09 em BRT é 00h40 de 29/09 em UTC.
+      agora: new Date('2026-09-29T00:40:00'),
+      dia: '2026-09-28',
+    });
+
+    expect(resultado.jaPraticouHoje).toBe(true);
+
+    const motivos = resultado.auditoria.ranking
+      .flatMap((item) => item.modificadores)
+      .filter((item) => item.regra.startsWith('MOD-repeticao'))
+      .map((item) => item.motivo);
+
+    expect(motivos.filter((motivo) => motivo.includes('ontem'))).toEqual([]);
+  });
+
   it('o motivo da repetição não diz "ontem" para o que foi feito hoje', () => {
     // Quem praticou de manhã e abre a Home à tarde lia "Você praticou isto
     // ontem" — a seção 9 não aceita um texto que o app sabe ser falso.
