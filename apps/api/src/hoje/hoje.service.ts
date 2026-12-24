@@ -4,6 +4,7 @@ import type { Conteudo, PraticaRealizada, ResultadoDia } from '@life/shared';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CheckinService } from '../checkin/checkin.service.js';
 import { paraCheckin, paraConteudo, paraContexto, type LinhaDeConteudo } from './tradutor.js';
+import { ConfigDoMotorService } from '../comum/config-do-motor.service.js';
 
 /**
  * `GET /hoje` (F2.16, MOT-08): carrega o contexto, chama o motor, guarda a
@@ -17,6 +18,7 @@ export class HojeService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly checkins: CheckinService,
+    private readonly config: ConfigDoMotorService,
   ) {}
 
   async recomendar(userId: string, dia: string, agora: Date): Promise<ResultadoDia> {
@@ -43,7 +45,12 @@ export class HojeService {
     });
 
     const conteudos: Conteudo[] = (catalogo as unknown as LinhaDeConteudo[]).map(paraConteudo);
-    const resultado = recomendarDia(contexto, conteudos, { agora });
+
+    // ADM-08: os pesos vêm da versão vigente no banco, não da constante
+    // compilada. É o que faz a edição do painel valer para a recomendação
+    // seguinte, e o que torna verdadeira a `versaoConfig` que registramos.
+    const config = await this.config.vigente();
+    const resultado = recomendarDia(contexto, conteudos, { agora, config });
 
     await this.registrar(userId, dia, resultado);
     return resultado;

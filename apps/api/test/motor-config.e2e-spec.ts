@@ -5,6 +5,7 @@ import type { App } from 'supertest/types.js';
 import { AppModule } from './../src/app.module.js';
 import { PrismaService } from './../src/prisma/prisma.service.js';
 import { semearConfigDoMotor } from './../src/comum/semear-config-do-motor.js';
+import { semearCatalogo } from './semear-catalogo.js';
 import { criarContaVerificada } from './conta-de-teste.js';
 
 /**
@@ -26,6 +27,10 @@ describe('Painel · pesos do motor (e2e)', () => {
   };
   const tokens: Record<string, string> = {};
   const criadas: string[] = [];
+  const emailDoAluno = `motor-aluno-${marca}@life.local`;
+  let tokenDoAluno = '';
+  let idDoAluno = '';
+  const dia = '2026-12-24';
 
   beforeAll(async () => {
     const modulo: TestingModule = await Test.createTestingModule({
@@ -52,6 +57,41 @@ describe('Painel · pesos do motor (e2e)', () => {
     await prisma.user.update({ where: { email: contas.professor }, data: { papel: 'PROFESSOR' } });
     await prisma.user.update({ where: { email: contas.master }, data: { papel: 'MASTER' } });
     await prisma.user.update({ where: { email: contas.admin }, data: { papel: 'ADMIN' } });
+
+    // Uma aluna com check-in, para medir o efeito da configuração no `/hoje`.
+    await semearCatalogo(prisma);
+    const aluna = await criarContaVerificada(app, {
+      nome: 'Aluna do motor',
+      email: emailDoAluno,
+      senha: 'segredo123',
+      aceiteSaude: true,
+      onboarding: {
+        objetivoPrincipal: 'estresse',
+        objetivosSecundarios: ['sono'],
+        experiencia: { asanas: 'comecando', pranayama: 'comecando', nidra: 'comecando' },
+        estilos: ['Hatha'],
+        passoConcluido: 5,
+      },
+      saude: { condicoes: [] },
+    });
+    tokenDoAluno = aluna.accessToken;
+    idDoAluno = aluna.id;
+
+    await request(app.getHttpServer())
+      .put('/checkin')
+      .set('Authorization', `Bearer ${tokenDoAluno}`)
+      .send({
+        dia,
+        sono: 'ruim',
+        energia: 'baixa',
+        corpo: 'cansado',
+        dor: 'nenhuma',
+        estresse: 'alto',
+        digestao: 'normal',
+        humor: 'oscilando',
+        tempo: 20,
+      })
+      .expect(200);
   });
 
   /**
@@ -72,7 +112,9 @@ describe('Painel · pesos do motor (e2e)', () => {
 
   afterAll(async () => {
     await prisma.engineConfigVersion.deleteMany({ where: { versao: { in: criadas } } });
-    await prisma.user.deleteMany({ where: { email: { in: Object.values(contas) } } });
+    await prisma.user.deleteMany({
+      where: { email: { in: [...Object.values(contas), emailDoAluno] } },
+    });
     await app.close();
   });
 
@@ -294,6 +336,56 @@ describe('Painel · pesos do motor (e2e)', () => {
         .post('/painel/motor/config/v1/reverter')
         .set(como('professor'))
         .expect(403);
+    });
+  });
+  describe('ADM-08: a configuração chega ao motor', () => {
+    async function pedirHoje() {
+      return request(app.getHttpServer())
+        .get(`/hoje?dia=${dia}`)
+        .set('Authorization', `Bearer ${tokenDoAluno}`)
+        .expect(200);
+    }
+
+    it('a recomendação registra a versão que estava vigente', async () => {
+      const nova = await salvar({ pesos: pesosTrocados });
+      expect(nova.status).toBe(201);
+
+      await pedirHoje();
+
+      const registro = await prisma.recommendation.findFirst({
+        where: { userId: idDoAluno, dia },
+        orderBy: { criadoEm: 'desc' },
+      });
+
+      // A string da versão só existe dentro do Json da linha do banco. Se ela
+      // chegou aqui, a configuração do banco chegou ao motor — e não a
+      // CONFIG_V1 compilada.
+      expect(registro?.versaoConfig).toBe(nova.body.versao);
+    });
+
+    it('mudar um parâmetro muda a resposta do /hoje', async () => {
+      const antes = await pedirHoje();
+      expect(antes.body.jornada.sessoesPorSemana).toBe(3);
+
+      // JOR-002: sem frequência declarada, a meta é a `sessoesPadrao`.
+      const nova = await salvar({ jornada: { sessoesPadrao: 6 } });
+      expect(nova.status).toBe(201);
+
+      const depois = await pedirHoje();
+      expect(depois.body.jornada.sessoesPorSemana).toBe(6);
+    });
+
+    it('voltar a versão anterior devolve o comportamento anterior', async () => {
+      await salvar({ jornada: { sessoesPadrao: 6 } });
+      expect((await pedirHoje()).body.jornada.sessoesPorSemana).toBe(6);
+
+      const revertida = await request(app.getHttpServer())
+        .post('/painel/motor/config/v1/reverter')
+        .set(como('admin'))
+        .expect(201);
+      criadas.push(revertida.body.versao as string);
+
+      expect((await pedirHoje()).body.jornada.sessoesPorSemana).toBe(3);
     });
   });
 });
