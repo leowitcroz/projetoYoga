@@ -365,7 +365,9 @@ const cards = computed(() => {
 
 function textoDaConfianca(sinais: number): string {
   if (sinais <= 0) return 'Uma leitura para observar';
-  return sinais === 1 ? 'Um sinal do seu dia aponta para isto' : `${sinais} sinais do seu dia apontam para isto`;
+  return sinais === 1
+    ? 'Um sinal do seu dia aponta para isto'
+    : `${sinais} sinais do seu dia apontam para isto`;
 }
 
 function textoDasReceitas(quantas: number): string {

@@ -60,7 +60,9 @@ describe('descobertaDoDia', () => {
     const principal = candidato('A', 'hatha', 90);
     const alternativa = candidato('B', 'nidra', 80);
 
-    expect(descobertaDoDia([principal, alternativa], [principal, alternativa], semente)).toBeUndefined();
+    expect(
+      descobertaDoDia([principal, alternativa], [principal, alternativa], semente),
+    ).toBeUndefined();
   });
 
   it('HOME-06: não escolhe nada quando todo o resto repete uma modalidade já mostrada', () => {

@@ -65,7 +65,11 @@ function respostaCompleta(): ResultadoDia {
     },
     estadoFuncional: 'recuperacao',
     jaPraticouHoje: false,
-    aprendaHoje: { aulaId: 'AULA-03', motivo: 'Entenda o que você acabou de praticar', regra: 'APR-007' },
+    aprendaHoje: {
+      aulaId: 'AULA-03',
+      motivo: 'Entenda o que você acabou de praticar',
+      regra: 'APR-007',
+    },
     ayurvedaHoje: { orientacaoId: 'ORI-02', confianca: 2 },
     cozinhaHoje: { receitaIds: ['REC-01', 'REC-04'], excluidasPorAlergia: 1 },
     jornada: {
