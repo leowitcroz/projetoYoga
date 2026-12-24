@@ -603,7 +603,7 @@ Pipeline conforme a aba 08 da Matriz.
 - [x] **F5.1** Aprender: trilhas, aula, progresso, "Continue estudando", formações como trilhas longas: EDU-01 a EDU-04. *Antecipada da Fase 5 (seção 12).* Inclui "Aprenda hoje" (EDU-05) e a dica do dia (EDU-06).
 - [ ] **F5.1b** Cadastro de curso e aula no painel pelos professores (o que alimenta o EDU-01 a EDU-04).
 - [x] **F5.1c** Assistir dentro do app: player próprio, retomada de onde parou, progresso salvo sozinho, conclusão a 90% e "Continuar assistindo": EDU-07, mais o PRA-03 do lado do Praticar. *Antecipada da Fase 5 e, em parte, da Fase 4 (seção 12).* O Praticar ganhou player e retomada; **concluir prática fica no F4.13**, com o feedback pós-prática.
-- [ ] **F5.2** Ayurveda: Meu Ayurveda, check-in semanal e refazer questionário: AYV-01, AYV-02 e AYV-04. *O AYV-03 saiu daqui e virou o F5.2a.*
+- [x] **F5.2** Ayurveda: Meu Ayurveda, check-in semanal e refazer questionário: AYV-01, AYV-02 e AYV-04. *O AYV-03 saiu daqui e virou o F5.2a.* O check-in semanal deu fonte de dado aos cinco sinais do Bloco 4 que nenhuma pergunta do app acionava — e pitta deixou de ser inalcançável.
 - [x] **F5.2a** Ayurveda hoje: orientação do dia e dica do dia, com "Entenda por quê": AYV-03. *Antecipada da Fase 5 (seção 12).*
 - [x] **F5.3** Cozinha: lista com filtros e receita com os dois blocos: COZ-01 e COZ-02. *Antecipada da Fase 5 (seção 12).*
 - [x] **F5.3b** Salvar receita e listar em Eu: COZ-03.

@@ -41,6 +41,34 @@ export function buscarOrientacao(id: string): Promise<Orientacao> {
   return chamar<Orientacao>(`/ayurveda/orientacoes/${encodeURIComponent(id)}`);
 }
 
+/** "Meu Ayurveda" (AYV-01): a constituição declarada e a tendência de hoje. */
+export interface MeuAyurveda {
+  prakriti: string | null;
+  tendencia: { dosha: string; sinais: string[] } | null;
+  respondidoNaSemana: boolean;
+}
+
+export function buscarMeuAyurveda(dia = diaDeHoje()): Promise<MeuAyurveda> {
+  return chamar<MeuAyurveda>(`/ayurveda/meu?dia=${dia}`);
+}
+
+/** O check-in semanal (AYV-02). Sono e energia vêm do diário, e não daqui. */
+export interface RespostasSemanais {
+  apetite: string;
+  intestino: string;
+  sinais: string[];
+}
+
+export function enviarCheckinSemanal(
+  respostas: RespostasSemanais,
+  dia = diaDeHoje(),
+): Promise<unknown> {
+  return chamar('/ayurveda/checkin-semanal', {
+    metodo: 'PUT',
+    corpo: { dia, ...respostas },
+  });
+}
+
 /**
  * Como o dosha aparece escrito na tela.
  *

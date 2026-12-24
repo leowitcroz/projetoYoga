@@ -1,9 +1,10 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { ayurvedaHoje } from '@life/motor';
+import { ayurvedaHoje, sinaisAyurvedicos } from '@life/motor';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CheckinService } from '../checkin/checkin.service.js';
 import { ConfigDoMotorService } from '../comum/config-do-motor.service.js';
-import { paraCheckin, paraContexto } from '../hoje/tradutor.js';
+import { CHECKIN_NEUTRO, paraCheckin, paraContexto } from '../hoje/tradutor.js';
+import { montarMeuAyurveda, type MeuAyurveda } from './meu-ayurveda.js';
 import { SemanalService } from './semanal.service.js';
 
 /** O que o cartão da tela precisa — sem a explicação inteira. */
@@ -136,6 +137,37 @@ export class AyurvedaService {
     );
 
     return leitura?.orientacaoId ?? null;
+  }
+
+  /**
+   * "Meu Ayurveda" (AYV-01).
+   *
+   * A constituição declarada e a tendência de hoje, lado a lado e separadas.
+   * Os sinais vêm do mesmo lugar da recomendação — o motor —, para a tela não
+   * contar uma história e a Home, outra.
+   */
+  async meu(usuarioId: string, dia: string): Promise<MeuAyurveda> {
+    const [perfil, checkin, semanal] = await Promise.all([
+      this.prisma.onboardingProfile.findUnique({ where: { userId: usuarioId } }),
+      this.checkins.buscarDoDia(usuarioId, dia),
+      this.semanal.paraOMotor(usuarioId, dia),
+    ]);
+
+    const contexto = paraContexto({
+      perfil,
+      // Como na etapa 8: esta leitura não usa condição de saúde, e carregá-la
+      // aqui só faria dado sensível circular sem uso (PRIV-01).
+      saude: null,
+      checkin: checkin ? paraCheckin(checkin) : CHECKIN_NEUTRO,
+      historico: [],
+      ayurvedaSemanal: semanal,
+    });
+
+    return montarMeuAyurveda({
+      constituicao: perfil?.constituicao ?? null,
+      sinais: sinaisAyurvedicos(contexto),
+      respondidoNaSemana: semanal !== null,
+    });
   }
 
   /** A explicação inteira, para a tela "Entenda por quê". */

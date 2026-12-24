@@ -172,6 +172,25 @@ export function paraCheckin(linha: LinhaDeCheckin): Checkin {
   };
 }
 
+/**
+ * Um check-in sem nada a relatar.
+ *
+ * Serve às telas que leem sinais fora do fluxo da Home — "Meu Ayurveda" é a
+ * primeira — e precisam de um contexto completo mesmo antes do check-in do
+ * dia. Nenhuma destas respostas aciona sinal nenhum: o que aparecer veio de
+ * outra fonte, e não deste preenchimento.
+ */
+export const CHECKIN_NEUTRO: Checkin = {
+  sono: 'razoavel',
+  energia: 'media',
+  corpo: 'normal',
+  dor: 'nenhuma',
+  estresse: 'tranquilo',
+  digestao: 'normal',
+  humor: 'equilibrado',
+  tempo: 30,
+};
+
 export interface DadosDoContexto {
   perfil: {
     objetivoPrincipal: string | null;

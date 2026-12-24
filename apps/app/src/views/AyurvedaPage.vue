@@ -13,14 +13,14 @@
               <ion-icon :icon="chevronBackOutline" />
             </button>
 
-            <ol class="passos" :aria-label="rotuloPasso">
+            <ol v-if="!refazendo" class="passos" :aria-label="rotuloPasso">
               <li v-for="i in total" :key="i" class="ponto" :class="{ feito: i <= passo }"></li>
             </ol>
 
-            <button type="button" class="pular" @click="pular">Pular</button>
+            <button v-if="!refazendo" type="button" class="pular" @click="pular">Pular</button>
           </header>
 
-          <p class="passo-texto">Passo {{ passo }} de {{ total }}</p>
+          <p v-if="!refazendo" class="passo-texto">Passo {{ passo }} de {{ total }}</p>
 
           <h1 class="titulo">Conheça seu<br />perfil ayurvédico</h1>
           <!-- AYU-001: estimativa, não diagnóstico. "Descobrir sua
@@ -76,7 +76,7 @@
           </ul>
 
           <button type="button" class="continuar" @click="continuar">
-            Continuar
+            {{ refazendo ? 'Salvar' : 'Continuar' }}
             <ion-icon :icon="arrowForwardOutline" aria-hidden="true" />
           </button>
         </section>
@@ -88,18 +88,27 @@
 <script setup lang="ts">
 import { IonContent, IonIcon, IonPage } from '@ionic/vue';
 import { arrowForwardOutline, chevronBackOutline } from 'ionicons/icons';
-import { computed, ref } from 'vue';
-import { useRouter } from 'vue-router';
+import { computed, onMounted, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import iconeEquilibrio from '@/assets/icones/ayurveda/equilibrio.png';
 import iconeEvidente from '@/assets/icones/ayurveda/evidente.png';
 import iconeKapha from '@/assets/icones/ayurveda/kapha.png';
 import iconeLeve from '@/assets/icones/ayurveda/leve.png';
 import iconePitta from '@/assets/icones/ayurveda/pitta.png';
 import iconeVata from '@/assets/icones/ayurveda/vata.png';
+import { buscarPerfilCompleto, salvarPerfil } from '@/servicos/eu';
 import { guardarPasso } from '@/servicos/respostas';
 
-// Passo 4 do cadastro. Só aparece na primeira vez que a pessoa entra.
+/**
+ * Passo 4 do cadastro — e, com `?refazer=1`, a avaliação refeita a partir de
+ * "Meu Ayurveda" (AYV-04).
+ *
+ * É a mesma tela porque são as mesmas perguntas e o mesmo aviso de que isto é
+ * estimativa, não laudo. O que muda é o destino da resposta.
+ */
 const router = useRouter();
+const rota = useRoute();
+const refazendo = computed(() => rota.query.refazer === '1');
 const passo = 4;
 const total = 6;
 const rotuloPasso = computed(() => 'Passo ' + passo + ' de ' + total);
@@ -160,12 +169,29 @@ function pular() {
 }
 
 async function continuar() {
+  if (refazendo.value) {
+    await salvarPerfil({
+      constituicao: constituicao.value || null,
+      estadoAtual: estadoAtual.value || null,
+    });
+    await router.push('/tabs/ayurveda/meu');
+    return;
+  }
+
   await guardarPasso(4, {
     constituicao: constituicao.value || undefined,
     estadoAtual: estadoAtual.value || undefined,
   });
   router.push('/onboarding/preferencias');
 }
+
+onMounted(async () => {
+  if (!refazendo.value) return;
+
+  const perfil = await buscarPerfilCompleto();
+  constituicao.value = perfil.constituicao ?? '';
+  estadoAtual.value = perfil.estadoAtual ?? '';
+});
 </script>
 
 <style scoped>

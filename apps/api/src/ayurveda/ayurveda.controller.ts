@@ -41,6 +41,12 @@ export class AyurvedaController {
     return this.semanal.buscar(usuarioId, dados.dia);
   }
 
+  /** AYV-01 — "Meu Ayurveda": a constituição declarada e a tendência de hoje. */
+  @Get('meu')
+  meu(@UsuarioId() usuarioId: string, @Query() dados: DiaDto) {
+    return this.ayurveda.meu(usuarioId, dados.dia);
+  }
+
   @Get('orientacoes/:id')
   orientacao(@Param('id') id: string) {
     return this.ayurveda.orientacao(id);

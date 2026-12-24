@@ -48,6 +48,8 @@ const routes: RouteRecordRaw[] = [
       },
       { path: 'ayurveda', component: () => import('@/views/AyurvedaHojePage.vue') },
       { path: 'ayurveda/orientacao/:id', component: () => import('@/views/OrientacaoPage.vue') },
+      { path: 'ayurveda/meu', component: () => import('@/views/MeuAyurvedaPage.vue') },
+      { path: 'ayurveda/semanal', component: () => import('@/views/CheckinSemanalPage.vue') },
       { path: 'cozinha', component: () => import('@/views/CozinhaPage.vue') },
       { path: 'cozinha/receitas', component: () => import('@/views/ReceitasPage.vue') },
       { path: 'cozinha/receita/:id', component: () => import('@/views/ReceitaPage.vue') },

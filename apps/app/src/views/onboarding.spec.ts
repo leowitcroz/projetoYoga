@@ -14,6 +14,9 @@ const back = vi.fn();
 
 vi.mock('vue-router', () => ({
   useRouter: () => ({ push, back }),
+  // A tela do passo 4 lê a rota para saber se está refazendo a avaliação
+  // (AYV-04). No cadastro, a consulta vem vazia.
+  useRoute: () => ({ query: {} }),
 }));
 
 import OnboardingPage from './OnboardingPage.vue';

@@ -486,6 +486,29 @@ describe('Ayurveda hoje (e2e)', () => {
       expect(home.body.ayurvedaHoje?.confianca).toBe(3);
     });
 
+    it('AYV-01: "Meu Ayurveda" separa a constituição declarada da tendência de hoje', async () => {
+      await responder({
+        dia: quarta,
+        apetite: 'intensa',
+        intestino: 'normal',
+        sinais: ['calor', 'azia'],
+      }).expect(200);
+
+      const meu = await pedir(`/ayurveda/meu?dia=${quarta}`, token).expect(200);
+
+      expect(meu.body.tendencia).toMatchObject({ dosha: 'pitta' });
+      expect(meu.body.tendencia.sinais).toHaveLength(3);
+      expect(meu.body.respondidoNaSemana).toBe(true);
+      // AYU-001: contagem inteira, nunca porcentagem.
+      expect(JSON.stringify(meu.body)).not.toMatch(/%/);
+    });
+
+    it('AYV-01: quem não respondeu nada não recebe tendência inventada', async () => {
+      const meu = await pedir('/ayurveda/meu?dia=2027-03-01', tokenSemPerfil).expect(200);
+
+      expect(meu.body).toEqual({ prakriti: null, tendencia: null, respondidoNaSemana: false });
+    });
+
     it('PRIV-01: sem consentimento de saúde, nem grava nem lê', async () => {
       await responder(
         { dia: quarta, apetite: 'intensa', intestino: 'solto', sinais: [] },

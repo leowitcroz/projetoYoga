@@ -84,6 +84,18 @@
             Leitura orientada pelo seu perfil: {{ NOME_DO_DOSHA[hoje.dosha] ?? hoje.dosha }}.
           </p>
 
+          <!-- AYV-01 e AYV-02: o perfil ayurvédico e o check-in da semana
+               moram a um toque da leitura do dia. -->
+          <button
+            type="button"
+            class="atalho"
+            data-acao="meu-ayurveda"
+            @click="router.push('/tabs/ayurveda/meu')"
+          >
+            Meu Ayurveda
+            <ion-icon :icon="arrowForwardOutline" aria-hidden="true" />
+          </button>
+
           <p class="rodape-nota">
             O Ayurveda é uma leitura tradicional. Nada aqui substitui avaliação médica.
           </p>
@@ -299,6 +311,22 @@ function abrirOrientacao() {
   font-size: 0.86rem;
   line-height: 1.5;
   color: var(--life-texto-suave);
+}
+
+.atalho {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  justify-content: center;
+  margin-top: 14px;
+  padding: 12px;
+  border: 1px solid rgba(14, 48, 80, 0.15);
+  border-radius: 999px;
+  background: #fff;
+  font-size: 0.92rem;
+  color: var(--life-azul);
+  cursor: pointer;
 }
 
 .rodape-nota {

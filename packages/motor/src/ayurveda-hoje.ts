@@ -123,7 +123,7 @@ export function ayurvedaHoje(
   const porDosha = sinaisAyurvedicos(contexto);
   if (porDosha.length === 0) return undefined;
 
-  const vencedor = eleger(porDosha, contexto.perfil.constituicao);
+  const vencedor = elegerDosha(porDosha, contexto.perfil.constituicao);
   if (vencedor.sinais.length < config.ayurveda.sinaisParaConfiar) return undefined;
 
   // Sem orientação do dosha, a geral serve: ela não afirma dosha nenhum, então
@@ -141,7 +141,7 @@ export function ayurvedaHoje(
  * para isto que ela serve. Sem constituição, a ordem vata/pitta/kapha da
  * própria Matriz desempata, para a saída nunca depender da ordem do acervo.
  */
-function eleger(
+export function elegerDosha(
   porDosha: { dosha: string; sinais: string[] }[],
   constituicao: string | undefined,
 ): { dosha: string; sinais: string[] } {
