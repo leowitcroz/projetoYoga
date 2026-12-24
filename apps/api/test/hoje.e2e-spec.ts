@@ -257,6 +257,66 @@ describe('Prática de hoje (e2e)', () => {
     }
   });
 
+  /**
+   * HOME-04 — os cards secundários (MOT-15 a MOT-17).
+   *
+   * Até a Fase 4 o `/hoje` chamava `recomendarDia` sem `acervo`: as etapas 7,
+   * 8 e 9 e a camada de jornada existiam, testadas, e nunca rodavam.
+   */
+  describe('HOME-04: os cards secundários', () => {
+    it('a resposta traz os cards que o acervo sustenta', async () => {
+      const resposta = await request(app.getHttpServer())
+        .get(`/hoje?dia=${hoje}`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+
+      // A jornada só depende do histórico, então vem sempre.
+      expect(resposta.body.jornada).toBeDefined();
+
+      // Receita: o seed da Cozinha põe 18 aprovadas no banco. A etapa 9
+      // devolve o ranking inteiro, não uma só — a tela corta.
+      expect(resposta.body.cozinhaHoje?.receitaIds?.length).toBeGreaterThan(0);
+      expect(resposta.body.cozinhaHoje?.excluidasPorAlergia).toBe(0);
+    });
+
+    it('AYU-001: a confiança do Ayurveda é contagem de sinais, nunca porcentagem', async () => {
+      const resposta = await request(app.getHttpServer())
+        .get(`/hoje?dia=${hoje}`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+
+      const ayurveda = resposta.body.ayurvedaHoje;
+      if (ayurveda) {
+        expect(Number.isInteger(ayurveda.confianca)).toBe(true);
+        expect(ayurveda.confianca).toBeGreaterThan(0);
+        expect(ayurveda.confianca).toBeLessThanOrEqual(8);
+      }
+    });
+
+    it('a aula já concluída não volta como Aprenda hoje', async () => {
+      // A etapa 7 não lê histórico de aula: quem filtra é quem monta o
+      // acervo. Sem isso o card trava na mesma aula para sempre.
+      const primeira = await request(app.getHttpServer())
+        .get(`/hoje?dia=${hoje}`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+
+      const aulaId = primeira.body.aprendaHoje?.aulaId as string | undefined;
+      if (!aulaId) return;
+
+      await prisma.lessonEvent.create({ data: { userId, lessonId: aulaId } });
+
+      const depois = await request(app.getHttpServer())
+        .get(`/hoje?dia=${hoje}`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+
+      expect(depois.body.aprendaHoje?.aulaId).not.toBe(aulaId);
+
+      await prisma.lessonEvent.deleteMany({ where: { userId, lessonId: aulaId } });
+    });
+  });
+
   it('não devolve recomendação para quem não está logado', async () => {
     await request(app.getHttpServer()).get(`/hoje?dia=${hoje}`).expect(401);
     await request(app.getHttpServer()).put('/checkin').send({ dia: hoje }).expect(401);

@@ -4,6 +4,7 @@ import type { Conteudo, PraticaRealizada, ResultadoDia } from '@life/shared';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CheckinService } from '../checkin/checkin.service.js';
 import { paraCheckin, paraConteudo, paraContexto, type LinhaDeConteudo } from './tradutor.js';
+import { montarAcervo } from './acervo.js';
 import { ConfigDoMotorService } from '../comum/config-do-motor.service.js';
 
 /**
@@ -28,12 +29,13 @@ export class HojeService {
       throw new NotFoundException('Faça o check-in de hoje para receber a recomendação');
     }
 
-    const [perfil, saude, catalogo, historico, diasComDor] = await Promise.all([
+    const [perfil, saude, catalogo, historico, diasComDor, acervo] = await Promise.all([
       this.prisma.onboardingProfile.findUnique({ where: { userId } }),
       this.buscarSaude(userId),
       this.prisma.content.findMany({ where: { status: 'APROVADO' } }),
       this.buscarHistorico(userId, dia),
       this.checkins.diasSeguidosComDor(userId, dia),
+      montarAcervo(this.prisma, userId),
     ]);
 
     const contexto = paraContexto({
@@ -50,7 +52,12 @@ export class HojeService {
     // compilada. É o que faz a edição do painel valer para a recomendação
     // seguinte, e o que torna verdadeira a `versaoConfig` que registramos.
     const config = await this.config.vigente();
-    const resultado = recomendarDia(contexto, conteudos, { agora, config });
+
+    // O `acervo` liga as etapas 7, 8 e 9 e a camada de jornada (MOT-15 a
+    // MOT-19). Até a Fase 4 ele não era passado, e as quatro — construídas e
+    // testadas na Fase 1 — não tinham chamador em produção: os cards
+    // secundários do HOME-04 simplesmente não existiam na resposta.
+    const resultado = recomendarDia(contexto, conteudos, { agora, config, acervo });
 
     await this.registrar(userId, dia, resultado);
     return resultado;
