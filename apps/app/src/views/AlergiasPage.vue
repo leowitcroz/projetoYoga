@@ -77,7 +77,9 @@ async function continuar() {
   erro.value = '';
   try {
     await guardarPasso(6, { alergias: escolhidas.value, alergiasRespondido: true });
-    router.push('/criar-conta');
+    // ONB-07 — o resumo vem antes da conta: conferir o perfil depois de criar
+    // login e senha seria conferir tarde demais.
+    router.push('/onboarding/resumo');
   } catch (problema) {
     erro.value = problema instanceof Error ? problema.message : 'Não foi possível salvar';
   } finally {

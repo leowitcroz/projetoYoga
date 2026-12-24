@@ -1,4 +1,5 @@
 import { reactive } from 'vue';
+import { ETAPAS, ULTIMO_PASSO } from '@/dados/onboarding';
 import { apagar, guardar, ler } from './armazenamento.js';
 
 /**
@@ -57,6 +58,25 @@ export async function guardarSaude(condicoes: string[]): Promise<void> {
   respostas.saude = { condicoes };
   respostas.onboarding.passoConcluido = Math.max(respostas.onboarding.passoConcluido ?? 0, 3);
   await guardar(CHAVE, { onboarding: respostas.onboarding, saude: respostas.saude });
+}
+
+/**
+ * ONB-08 — a rota da etapa a retomar, ou `null` quando não há o que retomar.
+ *
+ * Lê do aparelho e não só da memória: o caso do requisito é justamente o app
+ * ter sido fechado, e aí a memória desta sessão está vazia.
+ *
+ * Quem respondeu tudo recebe `null`: não sobrou etapa de onboarding, e para
+ * onde essa pessoa vai (criar conta, ou direto para a Home se já tem conta) é
+ * decisão de quem chama, não desta função.
+ */
+export async function passoEmQueParou(): Promise<string | null> {
+  await carregarRespostasSalvas();
+
+  const concluido = respostas.onboarding.passoConcluido ?? 0;
+  if (concluido <= 0 || concluido >= ULTIMO_PASSO) return null;
+
+  return ETAPAS.find((etapa) => etapa.passo === concluido + 1)?.rota ?? null;
 }
 
 /** Depois que a conta é criada, as respostas moram na API. */

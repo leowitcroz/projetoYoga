@@ -14,6 +14,7 @@ const routes: RouteRecordRaw[] = [
   { path: '/onboarding/ayurveda', component: () => import('@/views/AyurvedaPage.vue') },
   { path: '/onboarding/preferencias', component: () => import('@/views/PreferenciasPage.vue') },
   { path: '/onboarding/alergias', component: () => import('@/views/AlergiasPage.vue') },
+  { path: '/onboarding/resumo', component: () => import('@/views/ResumoDoPerfilPage.vue') },
   { path: '/criar-conta', component: () => import('@/views/CriarContaPage.vue') },
   { path: '/verificar-email', component: () => import('@/views/VerificarEmailPage.vue') },
   { path: '/redefinir-senha', component: () => import('@/views/RecuperarSenhaPage.vue') },

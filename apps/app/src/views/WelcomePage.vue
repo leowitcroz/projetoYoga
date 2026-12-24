@@ -12,8 +12,8 @@
         </header>
 
         <div class="acoes">
-          <button type="button" class="botao" @click="comecar">
-            Começar
+          <button type="button" class="botao" data-acao="comecar" @click="comecar">
+            {{ retomar ? 'Continuar de onde parei' : 'Começar' }}
             <ion-icon :icon="arrowForwardOutline" aria-hidden="true" />
           </button>
 
@@ -37,16 +37,33 @@
 <script setup lang="ts">
 import { IonContent, IonIcon, IonPage } from '@ionic/vue';
 import { arrowForwardOutline } from 'ionicons/icons';
+import { onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import logo from '@/assets/logo.png';
 import lotus from '@/assets/lotus.png';
+import { passoEmQueParou } from '@/servicos/respostas';
 
 const router = useRouter();
 
+/**
+ * ONB-08 — a etapa a retomar, quando o app fechou no meio do onboarding.
+ *
+ * O rótulo muda junto: um botão que diz "Começar" e abre a quinta tela parece
+ * defeito, e quem respondeu quatro telas precisa saber que elas não se
+ * perderam.
+ */
+const retomar = ref<string | null>(null);
+
+onMounted(async () => {
+  retomar.value = await passoEmQueParou();
+});
+
 // "Começar" é para quem ainda não tem conta: vai para as perguntas iniciais,
 // que só acontecem uma vez (CHK-06).
-function comecar() {
-  router.push('/onboarding');
+async function comecar() {
+  // Relê na hora do toque: a tela pode estar aberta desde antes de a pessoa
+  // responder alguma etapa em outra aba do navegador.
+  router.push((await passoEmQueParou()) ?? '/onboarding');
 }
 
 function entrar() {
