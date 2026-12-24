@@ -312,6 +312,23 @@ export interface ResultadoDia {
   ayurvedaHoje?: AyurvedaHoje;
   cozinhaHoje?: CozinhaHoje;
   jornada?: Jornada;
+  /**
+   * "Explore algo novo" (HOME-06).
+   *
+   * De modalidade diferente da principal e da alternativa. A
+   * `fatiaDeDescoberta` dos modificadores empurra o score de quem a pessoa
+   * nunca praticou, mas esse empurrão se dissolve no ranking: sem este campo,
+   * nada na resposta dizia qual item era o de descobrir. `undefined` quando o
+   * catálogo não tem uma terceira natureza para oferecer.
+   */
+  descoberta?: PraticaRecomendada;
+  /**
+   * CTX-004 — a pessoa já concluiu alguma prática hoje (HOME-05).
+   *
+   * Sai do próprio `historico`, não de um campo novo no contexto: a
+   * informação já estava lá, e duplicá-la deixaria as duas podendo divergir.
+   */
+  jaPraticouHoje: boolean;
   auditoria: Auditoria;
 }
 

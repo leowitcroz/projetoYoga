@@ -88,7 +88,10 @@ export function aplicarModificadores(
     aplicados.push({
       regra: 'MOD-repeticao-ontem',
       pontos: modificadores.repeticaoOntem,
-      motivo: 'Você praticou isto ontem',
+      // A faixa pega hoje (0 dias) e ontem (1). Dizer "ontem" para quem
+      // praticou de manhã e abriu a Home à tarde é um texto que o app sabe
+      // ser falso, e a seção 9 não aceita isso.
+      motivo: maisRecente === 0 ? 'Você já praticou isto hoje' : 'Você praticou isto ontem',
     });
   } else if (maisRecente <= 3) {
     aplicados.push({

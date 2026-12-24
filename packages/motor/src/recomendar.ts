@@ -19,6 +19,7 @@ import { aprendaHoje } from './aprenda-hoje.js';
 import { ayurvedaHoje } from './ayurveda-hoje.js';
 import { cozinhaHoje } from './cozinha-hoje.js';
 import { planejarJornada } from './jornada.js';
+import { descobertaDoDia } from './descoberta.js';
 
 export interface OpcoesDoMotor {
   /** Relógio de referência. Recebido de fora para o motor ser determinístico. */
@@ -57,6 +58,7 @@ export function recomendarDia(
 ): ResultadoDia {
   const config = opcoes.config ?? CONFIG_V1;
   const agora = opcoes.agora ?? new Date();
+  const hoje = diaDe(agora);
   const periodo = periodoDoDia(agora);
 
   // Etapa 1 — segurança. Nada volta depois daqui (SEG-R01).
@@ -112,6 +114,13 @@ export function recomendarDia(
   const escolhida = principal ? montar(principal, contexto, estado) : undefined;
   const acervo = opcoes.acervo;
 
+  // HOME-06 — a sugestão de explorar, de natureza diferente das duas que já
+  // estão na tela. A semente prende a escolha ao par pessoa + dia: a `semente`
+  // das opções é o que identifica a pessoa (o contexto não carrega id, e não
+  // vai carregar: o motor não precisa saber quem é), e o dia vem do relógio.
+  const naTela = [principal, alternativa].filter((item) => item !== undefined);
+  const descoberta = descobertaDoDia(elegiveis, naTela, `${opcoes.semente ?? 0}:${hoje}`);
+
   return {
     principal: escolhida,
     alternativa: alternativa ? montar(alternativa, contexto, estado) : undefined,
@@ -127,8 +136,18 @@ export function recomendarDia(
     cozinhaHoje: acervo?.receitas && cozinhaHoje(contexto, acervo.receitas, config, agora),
     // A jornada não tem acervo para faltar: roda sempre (MOT-19).
     jornada: planejarJornada(contexto, config, agora),
+    descoberta: descoberta ? montar(descoberta, contexto, estado) : undefined,
+    // CTX-004 — sai do histórico, que já traz a prática de hoje.
+    jaPraticouHoje: contexto.historico.some((item) => item.dia === hoje),
     auditoria,
   };
+}
+
+/** O dia do relógio do aparelho, no formato que o histórico usa. */
+function diaDe(agora: Date): string {
+  const mes = String(agora.getMonth() + 1).padStart(2, '0');
+  const dia = String(agora.getDate()).padStart(2, '0');
+  return `${agora.getFullYear()}-${mes}-${dia}`;
 }
 
 /**

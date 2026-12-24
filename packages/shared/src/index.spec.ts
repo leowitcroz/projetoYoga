@@ -96,6 +96,7 @@ describe('resultados das etapas 7 a 9 e da jornada', () => {
   it('os quatro resultados chegam no ResultadoDia pelos nomes combinados', () => {
     const resultado: ResultadoDia = {
       estadoFuncional: 'disponibilidade',
+      jaPraticouHoje: false,
       auditoria: {
         versaoConfig: 'v1',
         estadoFuncional: 'disponibilidade',
@@ -123,6 +124,7 @@ describe('resultados das etapas 7 a 9 e da jornada', () => {
   it('os quatro campos são opcionais: sem acervo, o resultado continua válido', () => {
     const semAcervo: ResultadoDia = {
       estadoFuncional: 'tensao',
+      jaPraticouHoje: false,
       auditoria: {
         versaoConfig: 'v1',
         estadoFuncional: 'tensao',
