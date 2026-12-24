@@ -35,6 +35,36 @@ const rotas: RouteRecordRaw[] = [
     meta: { protegida: true },
   },
   {
+    path: '/receitas',
+    component: () => import('./telas/ListaDeReceitas.vue'),
+    meta: { protegida: true },
+  },
+  {
+    path: '/receitas/nova',
+    component: () => import('./telas/FichaDaReceita.vue'),
+    meta: { protegida: true },
+  },
+  {
+    path: '/receitas/:id',
+    component: () => import('./telas/FichaDaReceita.vue'),
+    meta: { protegida: true },
+  },
+  {
+    path: '/orientacoes',
+    component: () => import('./telas/ListaDeOrientacoes.vue'),
+    meta: { protegida: true },
+  },
+  {
+    path: '/orientacoes/nova',
+    component: () => import('./telas/FichaDaOrientacao.vue'),
+    meta: { protegida: true },
+  },
+  {
+    path: '/orientacoes/:id',
+    component: () => import('./telas/FichaDaOrientacao.vue'),
+    meta: { protegida: true },
+  },
+  {
     path: '/cozinha',
     component: () => import('./telas/TaxonomiaDaCozinha.vue'),
     meta: { protegida: true },
