@@ -1,5 +1,6 @@
 import type {
   Checkin,
+  CheckinSemanalAyurveda,
   CondicaoDeSaude,
   Conteudo,
   ContextoUsuario,
@@ -185,6 +186,14 @@ export interface DadosDoContexto {
   checkin: Checkin;
   historico: PraticaRealizada[];
   diasSeguidosComDor?: number;
+  /**
+   * O check-in semanal de Ayurveda da semana pedida (AYV-02).
+   *
+   * É dado de saúde, e quem aplica a trava do consentimento é o
+   * `SemanalService.paraOMotor`, que devolve `null` a quem não consentiu —
+   * um portão só, no lugar onde o dado é lido do banco (PRIV-01).
+   */
+  ayurvedaSemanal?: CheckinSemanalAyurveda | null;
 }
 
 /**
@@ -230,6 +239,7 @@ export function paraContexto(dados: DadosDoContexto): ContextoUsuario {
     checkin: dados.checkin,
     historico: dados.historico,
     diasSeguidosComDor: dados.diasSeguidosComDor,
+    ayurvedaSemanal: dados.ayurvedaSemanal ?? undefined,
   };
 }
 

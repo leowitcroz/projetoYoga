@@ -2,6 +2,7 @@ import { ForbiddenException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { RespostasOnboardingDto, RespostasSaudeDto } from '../auth/dto/registro.dto.js';
 import { perfilParaBanco } from './perfil-para-banco.js';
+import { consentiuComSaude } from '../privacidade/consentimento-de-saude.js';
 
 @Injectable()
 export class OnboardingService {
@@ -77,12 +78,7 @@ export class OnboardingService {
    * a mesma, e assim não há como uma das duas ficar para trás.
    */
   private async exigirConsentimento(userId: string): Promise<void> {
-    const consentimento = await this.prisma.consent.findFirst({
-      where: { userId, tipo: 'SAUDE', aceito: true },
-      orderBy: { criadoEm: 'desc' },
-    });
-
-    if (!consentimento) {
+    if (!(await consentiuComSaude(this.prisma, userId))) {
       throw new ForbiddenException('É preciso consentir com o uso dos dados de saúde');
     }
   }

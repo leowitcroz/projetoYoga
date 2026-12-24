@@ -21,26 +21,25 @@ interface LeituraDeSinal {
 }
 
 /**
- * Os sinais que o app consegue ler hoje.
+ * Os sinais do Bloco 4, e de onde cada um vem.
  *
- * A Matriz lista AYU-002 a AYU-009 como sinais de estado e de agni. O check-in
- * diário pergunta sono, energia, corpo, dor, estresse, digestão e humor — e é
- * só isso. Então cinco linhas do Bloco 4 ficam sem fonte de dado:
+ * A Matriz lista AYU-002 a AYU-009 e marca cada linha como diária ou semanal.
+ * O check-in diário pergunta sono, energia, corpo, dor, estresse, digestão e
+ * humor; o check-in semanal de Ayurveda (AYV-02) pergunta apetite, intestino e
+ * os sinais que a pessoa reconhece em si. Juntos, cobrem as oito linhas:
  *
- *   AYU-003 (ressecamento)        → vata  — ninguém pergunta
- *   AYU-004 (calor excessivo)     → pitta — ninguém pergunta
- *   AYU-005 (azia/queimação)      → pitta — ninguém pergunta
- *   AYU-007 (fome irregular)      → vata  — ninguém pergunta
- *   AYU-008 (fome muito intensa)  → pitta — ninguém pergunta
+ *   AYU-002 (inquietação)         → vata  — diário
+ *   AYU-003 (ressecamento)        → vata  — semanal
+ *   AYU-004 (calor excessivo)     → pitta — semanal
+ *   AYU-005 (azia/queimação)      → pitta — semanal
+ *   AYU-006 (peso/lentidão)       → kapha — diário
+ *   AYU-007 (fome irregular)      → vata  — semanal
+ *   AYU-008 (fome muito intensa)  → pitta — semanal
+ *   AYU-009 (peso após refeição)  → kapha — diário
  *
- * A Matriz marca esses sinais como "Semanal", e a fonte prevista para eles é o
- * check-in semanal de Ayurveda — o F5.2, que ainda não existe. Enquanto não
- * existir, **pitta não tem nenhuma fonte** e nunca é escolhido. Isso está preso
- * por um teste (`pitta ainda não tem fonte de dado no app`), que vai falhar no
- * dia em que a fonte chegar, em vez de deixar a lacuna passar em silêncio.
- *
- * O mecanismo fica pronto para receber as linhas que faltam, como o MOT-13 e o
- * MOT-14 ficaram prontos com a lista de alerta vazia.
+ * Quem não respondeu o semanal fica com os três diários, e pitta volta a ser
+ * inalcançável para essa pessoa — o que é correto: sem a resposta, não há sinal
+ * nenhum a afirmar.
  */
 const SINAIS: LeituraDeSinal[] = [
   {
@@ -55,6 +54,36 @@ const SINAIS: LeituraDeSinal[] = [
     id: 'AYU-006',
     dosha: 'kapha',
     presente: ({ checkin }) => checkin.corpo === 'cansado' || checkin.energia === 'baixa',
+  },
+  {
+    // "Ressecamento" (semanal).
+    id: 'AYU-003',
+    dosha: 'vata',
+    presente: ({ ayurvedaSemanal }) => ayurvedaSemanal?.intestino === 'ressecado',
+  },
+  {
+    // "Calor excessivo" (semanal).
+    id: 'AYU-004',
+    dosha: 'pitta',
+    presente: ({ ayurvedaSemanal }) => ayurvedaSemanal?.sinais.includes('calor') === true,
+  },
+  {
+    // "Azia ou queimação" (semanal).
+    id: 'AYU-005',
+    dosha: 'pitta',
+    presente: ({ ayurvedaSemanal }) => ayurvedaSemanal?.sinais.includes('azia') === true,
+  },
+  {
+    // "Fome irregular" (semanal).
+    id: 'AYU-007',
+    dosha: 'vata',
+    presente: ({ ayurvedaSemanal }) => ayurvedaSemanal?.apetite === 'irregular',
+  },
+  {
+    // "Fome muito intensa" (semanal).
+    id: 'AYU-008',
+    dosha: 'pitta',
+    presente: ({ ayurvedaSemanal }) => ayurvedaSemanal?.apetite === 'intensa',
   },
   {
     // "Peso após refeição".

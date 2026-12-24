@@ -33,6 +33,9 @@ const COMPLETAS: LinhasDoTitular = {
     passoConcluido: 6,
   },
   condicoes: ['ansiedade'],
+  ayurvedaSemanal: [
+    { semana: '2026-W52', apetite: 'intensa', intestino: 'solto', sinais: ['azia'] },
+  ],
   consentimentoDeSaude: true,
   consentimentos: [
     { tipo: 'PRIVACIDADE', aceito: true, versao: '2026-09-10', criadoEm: new Date('2026-09-10') },
@@ -105,6 +108,17 @@ describe('montarExportacao (EU-05)', () => {
 
     expect(semConsentimento.perfil).not.toHaveProperty('constituicao');
     expect(JSON.stringify(semConsentimento)).not.toMatch(/vata/);
+  });
+
+  it('AYV-02: o check-in semanal de Ayurveda é saúde, e sai no bloco de saúde', () => {
+    const pacote = montarExportacao(COMPLETAS);
+
+    expect(pacote.saude?.ayurvedaSemanal).toEqual([
+      { semana: '2026-W52', apetite: 'intensa', intestino: 'solto', sinais: ['azia'] },
+    ]);
+    // E não vaza por fora do bloco: quem revogou não recebe nada disto.
+    const semConsentimento = montarExportacao({ ...COMPLETAS, consentimentoDeSaude: false });
+    expect(JSON.stringify(semConsentimento)).not.toContain('2026-W52');
   });
 
   it('o pacote diz quando foi gerado e sob qual versão da política', () => {

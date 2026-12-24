@@ -30,6 +30,7 @@ model User {
   perfil         OnboardingProfile?
   saude          HealthProfile?
   checkins       DailyCheckin[]
+  ayurvedaSemanal AyurvedaWeeklyCheckin[]
   recomendacoes  Recommendation[]
   conteudos      Content[]
   /// ADM-07: o que esta pessoa cadastrou na cozinha e na aba Ayurveda.
@@ -645,6 +646,34 @@ model DailyCheckin {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, dia])
+}
+
+/// Check-in semanal de Ayurveda (AYV-02).
+///
+/// Dado de saúde: entra no motor só com consentimento ativo (PRIV-01), e sai
+/// junto quando a pessoa manda apagar os dados de saúde (EU-05).
+///
+/// Uma linha por semana ISO: responder de novo na mesma semana corrige a
+/// resposta, em vez de criar uma segunda.
+model AyurvedaWeeklyCheckin {
+  id     String @id @default(uuid())
+  userId String
+  /// Semana ISO, "AAAA-Www" (segunda a domingo).
+  semana String
+
+  /// irregular | normal | intensa
+  apetite String
+  /// ressecado | normal | solto
+  intestino String
+  /// Sinais predominantes da semana: calor, azia.
+  sinais String[]
+
+  criadoEm     DateTime @default(now())
+  atualizadoEm DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, semana])
 }
 
 /// Recomendação entregue, com a auditoria do motor (MOT-10).

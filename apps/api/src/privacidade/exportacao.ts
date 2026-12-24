@@ -39,6 +39,8 @@ export interface LinhasDoTitular {
     passoConcluido: number;
   } | null;
   condicoes: string[];
+  /** Check-ins semanais de Ayurveda (AYV-02) — também são dado de saúde. */
+  ayurvedaSemanal: Record<string, unknown>[];
   consentimentoDeSaude: boolean;
   consentimentos: { tipo: string; aceito: boolean; versao: string; criadoEm: Date }[];
   checkins: Record<string, unknown>[];
@@ -65,6 +67,7 @@ export interface DadosDoTitular {
     alergias: string[];
     constituicao: string | null;
     estadoAtual: string | null;
+    ayurvedaSemanal: Record<string, unknown>[];
   } | null;
   consentimentos: { tipo: string; aceito: boolean; versao: string; criadoEm: string }[];
   checkins: Record<string, unknown>[];
@@ -109,6 +112,7 @@ export function montarExportacao(linhas: LinhasDoTitular): DadosDoTitular {
           alergias: perfil?.alergias ?? [],
           constituicao: perfil?.constituicao ?? null,
           estadoAtual: perfil?.estadoAtual ?? null,
+          ayurvedaSemanal: linhas.ayurvedaSemanal,
         }
       : null,
 

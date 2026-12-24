@@ -163,6 +163,14 @@ describe('Privacidade (e2e)', () => {
           tempo: 20,
         })
         .expect(200);
+
+      // AYV-02 — o check-in semanal é dado de saúde como os outros: tem de
+      // sair no pacote e sumir quando a pessoa manda apagar.
+      await request(app.getHttpServer())
+        .put('/ayurveda/checkin-semanal')
+        .set('Authorization', `Bearer ${titular.accessToken}`)
+        .send({ dia, apetite: 'intensa', intestino: 'solto', sinais: ['azia'] })
+        .expect(200);
     });
 
     afterAll(async () => {
@@ -182,6 +190,13 @@ describe('Privacidade (e2e)', () => {
       expect(resposta.body.conta.email).toBe(emailDoTitular);
       expect(resposta.body.checkins).toHaveLength(1);
       expect(resposta.body.saude).toMatchObject({ condicoes: ['ansiedade'], alergias: ['gluten'] });
+    });
+
+    it('AYV-02: o pacote traz o check-in semanal, dentro do bloco de saúde', async () => {
+      const resposta = await comoTitular('/privacidade/meus-dados').expect(200);
+
+      expect(resposta.body.saude.ayurvedaSemanal).toHaveLength(1);
+      expect(resposta.body.saude.ayurvedaSemanal[0]).toMatchObject({ apetite: 'intensa' });
     });
 
     it('EU-05: o pacote não traz o hash da senha', async () => {
@@ -224,6 +239,30 @@ describe('Privacidade (e2e)', () => {
       // O aceite do cadastro e a revogação de agora: some o dado, não o
       // registro de que houve consentimento e de que ele foi retirado.
       expect(todos.length).toBeGreaterThanOrEqual(2);
+    });
+
+    it('PRIV-01: revogado o consentimento, não dá para gravar saúde de novo', async () => {
+      // A revogação é uma linha nova com `aceito: false`. Três serviços
+      // procuravam o consentimento mais recente **entre os aceitos**, e por
+      // isso encontravam o do cadastro para sempre: quem apagou os dados de
+      // saúde voltaria a ter saúde gravada sem consentir de novo.
+      await request(app.getHttpServer())
+        .put('/onboarding/saude')
+        .set('Authorization', `Bearer ${titular.accessToken}`)
+        .send({ condicoes: ['ansiedade'] })
+        .expect(403);
+
+      await request(app.getHttpServer())
+        .get('/onboarding/saude')
+        .set('Authorization', `Bearer ${titular.accessToken}`)
+        .expect(403);
+    });
+
+    it('AYV-02: o check-in semanal de Ayurveda também é apagado', async () => {
+      // Foi gravado no `beforeAll` e saiu no pacote baixado no primeiro teste.
+      const sobrou = await prisma.ayurvedaWeeklyCheckin.count({ where: { userId: titular.id } });
+
+      expect(sobrou).toBe(0);
     });
 
     it('MOT-12: depois de apagar a saúde, a recomendação fica conservadora', async () => {

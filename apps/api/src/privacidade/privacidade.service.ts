@@ -62,6 +62,7 @@ export class PrivacidadeService implements OnModuleInit {
       conta,
       perfil,
       saude,
+      ayurvedaSemanal,
       consentimentoDeSaude,
       consentimentos,
       checkins,
@@ -81,6 +82,7 @@ export class PrivacidadeService implements OnModuleInit {
       }),
       this.prisma.onboardingProfile.findUnique({ where: { userId } }),
       this.prisma.healthProfile.findUnique({ where: { userId } }),
+      this.prisma.ayurvedaWeeklyCheckin.findMany({ where: { userId }, orderBy: { semana: 'asc' } }),
       this.prisma.consent.findFirst({
         where: { userId, tipo: 'SAUDE' },
         orderBy: { criadoEm: 'desc' },
@@ -96,6 +98,7 @@ export class PrivacidadeService implements OnModuleInit {
       conta,
       perfil,
       condicoes: saude?.condicoes ?? [],
+      ayurvedaSemanal: ayurvedaSemanal as unknown as Record<string, unknown>[],
       consentimentoDeSaude: consentimentoDeSaude?.aceito === true,
       consentimentos,
       checkins: checkins as unknown as Record<string, unknown>[],
@@ -124,6 +127,9 @@ export class PrivacidadeService implements OnModuleInit {
    */
   async apagarDadosDeSaude(userId: string): Promise<void> {
     await this.prisma.healthProfile.deleteMany({ where: { userId } });
+    // AYV-02: apetite e intestino dizem do corpo da pessoa tanto quanto uma
+    // condição marcada. Deixá-los para trás seria apagar pela metade.
+    await this.prisma.ayurvedaWeeklyCheckin.deleteMany({ where: { userId } });
     await this.prisma.onboardingProfile.updateMany({
       where: { userId },
       data: { alergias: [], alergiasRespondido: false, constituicao: null, estadoAtual: null },

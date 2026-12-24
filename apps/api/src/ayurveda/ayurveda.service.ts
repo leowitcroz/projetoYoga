@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { CheckinService } from '../checkin/checkin.service.js';
 import { ConfigDoMotorService } from '../comum/config-do-motor.service.js';
 import { paraCheckin, paraContexto } from '../hoje/tradutor.js';
+import { SemanalService } from './semanal.service.js';
 
 /** O que o cartão da tela precisa — sem a explicação inteira. */
 const RESUMO_DA_ORIENTACAO = {
@@ -42,6 +43,7 @@ export class AyurvedaService {
     private readonly prisma: PrismaService,
     private readonly checkins: CheckinService,
     private readonly config: ConfigDoMotorService,
+    private readonly semanal: SemanalService,
   ) {}
 
   /**
@@ -102,13 +104,16 @@ export class AyurvedaService {
     const checkin = await this.checkins.buscarDoDia(usuarioId, dia);
     if (!checkin) return null;
 
-    const [perfil, orientacoes, config] = await Promise.all([
+    const [perfil, orientacoes, config, ayurvedaSemanal] = await Promise.all([
       this.prisma.onboardingProfile.findUnique({ where: { userId: usuarioId } }),
       this.prisma.ayurvedaGuidance.findMany({
         where: { ativo: true, status: 'APROVADO' },
         select: { id: true, dosha: true },
       }),
       this.config.vigente(),
+      // A aba e a Home leem o mesmo check-in semanal: ler um dos dois sem o
+      // outro é como as duas telas divergiam antes do conserto do MOT-16.
+      this.semanal.paraOMotor(usuarioId, dia),
     ]);
 
     const contexto = paraContexto({
@@ -119,6 +124,7 @@ export class AyurvedaService {
       saude: null,
       checkin: paraCheckin(checkin),
       historico: [],
+      ayurvedaSemanal,
     });
 
     // `sinais` vazio: a coluna não existe em `AyurvedaGuidance` — a mesma

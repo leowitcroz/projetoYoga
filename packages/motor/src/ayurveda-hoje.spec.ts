@@ -55,30 +55,61 @@ describe('sinaisAyurvedicos', () => {
   });
 
   /**
-   * Este teste existe para falhar no dia em que pitta ganhar fonte de dado.
+   * O check-in semanal (AYV-02) é a fonte que faltava a pitta.
    *
-   * Os sinais de pitta da Matriz — AYU-004 (calor excessivo), AYU-005 (azia) e
-   * AYU-008 (fome muito intensa) — não são perguntados em lugar nenhum do app:
-   * o check-in diário tem sono, energia, corpo, dor, estresse, digestão e
-   * humor, e mais nada. A fonte prevista é o check-in semanal de Ayurveda, que
-   * é o F5.2 e ainda não existe. Enquanto não existir, pitta é inalcançável, e
-   * isso precisa estar escrito num teste e não só num comentário.
+   * Até a Fase 5, os sinais AYU-003, AYU-004, AYU-005, AYU-007 e AYU-008 não
+   * tinham de onde vir: o check-in diário pergunta sono, energia, corpo, dor,
+   * estresse, digestão e humor, e nada disso é apetite, intestino, calor ou
+   * azia. Pitta era inalcançável, e havia um teste aqui provando isso.
    */
-  it('pitta ainda não tem fonte de dado no app (F5.2 pendente)', () => {
-    const todosOsCheckins = [
-      { sono: 'ruim' },
-      { energia: 'alta' },
-      { corpo: 'disposto' },
-      { dor: 'forte' as const, regiaoDaDor: 'cabeca' as const },
-      { estresse: 'alto' },
-      { digestao: 'leve' },
-      { humor: 'abatido' },
-    ] as const;
+  it('AYU-004, AYU-005 e AYU-008: o check-in semanal dá fonte a pitta', () => {
+    const contexto = contextoDeTeste({
+      ayurvedaSemanal: {
+        semana: '2026-W52',
+        apetite: 'intensa',
+        intestino: 'solto',
+        sinais: ['calor', 'azia'],
+      },
+    });
 
-    for (const checkin of todosOsCheckins) {
-      const sinais = sinaisAyurvedicos(contextoDeTeste({ checkin }));
-      expect(sinais.find((item) => item.dosha === 'pitta')).toBeUndefined();
-    }
+    const pitta = sinaisAyurvedicos(contexto).find((grupo) => grupo.dosha === 'pitta');
+
+    expect(pitta?.sinais).toEqual(['AYU-004', 'AYU-005', 'AYU-008']);
+  });
+
+  it('AYU-003 e AYU-007: ressecamento e fome irregular contam para vata', () => {
+    const contexto = contextoDeTeste({
+      ayurvedaSemanal: {
+        semana: '2026-W52',
+        apetite: 'irregular',
+        intestino: 'ressecado',
+        sinais: [],
+      },
+    });
+
+    const vata = sinaisAyurvedicos(contexto).find((grupo) => grupo.dosha === 'vata');
+
+    expect(vata?.sinais).toEqual(expect.arrayContaining(['AYU-003', 'AYU-007']));
+  });
+
+  it('semana sem nada a relatar não inventa sinal', () => {
+    const contexto = contextoDeTeste({
+      ayurvedaSemanal: {
+        semana: '2026-W52',
+        apetite: 'normal',
+        intestino: 'normal',
+        sinais: [],
+      },
+    });
+
+    expect(sinaisAyurvedicos(contexto)).toEqual([]);
+  });
+
+  it('sem check-in semanal, nada muda em relação ao diário', () => {
+    // A ausência do semanal não pode acrescentar nem tirar sinal nenhum.
+    const comum = sinaisAyurvedicos(contextoDeTeste({ checkin: { corpo: 'cansado' } }));
+
+    expect(comum).toEqual([{ dosha: 'kapha', sinais: ['AYU-006'] }]);
   });
 });
 
@@ -216,5 +247,22 @@ describe('ayurvedaHoje (MOT-16, etapa 8)', () => {
     expect(ayurvedaHoje(contexto, ORIENTACOES, CONFIG_V1)).toEqual(
       ayurvedaHoje(contexto, ORIENTACOES, CONFIG_V1),
     );
+  });
+
+  it('AYU-001: a confiança continua sendo contagem inteira, com os sinais novos', () => {
+    const contexto = contextoDeTeste({
+      ayurvedaSemanal: {
+        semana: '2026-W52',
+        apetite: 'intensa',
+        intestino: 'normal',
+        sinais: ['calor', 'azia'],
+      },
+    });
+
+    const escolha = ayurvedaHoje(contexto, ORIENTACOES, CONFIG_V1);
+
+    expect(escolha?.orientacaoId).toBe('ORI-PITTA');
+    expect(Number.isInteger(escolha?.confianca)).toBe(true);
+    expect(escolha?.confianca).toBe(3);
   });
 });

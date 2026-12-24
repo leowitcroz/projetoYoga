@@ -1,4 +1,10 @@
-import type { Checkin, ContextoUsuario, PerfilUsuario, SaudeUsuario } from '@life/shared';
+import type {
+  Checkin,
+  CheckinSemanalAyurveda,
+  ContextoUsuario,
+  PerfilUsuario,
+  SaudeUsuario,
+} from '@life/shared';
 
 /** Atalhos para montar contextos nos testes sem repetir o objeto inteiro. */
 
@@ -20,6 +26,7 @@ export function contextoDeTeste(
     checkin?: Partial<Checkin>;
     historico?: ContextoUsuario['historico'];
     diasSeguidosComDor?: number;
+    ayurvedaSemanal?: CheckinSemanalAyurveda;
   } = {},
 ): ContextoUsuario {
   return {
@@ -38,5 +45,6 @@ export function contextoDeTeste(
     checkin: { ...CHECKIN_NEUTRO, ...ajustes.checkin },
     historico: ajustes.historico ?? [],
     diasSeguidosComDor: ajustes.diasSeguidosComDor,
+    ayurvedaSemanal: ajustes.ayurvedaSemanal,
   };
 }

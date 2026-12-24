@@ -212,6 +212,33 @@ export interface PraticaRealizada {
   ordemTrilha?: number;
 }
 
+/**
+ * O check-in semanal de Ayurveda (AYV-02).
+ *
+ * Pergunta só o que o diário não sabe: apetite, intestino e os sinais que a
+ * pessoa reconhece em si. Sono e energia ficam de fora de propósito — o
+ * check-in diário já os pergunta, e guardá-los de novo aqui criaria duas
+ * respostas para a mesma coisa, com datas diferentes.
+ *
+ * É dado de saúde: só entra no contexto com consentimento ativo (PRIV-01).
+ */
+export interface CheckinSemanalAyurveda {
+  /** Semana ISO, "AAAA-Www". */
+  semana: string;
+  apetite: 'irregular' | 'normal' | 'intensa';
+  intestino: 'ressecado' | 'normal' | 'solto';
+  /** Sinais predominantes da semana. Lista vazia = nenhum deles. */
+  sinais: SinalSemanal[];
+}
+
+/**
+ * Os sinais que o questionário semanal oferece.
+ *
+ * Fechada no que o motor sabe ler (AYU-004 e AYU-005): oferecer uma opção que
+ * não muda nada seria perguntar por perguntar.
+ */
+export type SinalSemanal = 'calor' | 'azia';
+
 export interface ContextoUsuario {
   perfil: PerfilUsuario;
   saude: SaudeUsuario;
@@ -220,6 +247,8 @@ export interface ContextoUsuario {
   historico: PraticaRealizada[];
   /** Sintomas repetidos em check-ins seguidos (SEG-R03). */
   diasSeguidosComDor?: number;
+  /** O check-in semanal de Ayurveda da semana do dia pedido (AYV-02). */
+  ayurvedaSemanal?: CheckinSemanalAyurveda;
 }
 
 // --- Saída ---

@@ -332,4 +332,216 @@ describe('Ayurveda hoje (e2e)', () => {
       expect(resposta.body.orientacao.id).toBeTruthy();
     });
   });
+
+  /**
+   * O check-in semanal de Ayurveda (AYV-02).
+   *
+   * É a fonte que faltava a pitta: até aqui, nenhuma pergunta do app acionava
+   * AYU-004, AYU-005 ou AYU-008, e o dosha era inalcançável.
+   */
+  describe('check-in semanal (AYV-02)', () => {
+    const email = `ayurveda-semanal-${marca}@life.local`;
+    const semSaude = `ayurveda-semanal-sem-${marca}@life.local`;
+    // Segunda e quarta da mesma semana ISO; o terceiro dia é da seguinte.
+    const segunda = '2026-12-21';
+    const quarta = '2026-12-23';
+    const semanaSeguinte = '2026-12-28';
+    let token = '';
+    let tokenSemSaude = '';
+    let userId = '';
+
+    beforeAll(async () => {
+      await semearCatalogo(prisma);
+
+      const conta = await criarContaVerificada(app, {
+        nome: 'Quem responde o semanal',
+        email,
+        aceiteSaude: true,
+        onboarding: {
+          objetivoPrincipal: 'estresse',
+          objetivosSecundarios: [],
+          experiencia: { asanas: 'comecando' },
+          estilos: ['Hatha'],
+          passoConcluido: 5,
+        },
+        saude: { condicoes: [] },
+      });
+      token = conta.accessToken;
+      userId = conta.id;
+
+      const outra = await criarContaVerificada(app, {
+        nome: 'Quem não consentiu',
+        email: semSaude,
+      });
+      tokenSemSaude = outra.accessToken;
+
+      // Um check-in diário neutro: a etapa 8 só é consultada depois dele, e
+      // nenhuma das respostas aciona sinal diário nenhum — o que aparecer na
+      // leitura veio do semanal.
+      await request(app.getHttpServer())
+        .put('/checkin')
+        .set('Authorization', `Bearer ${token}`)
+        .send({
+          dia: quarta,
+          sono: 'razoavel',
+          energia: 'media',
+          corpo: 'normal',
+          dor: 'nenhuma',
+          estresse: 'tranquilo',
+          digestao: 'normal',
+          humor: 'equilibrado',
+          tempo: 20,
+        })
+        .expect(200);
+    });
+
+    afterAll(async () => {
+      await prisma.user.deleteMany({ where: { email: { in: [email, semSaude] } } });
+    });
+
+    function responder(corpo: object, comToken = token) {
+      return request(app.getHttpServer())
+        .put('/ayurveda/checkin-semanal')
+        .set('Authorization', `Bearer ${comToken}`)
+        .send(corpo);
+    }
+
+    it('AYV-02: grava o check-in da semana', async () => {
+      const resposta = await responder({
+        dia: segunda,
+        apetite: 'intensa',
+        intestino: 'solto',
+        sinais: ['calor'],
+      }).expect(200);
+
+      expect(resposta.body).toMatchObject({ semana: '2026-W52', apetite: 'intensa' });
+
+      const linha = await prisma.ayurvedaWeeklyCheckin.findUnique({
+        where: { userId_semana: { userId, semana: '2026-W52' } },
+      });
+      expect(linha?.sinais).toEqual(['calor']);
+    });
+
+    it('Review Focus 2: dois dias da mesma semana não criam duas linhas', async () => {
+      await responder({ dia: segunda, apetite: 'normal', intestino: 'normal', sinais: [] }).expect(
+        200,
+      );
+      await responder({
+        dia: quarta,
+        apetite: 'intensa',
+        intestino: 'solto',
+        sinais: ['calor', 'azia'],
+      }).expect(200);
+
+      const linhas = await prisma.ayurvedaWeeklyCheckin.findMany({ where: { userId } });
+      expect(linhas).toHaveLength(1);
+      // E a resposta mais nova é a que vale: corrigir é legítimo.
+      expect(linhas[0]?.apetite).toBe('intensa');
+    });
+
+    it('AYV-02: a semana seguinte é um registro novo', async () => {
+      await responder({
+        dia: semanaSeguinte,
+        apetite: 'normal',
+        intestino: 'normal',
+        sinais: [],
+      }).expect(200);
+
+      const linhas = await prisma.ayurvedaWeeklyCheckin.findMany({ where: { userId } });
+      expect(linhas.map((linha) => linha.semana).sort()).toEqual(['2026-W52', '2026-W53']);
+    });
+
+    it('AYV-02: a tela sabe se já perguntou nesta semana', async () => {
+      const respondida = await request(app.getHttpServer())
+        .get(`/ayurveda/checkin-semanal?dia=${quarta}`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+      expect(respondida.body.respondido).toBe(true);
+
+      const outra = await request(app.getHttpServer())
+        .get('/ayurveda/checkin-semanal?dia=2027-02-01')
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+      expect(outra.body).toEqual({ respondido: false, checkin: null });
+    });
+
+    it('o check-in semanal muda a leitura do Ayurveda hoje', async () => {
+      // Calor, azia e fome intensa: três sinais de pitta, todos do semanal.
+      await responder({
+        dia: quarta,
+        apetite: 'intensa',
+        intestino: 'normal',
+        sinais: ['calor', 'azia'],
+      }).expect(200);
+
+      const aba = await pedir(`/ayurveda/hoje?dia=${quarta}`, token).expect(200);
+      expect(aba.body.orientacao.dosha).toBe('pitta');
+
+      // E a Home afirma a mesma coisa (MOT-16).
+      const home = await request(app.getHttpServer())
+        .get(`/hoje?dia=${quarta}`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+      expect(home.body.ayurvedaHoje?.orientacaoId).toBe(aba.body.orientacao.id);
+      expect(home.body.ayurvedaHoje?.confianca).toBe(3);
+    });
+
+    it('PRIV-01: sem consentimento de saúde, nem grava nem lê', async () => {
+      await responder(
+        { dia: quarta, apetite: 'intensa', intestino: 'solto', sinais: [] },
+        tokenSemSaude,
+      ).expect(403);
+
+      await request(app.getHttpServer())
+        .get(`/ayurveda/checkin-semanal?dia=${quarta}`)
+        .set('Authorization', `Bearer ${tokenSemSaude}`)
+        .expect(403);
+    });
+
+    it('PRIV-01: revogado o consentimento, o semanal sai da recomendação', async () => {
+      const antes = await pedir(`/ayurveda/hoje?dia=${quarta}`, token).expect(200);
+      expect(antes.body.orientacao.dosha).toBe('pitta');
+
+      await prisma.consent.create({
+        data: { userId, tipo: 'SAUDE', aceito: false, versao: '2026-09-10' },
+      });
+
+      const depois = await pedir(`/ayurveda/hoje?dia=${quarta}`, token).expect(200);
+      expect(depois.body.orientacao.dosha).not.toBe('pitta');
+
+      await prisma.consent.create({
+        data: { userId, tipo: 'SAUDE', aceito: true, versao: '2026-09-10' },
+      });
+    });
+
+    it('recusa resposta fora da lista', async () => {
+      await responder({
+        dia: quarta,
+        apetite: 'devorando',
+        intestino: 'normal',
+        sinais: [],
+      }).expect(400);
+
+      await responder({
+        dia: quarta,
+        apetite: 'normal',
+        intestino: 'normal',
+        sinais: ['inchaco'],
+      }).expect(400);
+
+      await responder({
+        dia: '23/12/2026',
+        apetite: 'normal',
+        intestino: 'normal',
+        sinais: [],
+      }).expect(400);
+    });
+
+    it('exige login', async () => {
+      await request(app.getHttpServer())
+        .put('/ayurveda/checkin-semanal')
+        .send({ dia: quarta, apetite: 'normal', intestino: 'normal', sinais: [] })
+        .expect(401);
+    });
+  });
 });

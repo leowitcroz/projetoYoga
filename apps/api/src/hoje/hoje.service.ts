@@ -6,6 +6,8 @@ import { CheckinService } from '../checkin/checkin.service.js';
 import { paraCheckin, paraConteudo, paraContexto, type LinhaDeConteudo } from './tradutor.js';
 import { montarAcervo } from './acervo.js';
 import { ConfigDoMotorService } from '../comum/config-do-motor.service.js';
+import { SemanalService } from '../ayurveda/semanal.service.js';
+import { consentiuComSaude } from '../privacidade/consentimento-de-saude.js';
 
 /**
  * `GET /hoje` (F2.16, MOT-08): carrega o contexto, chama o motor, guarda a
@@ -20,6 +22,7 @@ export class HojeService {
     private readonly prisma: PrismaService,
     private readonly checkins: CheckinService,
     private readonly config: ConfigDoMotorService,
+    private readonly semanal: SemanalService,
   ) {}
 
   async recomendar(userId: string, dia: string, agora: Date): Promise<ResultadoDia> {
@@ -29,14 +32,17 @@ export class HojeService {
       throw new NotFoundException('Faça o check-in de hoje para receber a recomendação');
     }
 
-    const [perfil, saude, catalogo, historico, diasComDor, acervo] = await Promise.all([
-      this.prisma.onboardingProfile.findUnique({ where: { userId } }),
-      this.buscarSaude(userId),
-      this.prisma.content.findMany({ where: { status: 'APROVADO' } }),
-      this.buscarHistorico(userId, dia),
-      this.checkins.diasSeguidosComDor(userId, dia),
-      montarAcervo(this.prisma, userId),
-    ]);
+    const [perfil, saude, catalogo, historico, diasComDor, acervo, ayurvedaSemanal] =
+      await Promise.all([
+        this.prisma.onboardingProfile.findUnique({ where: { userId } }),
+        this.buscarSaude(userId),
+        this.prisma.content.findMany({ where: { status: 'APROVADO' } }),
+        this.buscarHistorico(userId, dia),
+        this.checkins.diasSeguidosComDor(userId, dia),
+        montarAcervo(this.prisma, userId),
+        // AYV-02 — o check-in da semana deste dia, quando há consentimento.
+        this.semanal.paraOMotor(userId, dia),
+      ]);
 
     const contexto = paraContexto({
       perfil,
@@ -44,6 +50,7 @@ export class HojeService {
       checkin: paraCheckin(checkinDoDia),
       historico,
       diasSeguidosComDor: diasComDor,
+      ayurvedaSemanal,
     });
 
     const conteudos: Conteudo[] = (catalogo as unknown as LinhaDeConteudo[]).map(paraConteudo);
@@ -79,11 +86,7 @@ export class HojeService {
    * `null` e o motor entra em modo conservador (MOT-12).
    */
   private async buscarSaude(userId: string): Promise<{ condicoes: string[] } | null> {
-    const consentimento = await this.prisma.consent.findFirst({
-      where: { userId, tipo: 'SAUDE', aceito: true },
-      orderBy: { criadoEm: 'desc' },
-    });
-    if (!consentimento) return null;
+    if (!(await consentiuComSaude(this.prisma, userId))) return null;
 
     const saude = await this.prisma.healthProfile.findUnique({ where: { userId } });
     return saude ? { condicoes: saude.condicoes } : null;
