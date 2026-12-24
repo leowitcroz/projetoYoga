@@ -6,6 +6,7 @@ import { AppModule } from './../src/app.module.js';
 import { PrismaService } from './../src/prisma/prisma.service.js';
 import { ORIENTACOES_DE_TESTE } from './../src/ayurveda/conteudo-de-teste.js';
 import { semearAyurveda } from './../src/ayurveda/semear-ayurveda.js';
+import { semearCatalogo } from './semear-catalogo.js';
 import { criarContaVerificada } from './conta-de-teste.js';
 
 /**
@@ -124,6 +125,85 @@ describe('Ayurveda hoje (e2e)', () => {
         if (uma.body.orientacao.id !== outra.body.orientacao.id) diferentes++;
       }
       expect(diferentes).toBeGreaterThan(0);
+    });
+  });
+
+  describe('a mesma leitura na Home e na aba (MOT-16)', () => {
+    // A Home manda o cartão "Ayurveda hoje" para a orientação que a etapa 8 do
+    // motor escolheu pelos sinais do check-in; a aba escolhia a sua, por
+    // sorteio da constituição. No mesmo dia, as duas telas afirmavam leituras
+    // diferentes — e é a mesma frase, "sua leitura de hoje", nas duas.
+    const comCheckin = `ayurveda-home-${marca}@life.local`;
+    const diaDoCheckin = '2026-09-28';
+    let tokenCheckin = '';
+
+    beforeAll(async () => {
+      // O `/hoje` precisa de catálogo aprovado para responder 200.
+      await semearCatalogo(prisma);
+
+      const conta = await criarContaVerificada(app, {
+        nome: 'Quem fez check-in',
+        email: comCheckin,
+        aceiteSaude: true,
+        onboarding: {
+          objetivoPrincipal: 'estresse',
+          objetivosSecundarios: [],
+          experiencia: { asanas: 'comecando' },
+          estilos: ['Hatha'],
+          passoConcluido: 5,
+        },
+        saude: { condicoes: [] },
+      });
+      tokenCheckin = conta.accessToken;
+
+      await prisma.onboardingProfile.update({
+        where: { userId: conta.id },
+        data: { constituicao: 'kapha' },
+      });
+
+      // Corpo cansado (AYU-006) e digestão pesada (AYU-009): dois sinais kapha,
+      // o bastante para a etapa 8 afirmar a leitura do dia.
+      await request(app.getHttpServer())
+        .put('/checkin')
+        .set('Authorization', `Bearer ${tokenCheckin}`)
+        .send({
+          dia: diaDoCheckin,
+          sono: 'ruim',
+          energia: 'baixa',
+          corpo: 'cansado',
+          dor: 'nenhuma',
+          estresse: 'tranquilo',
+          digestao: 'pesada',
+          humor: 'equilibrado',
+          tempo: 20,
+        })
+        .expect(200);
+    });
+
+    afterAll(async () => {
+      await prisma.user.deleteMany({ where: { email: comCheckin } });
+    });
+
+    it('a aba mostra a orientação que a Home aponta', async () => {
+      const home = await request(app.getHttpServer())
+        .get(`/hoje?dia=${diaDoCheckin}`)
+        .set('Authorization', `Bearer ${tokenCheckin}`)
+        .expect(200);
+
+      expect(home.body.ayurvedaHoje?.orientacaoId).toBeDefined();
+
+      const aba = await pedir(`/ayurveda/hoje?dia=${diaDoCheckin}`, tokenCheckin).expect(200);
+
+      expect(aba.body.orientacao.id).toBe(home.body.ayurvedaHoje.orientacaoId);
+    });
+
+    it('sem check-in no dia, a aba continua entregando a leitura da constituição', async () => {
+      // A etapa 8 se cala sem sinais, e calar junto deixaria a aba vazia para
+      // quem abriu antes do check-in. O sorteio estável segue sendo o chão.
+      const aba = await pedir('/ayurveda/hoje?dia=2026-10-05', tokenCheckin).expect(200);
+
+      expect(aba.body.orientacao).toMatchObject({ id: expect.any(String) });
+      expect(['kapha', 'geral']).toContain(aba.body.orientacao.dosha);
     });
   });
 

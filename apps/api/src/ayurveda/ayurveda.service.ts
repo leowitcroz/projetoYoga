@@ -1,5 +1,9 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { ayurvedaHoje } from '@life/motor';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { CheckinService } from '../checkin/checkin.service.js';
+import { ConfigDoMotorService } from '../comum/config-do-motor.service.js';
+import { paraCheckin, paraContexto } from '../hoje/tradutor.js';
 
 /** O que o cartão da tela precisa — sem a explicação inteira. */
 const RESUMO_DA_ORIENTACAO = {
@@ -15,6 +19,12 @@ const RESUMO_DA_ORIENTACAO = {
  *
  * Duas coisas moldam esta classe:
  *
+ *  - **quem decide é a etapa 8 do motor, quando ela tem o que dizer.** O
+ *    cartão "Ayurveda hoje" da Home aponta para a orientação que o motor
+ *    escolheu pelos sinais do check-in (MOT-16); esta aba escolhia outra, por
+ *    sorteio da constituição. No mesmo dia, as duas telas afirmavam leituras
+ *    diferentes com a mesma frase. O sorteio abaixo continua sendo o chão para
+ *    quem ainda não fez o check-in do dia — é por isso que ele não sumiu;
  *  - **o sorteio é preso ao par pessoa + dia.** Sortear a cada abertura faria
  *    a orientação trocar enquanto a pessoa lê a tela, o que não parece
  *    sorteio, parece defeito. O mesmo cuidado do "Aprenda hoje" (EDU-05);
@@ -28,7 +38,11 @@ const RESUMO_DA_ORIENTACAO = {
  */
 @Injectable()
 export class AyurvedaService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly checkins: CheckinService,
+    private readonly config: ConfigDoMotorService,
+  ) {}
 
   /**
    * A orientação e a dica do dia.
@@ -40,7 +54,8 @@ export class AyurvedaService {
     const dosha = await this.doshaDe(usuarioId);
     const doshas = dosha ? [dosha, 'geral'] : ['geral'];
 
-    const [orientacoes, dicas] = await Promise.all([
+    const [doMotor, orientacoes, dicas] = await Promise.all([
+      this.leituraDoMotor(usuarioId, dia),
       this.prisma.ayurvedaGuidance.findMany({
         where: { ativo: true, status: 'APROVADO', dosha: { in: doshas } },
         orderBy: { id: 'asc' },
@@ -56,14 +71,65 @@ export class AyurvedaService {
       }),
     ]);
 
+    // A orientação da etapa 8 pode ser de outro dosha que não a constituição —
+    // os sinais de hoje é que mandam —, então ela é buscada pelo id, fora do
+    // filtro por `doshas` acima.
+    const escolhida = doMotor
+      ? await this.prisma.ayurvedaGuidance.findFirst({
+          where: { id: doMotor, ativo: true, status: 'APROVADO' },
+          select: RESUMO_DA_ORIENTACAO,
+        })
+      : null;
+
     return {
       /** O app usa para dizer de onde veio a escolha, e para oferecer o passo 4. */
       dosha,
       // Sementes diferentes de propósito: com a mesma, orientação e dica
       // andariam sempre em par, e a pessoa veria as duas repetirem juntas.
-      orientacao: this.escolher(orientacoes, `${usuarioId}:${dia}:orientacao`),
+      orientacao: escolhida ?? this.escolher(orientacoes, `${usuarioId}:${dia}:orientacao`),
       dica: this.escolher(dicas, `${usuarioId}:${dia}:dica`),
     };
+  }
+
+  /**
+   * A leitura da etapa 8 do motor para o dia, ou `null` quando ela se cala.
+   *
+   * Cala-se sem check-in do dia e quando os sinais não chegam ao mínimo de
+   * `sinaisParaConfiar` — AYU-002 proíbe afirmar uma leitura com um sinal só.
+   * Nos dois casos a aba cai no sorteio estável, e não fica vazia.
+   */
+  private async leituraDoMotor(usuarioId: string, dia: string): Promise<string | null> {
+    const checkin = await this.checkins.buscarDoDia(usuarioId, dia);
+    if (!checkin) return null;
+
+    const [perfil, orientacoes, config] = await Promise.all([
+      this.prisma.onboardingProfile.findUnique({ where: { userId: usuarioId } }),
+      this.prisma.ayurvedaGuidance.findMany({
+        where: { ativo: true, status: 'APROVADO' },
+        select: { id: true, dosha: true },
+      }),
+      this.config.vigente(),
+    ]);
+
+    const contexto = paraContexto({
+      perfil,
+      // A etapa 8 lê o check-in e a constituição, e nada mais: histórico e
+      // condições de saúde não entram na conta dela. Carregar o perfil de
+      // saúde aqui só faria dado sensível circular sem uso (PRIV-01).
+      saude: null,
+      checkin: paraCheckin(checkin),
+      historico: [],
+    });
+
+    // `sinais` vazio: a coluna não existe em `AyurvedaGuidance` — a mesma
+    // lacuna documentada em `hoje/acervo.ts`. A confiança não depende dela.
+    const leitura = ayurvedaHoje(
+      contexto,
+      orientacoes.map((item) => ({ ...item, sinais: [] })),
+      config,
+    );
+
+    return leitura?.orientacaoId ?? null;
   }
 
   /** A explicação inteira, para a tela "Entenda por quê". */
