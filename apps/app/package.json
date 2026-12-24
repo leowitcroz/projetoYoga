@@ -12,6 +12,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@aparajita/capacitor-secure-storage": "^8.0.1",
     "@capacitor/core": "^8.5.1",
     "@capacitor/preferences": "^8.0.1",
     "@ionic/vue": "^9.0.0",
