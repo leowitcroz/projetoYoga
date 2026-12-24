@@ -232,6 +232,90 @@ describe('Painel (e2e)', () => {
     expect(conteudo.body.status).toBe('EM_REVISAO');
   });
 
+  it('F3.10: a versão aprovada continua no ar enquanto a edição espera revisão', async () => {
+    const catalogo = await request(app.getHttpServer())
+      .get('/catalogo')
+      .set(como('aluno'))
+      .expect(200);
+
+    const noAr = (catalogo.body as { id: string; titulo: string }[]).find(
+      (aula) => aula.id === praticaId,
+    );
+
+    // O professor acabou de editar uma prática publicada. Até o master
+    // aprovar, o aluno continua vendo a versão que já estava no ar — e vê o
+    // texto antigo, não o que está em revisão.
+    expect(noAr, 'a prática aprovada não pode sumir do ar durante a revisão').toBeDefined();
+    expect(noAr?.titulo).toBe('Prática de teste do painel');
+  });
+
+  it('F3.10: a ficha do painel mostra a edição pendente, não o texto no ar', async () => {
+    const conteudo = await request(app.getHttpServer())
+      .get(`/painel/conteudos/${praticaId}`)
+      .set(como('professor'))
+      .expect(200);
+
+    // Quem edita precisa ver o que mandou, senão reabre a ficha e acha que
+    // perdeu o trabalho.
+    expect(conteudo.body.titulo).toBe('Prática de teste do painel (revisada)');
+  });
+
+  it('F3.10: aprovar a edição publica o texto novo e limpa o pendente', async () => {
+    await request(app.getHttpServer())
+      .post(`/painel/conteudos/${praticaId}/aprovacao`)
+      .set(como('master'))
+      .expect(201);
+
+    const catalogo = await request(app.getHttpServer())
+      .get('/catalogo')
+      .set(como('aluno'))
+      .expect(200);
+
+    const noAr = (catalogo.body as { id: string; titulo: string }[]).find(
+      (aula) => aula.id === praticaId,
+    );
+    expect(noAr?.titulo).toBe('Prática de teste do painel (revisada)');
+
+    const linha = await prisma.content.findUnique({ where: { id: praticaId } });
+    expect(linha?.rascunhoPendente).toBeNull();
+  });
+
+  it('F3.10: devolver uma edição não tira do ar a versão publicada', async () => {
+    await request(app.getHttpServer())
+      .put(`/painel/conteudos/${praticaId}`)
+      .set(como('professor'))
+      .send({ ...fichaValida, titulo: 'Prática de teste do painel (terceira)' })
+      .expect(200);
+
+    await request(app.getHttpServer())
+      .post(`/painel/conteudos/${praticaId}/devolucao`)
+      .set(como('master'))
+      .send({ comentario: 'O título novo ficou confuso, prefira o anterior.' })
+      .expect(201);
+
+    const catalogo = await request(app.getHttpServer())
+      .get('/catalogo')
+      .set(como('aluno'))
+      .expect(200);
+
+    const noAr = (catalogo.body as { id: string; titulo: string }[]).find(
+      (aula) => aula.id === praticaId,
+    );
+
+    // O master recusou a edição, não a prática. Quem já estava assistindo não
+    // pode perder a aula porque alguém escreveu um título ruim.
+    expect(noAr, 'recusar a edição não pode despublicar a prática').toBeDefined();
+    expect(noAr?.titulo).toBe('Prática de teste do painel (revisada)');
+
+    const ficha = await request(app.getHttpServer())
+      .get(`/painel/conteudos/${praticaId}`)
+      .set(como('professor'))
+      .expect(200);
+
+    expect(ficha.body.status).toBe('DEVOLVIDO');
+    expect(ficha.body.comentarioRevisao).toContain('título novo');
+  });
+
   it('ninguém aprova a própria prática', async () => {
     const minha = await request(app.getHttpServer())
       .post('/painel/conteudos')

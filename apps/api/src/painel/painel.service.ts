@@ -5,6 +5,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { Papel } from '../auth/papeis.guard.js';
 import type { ConteudoDto } from './dto/conteudo.dto.js';
@@ -33,12 +34,9 @@ export class PainelService {
     return papel === 'MASTER' || papel === 'ADMIN';
   }
 
-  listar(usuarioId: string, papel: Papel, status?: string) {
-    return this.prisma.content.findMany({
-      where: {
-        ...(this.podeVerTudo(papel) ? {} : { autorId: usuarioId }),
-        ...(status ? { status: status as never } : {}),
-      },
+  async listar(usuarioId: string, papel: Papel, status?: string) {
+    const linhas = await this.prisma.content.findMany({
+      where: this.podeVerTudo(papel) ? {} : { autorId: usuarioId },
       orderBy: { atualizadoEm: 'desc' },
       select: {
         id: true,
@@ -47,6 +45,7 @@ export class PainelService {
         duracaoMin: true,
         nivelTecnico: true,
         status: true,
+        statusDoPendente: true,
         comentarioRevisao: true,
         atualizadoEm: true,
         autor: { select: { nome: true } },
@@ -54,12 +53,25 @@ export class PainelService {
         ordemTrilha: true,
       },
     });
+
+    // O filtro por status é aplicado depois da consulta porque o status que o
+    // painel mostra é o da edição pendente quando existe uma (F3.10), e não o
+    // da versão publicada. Filtrar no banco listaria como "aprovada" a prática
+    // cuja correção está esperando o master.
+    return linhas
+      .map(({ statusDoPendente, ...linha }) => ({
+        ...linha,
+        status: statusDoPendente ?? linha.status,
+        /// `true` quando há uma edição esperando revisão por cima do que está no ar.
+        temEdicaoPendente: statusDoPendente !== null,
+      }))
+      .filter((linha) => !status || linha.status === status);
   }
 
   /** Fila do master: o que está esperando revisão (F3.9). */
-  fila() {
-    return this.prisma.content.findMany({
-      where: { status: 'EM_REVISAO' },
+  async fila() {
+    const linhas = await this.prisma.content.findMany({
+      where: { OR: [{ status: 'EM_REVISAO' }, { statusDoPendente: 'EM_REVISAO' }] },
       orderBy: { atualizadoEm: 'asc' },
       select: {
         id: true,
@@ -67,8 +79,25 @@ export class PainelService {
         modalidade: true,
         duracaoMin: true,
         atualizadoEm: true,
+        rascunhoPendente: true,
         autor: { select: { nome: true } },
       },
+    });
+
+    // O master precisa ver o título que vai aprovar, não o que está no ar.
+    // Só estes três campos: o rascunho tem a ficha inteira, e despejá-la aqui
+    // engordaria a fila com dados que a tela não usa.
+    return linhas.map(({ rascunhoPendente, ...linha }) => {
+      const pendente = this.comoFicha(rascunhoPendente);
+      if (!pendente) return { ...linha, temEdicaoPendente: false };
+
+      return {
+        ...linha,
+        titulo: (pendente.titulo as string) ?? linha.titulo,
+        modalidade: (pendente.modalidade as string) ?? linha.modalidade,
+        duracaoMin: (pendente.duracaoMin as number) ?? linha.duracaoMin,
+        temEdicaoPendente: true,
+      };
     });
   }
 
@@ -79,6 +108,34 @@ export class PainelService {
     if (!this.podeVerTudo(papel) && conteudo.autorId !== usuarioId) {
       throw new ForbiddenException('Esta prática é de outro professor');
     }
+
+    // Quem abre a ficha no painel vê a edição pendente, não o texto no ar:
+    // senão o professor reabre o que acabou de mandar e acha que perdeu o
+    // trabalho. Quem lê pelo app continua lendo as colunas.
+    const { rascunhoPendente, statusDoPendente, ...colunas } = conteudo;
+    return {
+      ...colunas,
+      ...(this.comoFicha(rascunhoPendente) ?? {}),
+      id: conteudo.id,
+      status: statusDoPendente ?? conteudo.status,
+      temEdicaoPendente: statusDoPendente !== null,
+    };
+  }
+
+  /**
+   * O `rascunhoPendente` é `Json?`, então o Prisma o entrega como
+   * `JsonValue | null`: pode ser número, texto ou lista. Só interessa quando é
+   * um objeto, que é como o `atualizar` grava.
+   */
+  private comoFicha(valor: unknown): Record<string, unknown> | null {
+    if (!valor || typeof valor !== 'object' || Array.isArray(valor)) return null;
+    return valor as Record<string, unknown>;
+  }
+
+  /** A linha de verdade, sem a edição pendente por cima. Para uso interno. */
+  private async linha(id: string) {
+    const conteudo = await this.prisma.content.findUnique({ where: { id } });
+    if (!conteudo) throw new NotFoundException('Prática não encontrada');
     return conteudo;
   }
 
@@ -112,25 +169,51 @@ export class PainelService {
   }
 
   async atualizar(id: string, usuarioId: string, papel: Papel, dados: ConteudoDto) {
-    const atual = await this.buscar(id, usuarioId, papel);
-
-    // ADM-06: mexer num conteúdo aprovado exige nova revisão. A versão que já
-    // está no ar continua valendo até o master aprovar a mudança — por isso o
-    // status volta para "em revisão", e não para rascunho.
-    const status = atual.status === 'APROVADO' ? 'EM_REVISAO' : atual.status;
+    await this.buscar(id, usuarioId, papel);
+    const atual = await this.linha(id);
     const trilha = await this.lugarNaTrilha(dados.trilhaId, atual.trilhaId, atual.ordemTrilha);
+    const ficha = { ...this.paraColunas(dados), ...trilha };
+
+    // ADM-06 e F3.10: mexer num conteúdo publicado exige nova revisão, e a
+    // versão que já está no ar continua valendo até o master aprovar a
+    // mudança. Como o app lê as colunas e só enxerga o que está APROVADO,
+    // gravar a ficha editada por cima tirava a prática do ar na hora e ainda
+    // apagava o texto aprovado. A edição espera no `rascunhoPendente`.
+    if (atual.status === 'APROVADO') {
+      const atualizada = await this.prisma.content.update({
+        where: { id },
+        data: { rascunhoPendente: ficha, statusDoPendente: 'EM_REVISAO', comentarioRevisao: null },
+        select: { id: true, status: true },
+      });
+      return { id: atualizada.id, titulo: ficha.titulo, status: 'EM_REVISAO' as const };
+    }
 
     return this.prisma.content.update({
       where: { id },
-      data: { ...this.paraColunas(dados), ...trilha, status },
+      // `DbNull` e não `null`: num campo Json o Prisma exige dizer qual nulo
+      // se quer, e `null` sozinho nem compila.
+      data: { ...ficha, rascunhoPendente: Prisma.DbNull, statusDoPendente: null },
       select: { id: true, titulo: true, status: true },
     });
   }
 
   async enviarParaRevisao(id: string, usuarioId: string, papel: Papel) {
-    const conteudo = await this.buscar(id, usuarioId, papel);
-    if (conteudo.status === 'EM_REVISAO') {
+    await this.buscar(id, usuarioId, papel);
+    const conteudo = await this.linha(id);
+
+    const emRevisao = conteudo.statusDoPendente ?? conteudo.status;
+    if (emRevisao === 'EM_REVISAO') {
       throw new BadRequestException('Esta prática já está na fila de revisão');
+    }
+
+    // Quando existe uma edição pendente, é ela que vai para a fila. Mexer no
+    // `status` aqui despublicaria a versão que está no ar (F3.10).
+    if (conteudo.statusDoPendente !== null) {
+      await this.prisma.content.update({
+        where: { id },
+        data: { statusDoPendente: 'EM_REVISAO', comentarioRevisao: null },
+      });
+      return { id, status: 'EM_REVISAO' as const };
     }
 
     return this.prisma.content.update({
@@ -148,6 +231,28 @@ export class PainelService {
     if (conteudo.autorId === usuarioId) {
       throw new ForbiddenException('Peça a outro professor master para revisar a sua prática');
     }
+
+    // F3.10: aprovar uma edição pendente é publicá-la — a ficha que esperava
+    // passa para as colunas, que são o que o app lê, e o pendente some.
+    if (conteudo.statusDoPendente !== null) {
+      if (conteudo.statusDoPendente !== 'EM_REVISAO') {
+        throw new BadRequestException('Só é possível aprovar o que está em revisão');
+      }
+
+      const ficha = this.comoFicha(conteudo.rascunhoPendente) ?? {};
+      return this.prisma.content.update({
+        where: { id },
+        data: {
+          ...(ficha as Prisma.ContentUpdateInput),
+          status: 'APROVADO',
+          rascunhoPendente: Prisma.DbNull,
+          statusDoPendente: null,
+          comentarioRevisao: null,
+        },
+        select: { id: true, status: true },
+      });
+    }
+
     if (conteudo.status !== 'EM_REVISAO') {
       throw new BadRequestException('Só é possível aprovar o que está em revisão');
     }
@@ -165,6 +270,17 @@ export class PainelService {
 
     if (conteudo.autorId === usuarioId) {
       throw new ForbiddenException('Peça a outro professor master para revisar a sua prática');
+    }
+
+    // F3.10: o master recusou a edição, não a prática. Quem já estava
+    // assistindo não pode perder a aula porque o título novo ficou ruim — o
+    // `status` da versão publicada não se mexe, só o da edição.
+    if (conteudo.statusDoPendente !== null) {
+      await this.prisma.content.update({
+        where: { id },
+        data: { statusDoPendente: 'DEVOLVIDO', comentarioRevisao: comentario },
+      });
+      return { id, status: 'DEVOLVIDO' as const, comentarioRevisao: comentario };
     }
 
     return this.prisma.content.update({
