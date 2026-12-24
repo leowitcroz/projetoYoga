@@ -1,4 +1,5 @@
 export * from './tipos-motor.js';
+export * from './tipos-eu.js';
 
 export const APP_NAME = 'LIFE';
 

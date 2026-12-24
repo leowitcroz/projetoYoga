@@ -10,6 +10,7 @@ import { AprenderModule } from './aprender/aprender.module.js';
 import { CozinhaModule } from './cozinha/cozinha.module.js';
 import { AyurvedaModule } from './ayurveda/ayurveda.module.js';
 import { PainelModule } from './painel/painel.module.js';
+import { EuModule } from './eu/eu.module.js';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { LimiteDeTentativasGuard } from './comum/limite-de-tentativas.guard.js';
@@ -35,6 +36,7 @@ import { RegistroDeAcessoInterceptor } from './privacidade/registro-de-acesso.in
     CozinhaModule,
     AyurvedaModule,
     PainelModule,
+    EuModule,
   ],
   controllers: [HealthController],
   providers: [

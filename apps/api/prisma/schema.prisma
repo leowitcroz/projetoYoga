@@ -199,6 +199,13 @@ model OnboardingProfile {
   constituicao String?
   estadoAtual  String?
 
+  /// Meta semanal de sessões (JOR-002). Vazio = a padrão da config vigente.
+  ///
+  /// O motor aceita `frequenciaDesejada` desde a Fase 1, e até aqui nada a
+  /// preenchia: a meta era a mesma para toda a base. O EU-01 mostra
+  /// "regularidade × meta", e meta que ninguém escolheu é só uma régua.
+  frequenciaDesejada Int?
+
   /// Passo 5 — preferências (ONB-06).
   estilos          String[] @default([])
   temas            String[] @default([])

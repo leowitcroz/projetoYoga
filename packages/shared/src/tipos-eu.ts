@@ -1,0 +1,24 @@
+/**
+ * A área "Eu" (EU-01 a EU-06).
+ *
+ * Tipos de resposta da API, compartilhados com o app. Nada aqui é dado de
+ * saúde: o progresso conta o que a pessoa fez, nunca o que ela tem (PRIV-02).
+ */
+
+/** EU-01 — "Meu progresso". */
+export interface MeuProgresso {
+  /** Práticas concluídas, somando todas. Duas no mesmo dia contam duas. */
+  praticas: number;
+  /** Dias seguidos com pelo menos uma prática (a "ofensiva"). */
+  diasSeguidos: number;
+  minutosTotais: number;
+  aulasConcluidas: number;
+  receitasSalvas: number;
+  /**
+   * Regularidade da semana contra a meta (JOR-002).
+   *
+   * Contagem de dias, nunca porcentagem: a seção 9 manda evitar precisão
+   * matemática falsa, e "67% da meta" é exatamente isso.
+   */
+  semana: { feitas: number; meta: number };
+}
