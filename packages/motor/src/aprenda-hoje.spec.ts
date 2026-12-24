@@ -1,0 +1,173 @@
+import { describe, expect, it } from 'vitest';
+import type { AulaDoAcervo, PraticaRecomendada } from '@life/shared';
+import { aprendaHoje } from './aprenda-hoje.js';
+import { CONFIG_V1 } from './configuracao.js';
+import { contextoDeTeste } from './contexto-de-teste.js';
+import { CATALOGO_DE_TESTE } from './catalogo-de-teste.js';
+
+/** Trilha de três aulas, para o teste poder parar no meio dela. */
+const TRILHA: AulaDoAcervo[] = [
+  { id: 'AULA-T1', trilhaId: 'TRILHA-FIL-01', ordemTrilha: 1, temas: ['filosofia'], nivel: 1 },
+  { id: 'AULA-T2', trilhaId: 'TRILHA-FIL-01', ordemTrilha: 2, temas: ['filosofia'], nivel: 2 },
+  { id: 'AULA-T3', trilhaId: 'TRILHA-FIL-01', ordemTrilha: 3, temas: ['filosofia'], nivel: 3 },
+];
+
+const AULA_DA_PRATICA: AulaDoAcervo = {
+  id: 'AULA-LIGADA',
+  temas: ['respiracao'],
+  praticaRelacionadaId: 'PRAT-001',
+  nivel: 3,
+};
+
+const POR_TEMA: AulaDoAcervo[] = [
+  { id: 'AULA-AVANCADA', temas: ['filosofia'], nivel: 4 },
+  { id: 'AULA-BASICA', temas: ['filosofia'], nivel: 1 },
+];
+
+/** Uma prática recomendada de mentira, só para a etapa 7 ter o que ler. */
+function praticaDoDia(id: string): PraticaRecomendada {
+  const conteudo = CATALOGO_DE_TESTE.find((item) => item.id === id) ?? CATALOGO_DE_TESTE[0]!;
+  return { conteudo: { ...conteudo, id }, scoreFinal: 80, explicacao: '' };
+}
+
+describe('aprendaHoje (MOT-15, etapa 7)', () => {
+  it('JOR-005: continua a trilha de onde a pessoa parou', () => {
+    const contexto = contextoDeTeste({
+      historico: [
+        { conteudoId: 'AULA-T2', dia: '2026-12-22', trilhaId: 'TRILHA-FIL-01', ordemTrilha: 2 },
+      ],
+    });
+
+    const escolha = aprendaHoje(contexto, TRILHA, undefined, CONFIG_V1);
+
+    expect(escolha?.aulaId).toBe('AULA-T3');
+    expect(escolha?.regra).toBe('JOR-005');
+  });
+
+  it('JOR-005: trilha terminada não repete a última aula', () => {
+    const contexto = contextoDeTeste({
+      historico: [
+        { conteudoId: 'AULA-T3', dia: '2026-12-22', trilhaId: 'TRILHA-FIL-01', ordemTrilha: 3 },
+      ],
+    });
+
+    // Sem aula seguinte na trilha, a etapa cai na regra de baixo em vez de
+    // devolver de novo o que a pessoa já fez.
+    const escolha = aprendaHoje(contexto, [...TRILHA, ...POR_TEMA], undefined, CONFIG_V1);
+
+    expect(escolha?.aulaId).not.toBe('AULA-T3');
+    expect(escolha?.regra).not.toBe('JOR-005');
+  });
+
+  it('APR-007: sem trilha, puxa a aula ligada à prática do dia', () => {
+    const contexto = contextoDeTeste({ perfil: { objetivosSecundarios: ['filosofia'] } });
+
+    const escolha = aprendaHoje(
+      contexto,
+      [AULA_DA_PRATICA, ...POR_TEMA],
+      praticaDoDia('PRAT-001'),
+      CONFIG_V1,
+    );
+
+    expect(escolha?.aulaId).toBe('AULA-LIGADA');
+    expect(escolha?.regra).toBe('APR-007');
+  });
+
+  it('MOT-15: sem trilha e sem aula ligada, usa os temas do perfil', () => {
+    const contexto = contextoDeTeste({ perfil: { objetivosSecundarios: ['filosofia'] } });
+
+    const escolha = aprendaHoje(contexto, POR_TEMA, praticaDoDia('PRAT-999'), CONFIG_V1);
+
+    expect(escolha?.regra).toBe('MOT-15');
+    expect(['AULA-BASICA', 'AULA-AVANCADA']).toContain(escolha?.aulaId);
+  });
+
+  it('MOT-15: entre dois temas, escolhe o de menor nível', () => {
+    const contexto = contextoDeTeste({ perfil: { objetivosSecundarios: ['filosofia'] } });
+
+    const escolha = aprendaHoje(contexto, POR_TEMA, undefined, CONFIG_V1);
+
+    expect(escolha?.aulaId).toBe('AULA-BASICA');
+  });
+
+  it('MOT-15: o objetivo principal também conta como tema', () => {
+    const contexto = contextoDeTeste({ perfil: { objetivoPrincipal: 'filosofia' } });
+
+    expect(aprendaHoje(contexto, POR_TEMA, undefined, CONFIG_V1)?.aulaId).toBe('AULA-BASICA');
+  });
+
+  it('acervo vazio devolve undefined', () => {
+    // Foco de revisão 1: dia sem aula nenhuma no catálogo é "nada hoje", não erro.
+    expect(aprendaHoje(contextoDeTeste(), [], praticaDoDia('PRAT-001'), CONFIG_V1)).toBeUndefined();
+  });
+
+  it('sem prática principal e sem trilha ainda devolve algo por tema', () => {
+    const contexto = contextoDeTeste({ perfil: { objetivosSecundarios: ['filosofia'] } });
+
+    expect(aprendaHoje(contexto, POR_TEMA, undefined, CONFIG_V1)).toBeDefined();
+  });
+
+  it('pessoa sem tema nenhum e sem prática não recebe aula inventada', () => {
+    const escolha = aprendaHoje(contextoDeTeste(), POR_TEMA, undefined, CONFIG_V1);
+
+    expect(escolha).toBeUndefined();
+  });
+
+  it('a trilha do histórico que não está no acervo não trava a escolha', () => {
+    // A trilha que a pessoa começou pode ter saído do ar. Isso não pode
+    // deixá-la sem aula nenhuma: cai na regra de baixo.
+    const contexto = contextoDeTeste({
+      perfil: { objetivosSecundarios: ['filosofia'] },
+      historico: [{ conteudoId: 'X', dia: '2026-12-22', trilhaId: 'TRILHA-SUMIU', ordemTrilha: 1 }],
+    });
+
+    expect(aprendaHoje(contexto, POR_TEMA, undefined, CONFIG_V1)?.aulaId).toBe('AULA-BASICA');
+  });
+
+  it('o motivo não afirma causa (seção 9)', () => {
+    const proibidos = /\b(reduz|melhora|cura|elimina|garante|previne|trata)\b/i;
+    const contexto = contextoDeTeste({
+      perfil: { objetivosSecundarios: ['filosofia'] },
+      historico: [
+        { conteudoId: 'AULA-T1', dia: '2026-12-22', trilhaId: 'TRILHA-FIL-01', ordemTrilha: 1 },
+      ],
+    });
+
+    const motivos = [
+      aprendaHoje(contexto, TRILHA, undefined, CONFIG_V1)?.motivo,
+      aprendaHoje(contextoDeTeste(), [AULA_DA_PRATICA], praticaDoDia('PRAT-001'), CONFIG_V1)
+        ?.motivo,
+      aprendaHoje(contexto, POR_TEMA, undefined, CONFIG_V1)?.motivo,
+    ];
+
+    expect(motivos.filter(Boolean)).toHaveLength(3);
+    for (const motivo of motivos) {
+      expect(motivo).not.toMatch(proibidos);
+      expect(motivo?.length).toBeGreaterThan(10);
+    }
+  });
+
+  it('APR-007: bonusTrilha zerado na config tira a prioridade da trilha', () => {
+    // O painel (F3.11) vai deixar editar este número. Se ele não mudasse nada,
+    // o professor estaria mexendo num campo decorativo. Zerado, a trilha deixa
+    // de passar à frente e a escolha segue pelas regras de baixo.
+    const contexto = contextoDeTeste({
+      perfil: { objetivosSecundarios: ['filosofia'] },
+      historico: [
+        { conteudoId: 'AULA-T1', dia: '2026-12-22', trilhaId: 'TRILHA-FIL-01', ordemTrilha: 1 },
+      ],
+    });
+    const semBonus = { ...CONFIG_V1, aprender: { bonusTrilha: 0 } };
+
+    expect(aprendaHoje(contexto, TRILHA, undefined, CONFIG_V1)?.regra).toBe('JOR-005');
+    expect(aprendaHoje(contexto, TRILHA, undefined, semBonus)?.regra).toBe('MOT-15');
+  });
+
+  it('mesma entrada, mesma saída', () => {
+    const contexto = contextoDeTeste({ perfil: { objetivosSecundarios: ['filosofia'] } });
+    const uma = aprendaHoje(contexto, POR_TEMA, undefined, CONFIG_V1);
+    const outra = aprendaHoje(contexto, POR_TEMA, undefined, CONFIG_V1);
+
+    expect(uma).toEqual(outra);
+  });
+});
