@@ -14,9 +14,7 @@ import { EmailService } from '../email/email.service.js';
 import { TokensService } from './tokens.service.js';
 import type { RegistroDto } from './dto/registro.dto.js';
 import type { LoginDto } from './dto/login.dto.js';
-
-/** Versão do texto da política aceita no cadastro. Muda quando o texto mudar. */
-const VERSAO_POLITICA = '2026-09-10';
+import { VERSAO_POLITICA } from '../privacidade/versao-da-politica.js';
 
 const MINUTOS_DO_ACESSO = 15;
 const DIAS_DO_REFRESH = 30;

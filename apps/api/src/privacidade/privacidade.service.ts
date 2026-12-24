@@ -1,5 +1,7 @@
 import { Injectable, Logger, type OnModuleInit } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { montarExportacao, type DadosDoTitular } from './exportacao.js';
+import { VERSAO_POLITICA } from './versao-da-politica.js';
 
 /** Quanto tempo o registro de acesso fica guardado (PRIV-03). */
 const MESES_DE_REGISTRO = 6;
@@ -46,6 +48,92 @@ export class PrivacidadeService implements OnModuleInit {
       this.log.warn(`Faxina falhou: ${(erro as Error).message}`);
       return 0;
     }
+  }
+
+  /**
+   * EU-05 — "baixar meus dados".
+   *
+   * Lê tudo o que é do titular e entrega a `montarExportacao`, que decide o
+   * que sai. A decisão de incluir ou não a saúde é dela, não daqui: assim a
+   * regra tem teste sem banco.
+   */
+  async exportar(userId: string): Promise<DadosDoTitular> {
+    const [
+      conta,
+      perfil,
+      saude,
+      consentimentoDeSaude,
+      consentimentos,
+      checkins,
+      praticas,
+      aulas,
+      receitas,
+    ] = await Promise.all([
+      this.prisma.user.findUniqueOrThrow({
+        where: { id: userId },
+        select: {
+          nome: true,
+          email: true,
+          telefone: true,
+          criadoEm: true,
+          emailVerificadoEm: true,
+        },
+      }),
+      this.prisma.onboardingProfile.findUnique({ where: { userId } }),
+      this.prisma.healthProfile.findUnique({ where: { userId } }),
+      this.prisma.consent.findFirst({
+        where: { userId, tipo: 'SAUDE' },
+        orderBy: { criadoEm: 'desc' },
+      }),
+      this.prisma.consent.findMany({ where: { userId }, orderBy: { criadoEm: 'asc' } }),
+      this.prisma.dailyCheckin.findMany({ where: { userId }, orderBy: { dia: 'asc' } }),
+      this.prisma.practiceEvent.findMany({ where: { userId }, orderBy: { dia: 'asc' } }),
+      this.prisma.lessonEvent.findMany({ where: { userId } }),
+      this.prisma.savedRecipe.findMany({ where: { userId } }),
+    ]);
+
+    return montarExportacao({
+      conta,
+      perfil,
+      condicoes: saude?.condicoes ?? [],
+      consentimentoDeSaude: consentimentoDeSaude?.aceito === true,
+      consentimentos,
+      checkins: checkins as unknown as Record<string, unknown>[],
+      praticas: praticas as unknown as Record<string, unknown>[],
+      aulas: aulas as unknown as Record<string, unknown>[],
+      receitasSalvas: receitas as unknown as Record<string, unknown>[],
+      versaoDaPolitica: VERSAO_POLITICA,
+      geradoEm: new Date(),
+    });
+  }
+
+  /**
+   * EU-05 — apagar os dados de saúde e revogar o consentimento.
+   *
+   * Três movimentos, e os três importam:
+   *
+   *  - o `HealthProfile` vai embora;
+   *  - as alergias e a leitura ayurvédica do `OnboardingProfile` também —
+   *    elas moram lá por acidente de modelagem, mas são saúde, e deixá-las
+   *    seria apagar pela metade;
+   *  - nasce uma linha de consentimento recusado. **A linha antiga não é
+   *    apagada**: o PRIV-01 pede o histórico de aceite *e* de revogação.
+   *
+   * A conta continua existindo, e o motor passa a recomendar em modo
+   * conservador (MOT-12) — que é o que ele faz para quem nunca consentiu.
+   */
+  async apagarDadosDeSaude(userId: string): Promise<void> {
+    await this.prisma.healthProfile.deleteMany({ where: { userId } });
+    await this.prisma.onboardingProfile.updateMany({
+      where: { userId },
+      data: { alergias: [], alergiasRespondido: false, constituicao: null, estadoAtual: null },
+    });
+    await this.prisma.consent.create({
+      data: { userId, tipo: 'SAUDE', aceito: false, versao: VERSAO_POLITICA },
+    });
+
+    // Sem id, sem condição, sem nada: o log diz que aconteceu, não de quem.
+    this.log.log('Dados de saúde apagados a pedido da pessoa (EU-05).');
   }
 
   /**

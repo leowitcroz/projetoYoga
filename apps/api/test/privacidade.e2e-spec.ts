@@ -6,6 +6,7 @@ import { AppModule } from './../src/app.module.js';
 import { PrismaService } from './../src/prisma/prisma.service.js';
 import { PrivacidadeService } from './../src/privacidade/privacidade.service.js';
 import { criarContaVerificada } from './conta-de-teste.js';
+import { semearCatalogo } from './semear-catalogo.js';
 
 /**
  * Privacidade: registro de acesso (PRIV-03) e exclusão de conta (AUTH-07).
@@ -117,6 +118,126 @@ describe('Privacidade (e2e)', () => {
     // E o que é recente continua lá.
     const recentes = await prisma.accessLog.count({ where: { userId: conta.id } });
     expect(recentes).toBeGreaterThan(0);
+  });
+
+  describe('EU-05: os direitos do titular', () => {
+    // Conta própria: os testes de AUTH-07 abaixo excluem a conta da suíte, e
+    // um teste que depende de uma conta que outro apagou passa ou falha
+    // conforme a ordem.
+    const emailDoTitular = `titular-${marca}@life.local`;
+    const dia = '2026-09-28';
+    let titular: Awaited<ReturnType<typeof criarContaVerificada>>;
+
+    beforeAll(async () => {
+      await semearCatalogo(prisma);
+
+      titular = await criarContaVerificada(app, {
+        nome: 'Quem exerce os direitos',
+        email: emailDoTitular,
+        aceiteSaude: true,
+        saude: { condicoes: ['ansiedade'] },
+        onboarding: {
+          objetivoPrincipal: 'sono',
+          objetivosSecundarios: [],
+          experiencia: { asanas: 'comecando' },
+          estilos: ['Hatha'],
+          constituicao: 'vata',
+          alergias: ['gluten'],
+          alergiasRespondido: true,
+          passoConcluido: 6,
+        },
+      });
+
+      await request(app.getHttpServer())
+        .put('/checkin')
+        .set('Authorization', `Bearer ${titular.accessToken}`)
+        .send({
+          dia,
+          sono: 'ruim',
+          energia: 'baixa',
+          corpo: 'cansado',
+          dor: 'nenhuma',
+          estresse: 'alto',
+          digestao: 'normal',
+          humor: 'oscilando',
+          tempo: 20,
+        })
+        .expect(200);
+    });
+
+    afterAll(async () => {
+      await prisma.user.deleteMany({ where: { email: emailDoTitular } });
+    });
+
+    function comoTitular(caminho: string) {
+      return request(app.getHttpServer())
+        .get(caminho)
+        .set('Authorization', `Bearer ${titular.accessToken}`);
+    }
+
+    it('EU-05: baixar meus dados devolve um JSON de anexo', async () => {
+      const resposta = await comoTitular('/privacidade/meus-dados').expect(200);
+
+      expect(resposta.headers['content-disposition']).toContain('attachment');
+      expect(resposta.body.conta.email).toBe(emailDoTitular);
+      expect(resposta.body.checkins).toHaveLength(1);
+      expect(resposta.body.saude).toMatchObject({ condicoes: ['ansiedade'], alergias: ['gluten'] });
+    });
+
+    it('EU-05: o pacote não traz o hash da senha', async () => {
+      const resposta = await comoTitular('/privacidade/meus-dados').expect(200);
+
+      expect(JSON.stringify(resposta.body)).not.toMatch(/\$2[aby]\$|senhaHash/);
+    });
+
+    it('ninguém baixa os dados de outra pessoa', async () => {
+      await request(app.getHttpServer()).get('/privacidade/meus-dados').expect(401);
+    });
+
+    it('EU-05: apagar dados de saúde revoga o consentimento e some com as condições', async () => {
+      await request(app.getHttpServer())
+        .delete('/privacidade/saude')
+        .set('Authorization', `Bearer ${titular.accessToken}`)
+        .expect(204);
+
+      expect(await prisma.healthProfile.findUnique({ where: { userId: titular.id } })).toBeNull();
+
+      const perfil = await prisma.onboardingProfile.findUnique({ where: { userId: titular.id } });
+      // Alergia e constituição moram no perfil, mas são saúde: apagar pela
+      // metade seria pior do que não apagar, porque a tela diria que apagou.
+      expect(perfil?.alergias).toEqual([]);
+      expect(perfil?.constituicao).toBeNull();
+
+      const ultimo = await prisma.consent.findFirst({
+        where: { userId: titular.id, tipo: 'SAUDE' },
+        orderBy: { criadoEm: 'desc' },
+      });
+      expect(ultimo?.aceito).toBe(false);
+    });
+
+    it('PRIV-01: a conta continua de pé, e o histórico de consentimento também', async () => {
+      await comoTitular('/auth/eu').expect(200);
+
+      const todos = await prisma.consent.findMany({
+        where: { userId: titular.id, tipo: 'SAUDE' },
+      });
+      // O aceite do cadastro e a revogação de agora: some o dado, não o
+      // registro de que houve consentimento e de que ele foi retirado.
+      expect(todos.length).toBeGreaterThanOrEqual(2);
+    });
+
+    it('MOT-12: depois de apagar a saúde, a recomendação fica conservadora', async () => {
+      const resposta = await comoTitular(`/hoje?dia=${dia}`).expect(200);
+
+      expect(resposta.body.auditoria.modoConservador).toBe(true);
+    });
+
+    it('Review Focus 1: o pacote baixado depois disso não traz saúde nenhuma', async () => {
+      const resposta = await comoTitular('/privacidade/meus-dados').expect(200);
+
+      expect(resposta.body.saude).toBeNull();
+      expect(JSON.stringify(resposta.body)).not.toMatch(/ansiedade|gluten|vata/);
+    });
   });
 
   it('AUTH-07: excluir a conta apaga a pessoa e tudo o que é dela', async () => {
