@@ -163,6 +163,28 @@ describe('aprendaHoje (MOT-15, etapa 7)', () => {
     expect(aprendaHoje(contexto, TRILHA, undefined, semBonus)?.regra).toBe('MOT-15');
   });
 
+  it('duas aulas ligadas à mesma prática: vem a de menor nível', () => {
+    const duas: AulaDoAcervo[] = [
+      { id: 'LIGADA-AVANCADA', temas: [], praticaRelacionadaId: 'PRAT-001', nivel: 5 },
+      { id: 'LIGADA-BASICA', temas: [], praticaRelacionadaId: 'PRAT-001', nivel: 1 },
+    ];
+
+    const escolha = aprendaHoje(contextoDeTeste(), duas, praticaDoDia('PRAT-001'), CONFIG_V1);
+
+    expect(escolha?.aulaId).toBe('LIGADA-BASICA');
+  });
+
+  it('duas aulas na trilha depois da atual: vem a de ordem mais próxima', () => {
+    const contexto = contextoDeTeste({
+      historico: [
+        { conteudoId: 'AULA-T1', dia: '2026-12-22', trilhaId: 'TRILHA-FIL-01', ordemTrilha: 1 },
+      ],
+    });
+
+    // Com as aulas 2 e 3 disponíveis, a 2 é a próxima — não a última da trilha.
+    expect(aprendaHoje(contexto, TRILHA, undefined, CONFIG_V1)?.aulaId).toBe('AULA-T2');
+  });
+
   it('mesma entrada, mesma saída', () => {
     const contexto = contextoDeTeste({ perfil: { objetivosSecundarios: ['filosofia'] } });
     const uma = aprendaHoje(contexto, POR_TEMA, undefined, CONFIG_V1);

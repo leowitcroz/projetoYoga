@@ -390,7 +390,7 @@ Pipeline conforme a aba 08 da Matriz.
 
 ### Fase 1 · Motor
 
-**Status:** Em andamento — a prática do dia e a pergunta adaptativa estão prontas (F1.1 a F1.13, F1.15, F1.17 a F1.21). Faltam Aprenda/Ayurveda/Cozinha Hoje (F1.14) e o motor de jornada (F1.16)
+**Status:** Concluída em 23/12/2026
 
 **Objetivo:** construir o Motor LIFE completo em `packages/motor`, como função pura, provado pelos casos T01, T02 e T03, sem banco, API ou telas.
 
@@ -414,9 +414,9 @@ Pipeline conforme a aba 08 da Matriz.
 - [x] **F1.11** Seleção de principal + alternativa: MOT-08.
 - [x] **F1.12** Explicação por templates, seguindo a seção 9: MOT-09.
 - [x] **F1.13** Objeto de auditoria completo: MOT-10.
-- [ ] **F1.14** Aprenda Hoje, Ayurveda Hoje e Cozinha Hoje: MOT-15, MOT-16, MOT-17.
+- [x] **F1.14** Aprenda Hoje, Ayurveda Hoje e Cozinha Hoje: MOT-15, MOT-16, MOT-17. **Pendência de dado no MOT-16:** cinco sinais do Bloco 4 (AYU-003 ressecamento, AYU-004 calor, AYU-005 azia, AYU-007 fome irregular, AYU-008 fome intensa) não são perguntados em lugar nenhum — o check-in diário tem sono, energia, corpo, dor, estresse, digestão e humor. Sobram AYU-002 (vata), AYU-006 e AYU-009 (kapha), então **pitta é hoje inalcançável**. A fonte prevista é o check-in semanal de Ayurveda (F5.2). O mecanismo está pronto e a lacuna presa por teste.
 - [x] **F1.15** Pergunta adaptativa: MOT-18. O motor devolve "pergunta pendente" quando a resposta muda a decisão.
-- [ ] **F1.16** Jornada (objetivo estratégico, meta semanal, progressão, recuperação, diversidade): MOT-19.
+- [x] **F1.16** Jornada (objetivo estratégico, meta semanal, progressão, recuperação, diversidade): MOT-19. **JOR-003 (progressão) fica pendente do F4.13:** a regra pede "pré-requisitos + adesão + feedback", e o feedback pós-prática é o PRA-05, da Fase 4. Só os pré-requisitos dariam uma progressão que avança sem saber se a pessoa deu conta da sessão anterior. Há teste afirmando a ausência, para a dependência não ser esquecida.
 - [x] **F1.17** Função pública única: `recomendarDia(contexto, catalogo, config, { agora, semente })`.
 
 *Testes*

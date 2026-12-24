@@ -207,6 +207,32 @@ describe('cozinhaHoje (MOT-17, etapa 9)', () => {
     );
   });
 
+  it('receita com dosha não ganha nem perde quando não há leitura ayurvédica', () => {
+    // Nem sinal no check-in, nem constituição no perfil: a nota de Ayurveda é
+    // zero para todo mundo, e o desempate cai no id.
+    const receitas = [
+      receita({ id: 'B', doshas: ['vata'] }),
+      receita({ id: 'A', doshas: ['kapha'] }),
+    ];
+
+    expect(cozinhaHoje(contextoDeTeste(), receitas, CONFIG_V1, MANHA).receitaIds).toEqual([
+      'A',
+      'B',
+    ]);
+  });
+
+  it('sem sinal no check-in, a constituição do perfil ainda ordena as receitas', () => {
+    // Aqui a constituição pode servir sozinha: o resultado é a ordem de uma
+    // lista, não uma afirmação sobre o dosha da pessoa — ao contrário da etapa 8.
+    const contexto = contextoDeTeste({ perfil: { constituicao: 'vata' } });
+    const receitas = [
+      receita({ id: 'DE-KAPHA', doshas: ['kapha'] }),
+      receita({ id: 'DE-VATA', doshas: ['vata'] }),
+    ];
+
+    expect(cozinhaHoje(contexto, receitas, CONFIG_V1, MANHA).receitaIds[0]).toBe('DE-VATA');
+  });
+
   it('mesma entrada, mesma saída', () => {
     const contexto = contextoDeTeste({ perfil: { objetivoPrincipal: 'sono' } });
     const receitas = [receita({ id: 'A', objetivos: { sono: 3 } }), receita({ id: 'B' })];

@@ -157,6 +157,29 @@ describe('ayurvedaHoje (MOT-16, etapa 8)', () => {
     expect(escolha?.confianca).toBeLessThanOrEqual(3);
   });
 
+  it('AYU-001: a constituição desempata também quando vem em segundo na ordem', () => {
+    // O desempate precisa funcionar nos dois lados da comparação: com kapha,
+    // que vem depois de vata na ordem da Matriz, o caminho é o outro.
+    const contexto = contextoDeTeste({
+      perfil: { constituicao: 'kapha' },
+      checkin: { estresse: 'alto', corpo: 'cansado' },
+    });
+    const frouxa = { ...CONFIG_V1, ayurveda: { sinaisParaConfiar: 1 } };
+
+    expect(ayurvedaHoje(contexto, ORIENTACOES, frouxa)?.orientacaoId).toBe('ORI-KAPHA');
+  });
+
+  it('com duas orientações do mesmo dosha, a escolha não depende da ordem do acervo', () => {
+    const contexto = contextoDeTeste({ checkin: DOIS_DE_KAPHA });
+    const duas = [
+      { id: 'ORI-Z', dosha: 'kapha', sinais: [] },
+      { id: 'ORI-A', dosha: 'kapha', sinais: [] },
+    ];
+
+    expect(ayurvedaHoje(contexto, duas, CONFIG_V1)?.orientacaoId).toBe('ORI-A');
+    expect(ayurvedaHoje(contexto, [...duas].reverse(), CONFIG_V1)?.orientacaoId).toBe('ORI-A');
+  });
+
   it('mesma entrada, mesma saída', () => {
     const contexto = contextoDeTeste({ checkin: DOIS_DE_KAPHA });
 

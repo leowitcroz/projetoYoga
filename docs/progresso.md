@@ -7,11 +7,11 @@ O plano completo está em [plano-de-desenvolvimento.md](plano-de-desenvolvimento
 
 ## Onde estamos agora
 
-- **Fase atual:** 3 · Painel (parcial). A **Fase 2 está concluída**; a Fase 1 só espera Aprenda/Ayurveda/Cozinha Hoje (F1.14) e o motor de jornada (F1.16). A Fase 0 espera a CI verde no GitHub (F0.11).
-- **Falta para fechar a fase 1:** Aprenda/Ayurveda/Cozinha Hoje (F1.14), pergunta adaptativa (F1.15) e jornada (F1.16).
+- **Fase atual:** 3 · Painel (parcial). As **Fases 1 e 2 estão concluídas**. A Fase 0 espera só a confirmação do verde da CI no GitHub (F0.11).
+- **Fase 1 fechada em 23/12/2026**, com duas dependências registradas: o **MOT-16 só alcança kapha** até o check-in semanal de Ayurveda existir (F5.2), e o **JOR-003 (progressão)** espera o feedback pós-prática (F4.13). As duas estão presas por teste.
 - **Falta para fechar a fase 3:** receitas e orientações ayurvédicas (F3.7) e o editor de pesos do motor (F3.11). O **F3.5 está resolvido enquanto for YouTube**: o professor cola o link e digita a duração, como a decisão de 01/10 previu; ele volta a abrir quando a troca pelo Mux acontecer.
 - **Próximo passo:** **receitas e orientações ayurvédicas (F3.7)**, que andam junto com a aba Cozinha (F1.14, da Fase 1) — vale fazer as duas de uma vez. O editor de pesos (F3.11) fica por último: serve para o Marcos ajustar o motor, e ele ainda não validou os pesos atuais.
-- **Commits locais ainda não enviados:** 25.
+- **Commits locais ainda não enviados:** os da Fase 1 (`e5137b3` em diante).
 
 ## Esperando resposta
 
@@ -28,6 +28,18 @@ O plano completo está em [plano-de-desenvolvimento.md](plano-de-desenvolvimento
 ---
 
 ## Linha do tempo
+
+### 23/12/2026
+
+- **Fase 1 concluída.** O motor ganhou as etapas 7, 8 e 9 da aba 08 e a camada de jornada, cada uma em arquivo próprio e costuradas no `recomendarDia` por um `acervo` opcional — quem chama sem acervo recebe exatamente o que recebia. `a1a9e55`
+- **Motor de jornada (F1.16, MOT-19).** JOR-001, 002, 004, 005 e 006. Devolve só números e IDs de regra: "sem punição por falha" é mais fácil de garantir não havendo frase para cobrar. A semana são os últimos sete dias, não a do calendário. `af763b7`
+- **Cozinha Hoje (F1.14, MOT-17).** Alergia é filtro que não negocia, aplicado antes do ranking; `normalizarAlergeno` resolve "Glúten" contra "gluten" dos dois lados. A contagem de excluídas não revela quais receitas saíram — seria dado de saúde sem necessidade. `6173e41`
+- **Ayurveda Hoje (F1.14, MOT-16).** Confiança é contagem de sinais, nunca porcentagem (AYU-001). Descobriu-se que **cinco dos oito sinais do Bloco 4 não são perguntados em lugar nenhum**, e com isso pitta é inalcançável até o F5.2. Preso por teste que falha quando a fonte chegar. `809c4ec`
+- **Aprenda Hoje (F1.14, MOT-15).** Ordem de preferência, não ranking: trilha (JOR-005), aula ligada à prática do dia (APR-007), tema declarado (MOT-15). `04ad083`
+- **Seções novas da EngineConfig.** `aprender`, `ayurveda`, `cozinha` e `jornada`, com `lerConfig` preenchendo o que falta: a config é persistida e editável no painel, então a versão guardada é sempre mais velha que o código. `0da2bfa`
+- **Tipos do acervo em `shared`.** `AcervoDoDia` e os quatro resultados; `SaudeUsuario.alergias` e `PerfilUsuario.frequenciaDesejada`. `e5137b3`
+- **CI destravada (F0.11).** O `ci.yml` já existia completo; o que faltava era o repositório passar nela. Três consertos: o `PATCH` de termo da cozinha aceitando ficha parcial, o Prettier em 49 arquivos, e a suíte do vídeo semeando o próprio catálogo em vez de pegar carona na de `catalogo`. `28e7437`, `f038724`, `81b86df`
+
 
 ### 23/12/2026 (assistir dentro do app)
 
