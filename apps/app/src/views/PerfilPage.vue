@@ -15,6 +15,21 @@
 
         <ul class="atalhos">
           <li>
+            <button
+              type="button"
+              class="atalho"
+              data-atalho="progresso"
+              @click="router.push('/tabs/eu/progresso')"
+            >
+              <ion-icon :icon="trendingUpOutline" />
+              <span>
+                <strong>Meu progresso</strong>
+                <small>O que você já praticou e estudou</small>
+              </span>
+              <ion-icon :icon="chevronForwardOutline" class="seta" />
+            </button>
+          </li>
+          <li>
             <button type="button" class="atalho" @click="router.push('/tabs/eu/receitas')">
               <ion-icon :icon="bookmarkOutline" />
               <span>
@@ -75,6 +90,7 @@ import {
   chevronForwardOutline,
   createOutline,
   personOutline,
+  trendingUpOutline,
 } from 'ionicons/icons';
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
