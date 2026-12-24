@@ -21,16 +21,23 @@ export class OnboardingService {
     });
   }
 
+  /**
+   * As condições já marcadas (EU-04).
+   *
+   * Mesma trava da escrita: sem consentimento ativo, nem ler. Devolver `[]`
+   * para quem revogou seria dizer "você não tem nada marcado", que é uma
+   * afirmação sobre a saúde da pessoa — e não é a nossa de fazer.
+   */
+  async buscarSaude(userId: string): Promise<{ condicoes: string[] }> {
+    await this.exigirConsentimento(userId);
+
+    const saude = await this.prisma.healthProfile.findUnique({ where: { userId } });
+    return { condicoes: saude?.condicoes ?? [] };
+  }
+
   /** F2.13 — saúde só entra com consentimento de saúde ativo (ONB-03). */
   async salvarSaude(userId: string, respostas: RespostasSaudeDto) {
-    const consentimento = await this.prisma.consent.findFirst({
-      where: { userId, tipo: 'SAUDE', aceito: true },
-      orderBy: { criadoEm: 'desc' },
-    });
-
-    if (!consentimento) {
-      throw new ForbiddenException('É preciso consentir com o uso dos dados de saúde');
-    }
+    await this.exigirConsentimento(userId);
 
     await this.prisma.healthProfile.upsert({
       where: { userId },
@@ -58,5 +65,22 @@ export class OnboardingService {
     });
 
     return { alergias, respondido: true };
+  }
+
+  /**
+   * A trava do ONB-03, num lugar só.
+   *
+   * É a última linha entre o dado sensível e quem pede: ler e escrever usam
+   * a mesma, e assim não há como uma das duas ficar para trás.
+   */
+  private async exigirConsentimento(userId: string): Promise<void> {
+    const consentimento = await this.prisma.consent.findFirst({
+      where: { userId, tipo: 'SAUDE', aceito: true },
+      orderBy: { criadoEm: 'desc' },
+    });
+
+    if (!consentimento) {
+      throw new ForbiddenException('É preciso consentir com o uso dos dados de saúde');
+    }
   }
 }

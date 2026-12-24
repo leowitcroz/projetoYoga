@@ -95,6 +95,7 @@ import iconeManha from '@/assets/icones/horario/manha.png';
 import iconeNoite from '@/assets/icones/horario/noite.png';
 import iconeTarde from '@/assets/icones/horario/tarde.png';
 import { guardarPasso } from '@/servicos/respostas';
+import { ESTILOS, HORARIOS, NOME_DO_HORARIO, TEMAS } from '@/dados/onboarding';
 
 // Passo 5 do cadastro. Só aparece na primeira vez que a pessoa entra.
 const router = useRouter();
@@ -102,30 +103,23 @@ const passo = 5;
 const total = 6;
 const rotuloPasso = computed(() => 'Passo ' + passo + ' de ' + total);
 
-const estilos = [
-  'Hatha',
-  'Ashtanga',
-  'Vinyasa',
-  'Restaurativo',
-  'Yin Yoga',
-  'Práticas suaves',
-  'Práticas vigorosas',
-];
+// As listas vêm de `dados/onboarding`: o "Editar perfil" (EU-04) pergunta as
+// mesmas coisas, e duas cópias de uma lista divergem. Os ícones ficam aqui,
+// porque são desta tela.
+const estilos = ESTILOS;
+const temas = TEMAS;
 
-const temas = [
-  'Pranáyama',
-  'Meditação',
-  'Yoga Nidra',
-  'Filosofia',
-  'Fisiologia',
-  'Alimentação saudável',
-];
+const ICONES_DO_HORARIO: Record<string, string> = {
+  manha: iconeManha,
+  tarde: iconeTarde,
+  noite: iconeNoite,
+};
 
-const horarios = [
-  { id: 'manha', nome: 'Manhã', icone: iconeManha },
-  { id: 'tarde', nome: 'Tarde', icone: iconeTarde },
-  { id: 'noite', nome: 'Noite', icone: iconeNoite },
-];
+const horarios = HORARIOS.map((id) => ({
+  id,
+  nome: NOME_DO_HORARIO[id] ?? id,
+  icone: ICONES_DO_HORARIO[id],
+}));
 
 // Protótipo: começa com as mesmas marcações da tela de referência.
 const estilosEscolhidos = ref<string[]>(['Hatha']);

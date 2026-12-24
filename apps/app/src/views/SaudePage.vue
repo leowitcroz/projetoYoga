@@ -13,14 +13,16 @@
               <ion-icon :icon="chevronBackOutline" />
             </button>
 
-            <ol class="passos" :aria-label="rotuloPasso">
+            <ol v-if="!editando" class="passos" :aria-label="rotuloPasso">
               <li v-for="i in total" :key="i" class="ponto" :class="{ feito: i <= passo }"></li>
             </ol>
 
-            <button type="button" class="pular" @click="pular">Pular</button>
+            <button v-if="!editando" type="button" class="pular" data-acao="pular" @click="pular">
+              Pular
+            </button>
           </header>
 
-          <p class="passo-texto">Passo {{ passo }} de {{ total }}</p>
+          <p v-if="!editando" class="passo-texto">Passo {{ passo }} de {{ total }}</p>
 
           <h1 class="titulo">Saúde e bem-estar</h1>
           <p class="subtitulo">
@@ -32,7 +34,13 @@
               <label class="condicao" :class="{ marcada: marcadas.includes(condicao.id) }">
                 <img :src="condicao.icone" alt="" class="icone" />
                 <span class="nome">{{ condicao.nome }}</span>
-                <input v-model="marcadas" type="checkbox" :value="condicao.id" class="marca-real" />
+                <input
+                  v-model="marcadas"
+                  type="checkbox"
+                  :value="condicao.id"
+                  :data-campo="condicao.id"
+                  class="marca-real"
+                />
                 <span class="chave" aria-hidden="true"><span class="bolinha"></span></span>
               </label>
             </li>
@@ -46,8 +54,8 @@
             </span>
           </p>
 
-          <button type="button" class="continuar" @click="continuar">
-            Continuar
+          <button type="button" class="continuar" data-acao="continuar" @click="continuar">
+            {{ editando ? 'Salvar' : 'Continuar' }}
             <ion-icon :icon="arrowForwardOutline" aria-hidden="true" />
           </button>
         </section>
@@ -59,8 +67,8 @@
 <script setup lang="ts">
 import { IonContent, IonIcon, IonPage } from '@ionic/vue';
 import { arrowForwardOutline, chevronBackOutline } from 'ionicons/icons';
-import { computed, ref } from 'vue';
-import { useRouter } from 'vue-router';
+import { computed, onMounted, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import iconeAnsiedade from '@/assets/icones/saude/ansiedade.png';
 import iconeArticulares from '@/assets/icones/saude/articulares.png';
 import iconeCardiacas from '@/assets/icones/saude/cardiacas.png';
@@ -73,9 +81,20 @@ import iconeInfo from '@/assets/icones/saude/info.png';
 import iconeOutras from '@/assets/icones/saude/outras.png';
 import iconeRespiratorios from '@/assets/icones/saude/respiratorios.png';
 import { guardarSaude } from '@/servicos/respostas';
+import { buscarCondicoes, salvarCondicoes } from '@/servicos/eu';
 
-// Passo 3 do cadastro. Só aparece na primeira vez que a pessoa entra.
+/**
+ * Passo 3 do cadastro — e, com `?editar=1`, a tela de rever as condições a
+ * partir de Eu (EU-04).
+ *
+ * É a mesma tela porque é a mesma pergunta, com os mesmos ícones e o mesmo
+ * aviso de que isto não substitui avaliação médica. O que muda é o destino:
+ * no cadastro a resposta fica no aparelho até a conta existir; em edição vai
+ * direto para a API.
+ */
 const router = useRouter();
+const rota = useRoute();
+const editando = computed(() => rota.query.editar === '1');
 const passo = 3;
 const total = 6;
 const rotuloPasso = computed(() => 'Passo ' + passo + ' de ' + total);
@@ -106,9 +125,20 @@ function pular() {
 }
 
 async function continuar() {
+  if (editando.value) {
+    await salvarCondicoes(marcadas.value);
+    await router.push('/tabs/eu/editar');
+    return;
+  }
+
   await guardarSaude(marcadas.value);
   router.push('/onboarding/ayurveda');
 }
+
+onMounted(async () => {
+  if (!editando.value) return;
+  marcadas.value = await buscarCondicoes();
+});
 </script>
 
 <style scoped>

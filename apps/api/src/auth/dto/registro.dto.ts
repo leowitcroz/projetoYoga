@@ -78,6 +78,18 @@ export class RespostasOnboardingDto {
   @Length(1, 30)
   horarioPreferido?: string;
 
+  /**
+   * Meta semanal de sessões (JOR-002, EU-04).
+   *
+   * Começa em 1: uma prática por semana é meta legítima, e recusá-la seria
+   * dizer a quem tem uma hora por semana que o app não serve para ela.
+   */
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(7)
+  frequenciaDesejada?: number;
+
   @IsOptional()
   @IsInt()
   @Min(0)

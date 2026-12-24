@@ -79,3 +79,63 @@ export const NOME_DA_AREA: Record<string, string> = {
   filosofia: 'Filosofia',
   ayurveda: 'Ayurveda',
 };
+
+/**
+ * As listas de opção, para quem precisar delas fora do cadastro.
+ *
+ * Nasceram repetidas em cada tela do onboarding, com os ícones junto. O "Editar
+ * perfil" (EU-04) seria o **terceiro** lugar a escrever "Hatha, Ashtanga,
+ * Vinyasa..." à mão, e três cópias de uma lista são três lugares para ela
+ * divergir. Os ícones continuam em cada tela, porque são dela.
+ */
+
+/** Os doze objetivos do ONB-01, na ordem da tela. */
+export const OBJETIVOS = Object.keys(NOME_DO_OBJETIVO);
+
+/** As sete áreas do ONB-02, nesta ordem. */
+export const AREAS = [
+  'asanas',
+  'pranayama',
+  'meditacao',
+  'nidra',
+  'kriyas',
+  'filosofia',
+  'ayurveda',
+];
+
+/** A escala do ONB-02. `comecando` não entra: é valor antigo, só de leitura. */
+export const NIVEIS = ['nunca', 'basico', 'regular', 'experiente'];
+
+export const CONSTITUICOES = Object.keys(NOME_DA_CONSTITUICAO);
+
+export const ESTADOS = Object.keys(NOME_DO_ESTADO);
+
+export const HORARIOS = Object.keys(NOME_DO_HORARIO);
+
+/** Passo 5 (ONB-06). Guardados com a grafia da tela: é o que vai para o banco. */
+export const ESTILOS = [
+  'Hatha',
+  'Ashtanga',
+  'Vinyasa',
+  'Restaurativo',
+  'Yin Yoga',
+  'Práticas suaves',
+  'Práticas vigorosas',
+];
+
+export const TEMAS = [
+  'Pranáyama',
+  'Meditação',
+  'Yoga Nidra',
+  'Filosofia',
+  'Fisiologia',
+  'Alimentação saudável',
+];
+
+/**
+ * A meta semanal oferecida em Eu (JOR-002, EU-01).
+ *
+ * Começa em 1: uma prática por semana é uma meta legítima, e o app que só
+ * aceita três está dizendo a quem tem uma hora por semana que ele não serve.
+ */
+export const METAS_SEMANAIS = [1, 2, 3, 4, 5, 6, 7];

@@ -28,3 +28,58 @@ export function textoDoTempo(minutos: number): string {
   const resto = String(minutos % 60).padStart(2, '0');
   return `${horas} h ${resto}`;
 }
+
+/** O perfil do onboarding inteiro, para a tela de editar (EU-04). */
+export interface PerfilDoOnboarding {
+  objetivoPrincipal?: string | null;
+  objetivosSecundarios?: string[];
+  experiencia?: Record<string, string>;
+  constituicao?: string | null;
+  estadoAtual?: string | null;
+  estilos?: string[];
+  temas?: string[];
+  horarioPreferido?: string | null;
+  frequenciaDesejada?: number | null;
+  alergias?: string[];
+  alergiasRespondido?: boolean;
+  passoConcluido?: number;
+}
+
+export function buscarPerfilCompleto(): Promise<PerfilDoOnboarding> {
+  return chamar<PerfilDoOnboarding>('/onboarding');
+}
+
+export function salvarPerfil(perfil: PerfilDoOnboarding): Promise<PerfilDoOnboarding> {
+  return chamar<PerfilDoOnboarding>('/onboarding', { metodo: 'PUT', corpo: perfil });
+}
+
+/**
+ * Quantas condições de saúde estão marcadas — e `null` quando não há
+ * consentimento ativo.
+ *
+ * A diferença importa: `0` é "respondi que não tenho nenhuma", e `null` é
+ * "não autorizei vocês a saber". Dizer "nenhuma condição" a quem revogou
+ * seria afirmar algo sobre a saúde da pessoa que ela não nos disse.
+ */
+export async function contarCondicoes(): Promise<number | null> {
+  try {
+    const saude = await chamar<{ condicoes: string[] }>('/onboarding/saude');
+    return saude.condicoes.length;
+  } catch {
+    return null;
+  }
+}
+
+/** As condições marcadas. Sem consentimento, lista vazia e a tela não trava. */
+export async function buscarCondicoes(): Promise<string[]> {
+  try {
+    const saude = await chamar<{ condicoes: string[] }>('/onboarding/saude');
+    return saude.condicoes;
+  } catch {
+    return [];
+  }
+}
+
+export function salvarCondicoes(condicoes: string[]): Promise<void> {
+  return chamar<void>('/onboarding/saude', { metodo: 'PUT', corpo: { condicoes } });
+}

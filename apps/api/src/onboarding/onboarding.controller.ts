@@ -19,6 +19,12 @@ export class OnboardingController {
     return this.onboarding.salvar(usuarioId, respostas);
   }
 
+  /** EU-04: a tela de "Editar perfil" precisa saber o que já está marcado. */
+  @Get('saude')
+  buscarSaude(@UsuarioId() usuarioId: string) {
+    return this.onboarding.buscarSaude(usuarioId);
+  }
+
   @Put('saude')
   salvarSaude(@UsuarioId() usuarioId: string, @Body() respostas: RespostasSaudeDto) {
     return this.onboarding.salvarSaude(usuarioId, respostas);

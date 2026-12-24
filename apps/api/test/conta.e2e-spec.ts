@@ -132,6 +132,63 @@ describe('Conta e onboarding (e2e)', () => {
     expect(JSON.stringify(perfil.body)).not.toContain('ansiedade');
   });
 
+  it('EU-04: o perfil inteiro pode ser trocado depois do cadastro', async () => {
+    const login = await request(app.getHttpServer()).post('/auth/login').send({ email, senha });
+    const token = login.body.accessToken as string;
+
+    await request(app.getHttpServer())
+      .put('/onboarding')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        objetivoPrincipal: 'estresse',
+        objetivosSecundarios: ['mobilidade'],
+        experiencia: { asanas: 'regular', pranayama: 'basico' },
+        estilos: ['Yin Yoga'],
+        temas: ['Filosofia'],
+        horarioPreferido: 'noite',
+        frequenciaDesejada: 4,
+      })
+      .expect(200);
+
+    const perfil = await request(app.getHttpServer())
+      .get('/onboarding')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(200);
+
+    expect(perfil.body.objetivoPrincipal).toBe('estresse');
+    expect(perfil.body.frequenciaDesejada).toBe(4);
+    expect(perfil.body.experiencia).toMatchObject({ asanas: 'regular' });
+  });
+
+  it('JOR-002: meta semanal fora de 1 a 7 é recusada', async () => {
+    const login = await request(app.getHttpServer()).post('/auth/login').send({ email, senha });
+    const token = login.body.accessToken as string;
+
+    await request(app.getHttpServer())
+      .put('/onboarding')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ frequenciaDesejada: 0 })
+      .expect(400);
+
+    await request(app.getHttpServer())
+      .put('/onboarding')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ frequenciaDesejada: 9 })
+      .expect(400);
+  });
+
+  it('EU-04: quem consentiu consegue reler as condições que marcou', async () => {
+    const login = await request(app.getHttpServer()).post('/auth/login').send({ email, senha });
+    const token = login.body.accessToken as string;
+
+    const saude = await request(app.getHttpServer())
+      .get('/onboarding/saude')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(200);
+
+    expect(saude.body.condicoes).toContain('ansiedade');
+  });
+
   it('não deixa entrar sem token', async () => {
     await request(app.getHttpServer()).get('/onboarding').expect(401);
     await request(app.getHttpServer())
@@ -171,6 +228,13 @@ describe('Conta e onboarding (e2e)', () => {
       .put('/onboarding/saude')
       .set('Authorization', `Bearer ${token}`)
       .send({ condicoes: ['gestacao'] })
+      .expect(403);
+
+    // E ler também é uso: sem consentimento, nem a lista vazia sai. Devolver
+    // `[]` seria afirmar algo sobre a saúde de quem não autorizou.
+    await request(app.getHttpServer())
+      .get('/onboarding/saude')
+      .set('Authorization', `Bearer ${token}`)
       .expect(403);
 
     // E o que veio no cadastro sem consentimento também não foi gravado.

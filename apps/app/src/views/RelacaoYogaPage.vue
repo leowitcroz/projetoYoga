@@ -73,7 +73,11 @@ import iconeMeditacaoPratica from '@/assets/icones/praticas/meditacao.png';
 import iconeNidra from '@/assets/icones/praticas/nidra.png';
 import iconeOutras from '@/assets/icones/praticas/outras.png';
 import iconePranayama from '@/assets/icones/praticas/pranayama.png';
-import { NOME_DA_AREA } from '@/dados/onboarding';
+import {
+  AREAS as AREAS_DO_ONBOARDING,
+  NIVEIS as NIVEIS_DO_ONBOARDING,
+  NOME_DA_AREA,
+} from '@/dados/onboarding';
 import { guardarPasso } from '@/servicos/respostas';
 
 // Passo 2 do cadastro. Só aparece na primeira vez que a pessoa entra.
@@ -91,23 +95,34 @@ const rotuloPasso = computed(() => 'Passo ' + passo + ' de ' + total);
  * entende `nunca | basico | regular | experiente`: o resto chegava lá como
  * valor desconhecido, e um teto de pranayama valia como teto de ásanas.
  */
-const NIVEIS = [
-  { id: 'nunca', nome: 'Nunca' },
-  { id: 'basico', nome: 'Básico' },
-  { id: 'regular', nome: 'Regular' },
-  { id: 'experiente', nome: 'Experiente' },
-] as const;
+// Os nomes curtos desta tela, para a escala caber em quatro botões lado a
+// lado. Os longos ("Nunca pratiquei") estão em `NOME_DO_NIVEL` e aparecem no
+// resumo e em Eu, onde há largura.
+const NOME_CURTO: Record<string, string> = {
+  nunca: 'Nunca',
+  basico: 'Básico',
+  regular: 'Regular',
+  experiente: 'Experiente',
+};
+
+const NIVEIS = NIVEIS_DO_ONBOARDING.map((id) => ({ id, nome: NOME_CURTO[id] ?? id }));
+
+const ICONES_DA_AREA: Record<string, string> = {
+  asanas: iconeAsanas,
+  pranayama: iconePranayama,
+  meditacao: iconeMeditacaoPratica,
+  nidra: iconeNidra,
+  kriyas: iconeKriyas,
+  filosofia: iconeOutras,
+  ayurveda: iconeOutras,
+};
 
 /** As sete áreas do ONB-02, nesta ordem. */
-const AREAS = [
-  { id: 'asanas', icone: iconeAsanas },
-  { id: 'pranayama', icone: iconePranayama },
-  { id: 'meditacao', icone: iconeMeditacaoPratica },
-  { id: 'nidra', icone: iconeNidra },
-  { id: 'kriyas', icone: iconeKriyas },
-  { id: 'filosofia', icone: iconeOutras },
-  { id: 'ayurveda', icone: iconeOutras },
-].map((area) => ({ ...area, nome: NOME_DA_AREA[area.id] ?? area.id }));
+const AREAS = AREAS_DO_ONBOARDING.map((id) => ({
+  id,
+  icone: ICONES_DA_AREA[id],
+  nome: NOME_DA_AREA[id] ?? id,
+}));
 
 const experiencia = ref<Record<string, string>>({});
 
