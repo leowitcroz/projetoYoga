@@ -133,6 +133,31 @@
           <p v-if="erroDaRecomendacao" class="aviso">{{ erroDaRecomendacao }}</p>
         </section>
 
+        <!-- MOT-18: o motor quer saber mais uma coisa. Fica acima da prática
+             porque a resposta troca a prática — ler primeiro o que vai mudar
+             é ler informação que o app já sabe ser provisória. -->
+        <section v-if="recomendacao?.perguntaPendente" class="bloco" data-secao="pergunta">
+          <h2 class="bloco-titulo">Mais uma coisa</h2>
+
+          <p class="pergunta-adaptativa">{{ recomendacao.perguntaPendente.pergunta }}</p>
+          <p class="pergunta-porque">{{ recomendacao.perguntaPendente.explicacao }}</p>
+
+          <ul class="opcoes duas">
+            <li v-for="opcao in recomendacao.perguntaPendente.opcoes" :key="String(opcao.valor)">
+              <button
+                type="button"
+                class="opcao"
+                :disabled="respondendoContexto"
+                @click="responderPergunta(opcao.valor)"
+              >
+                {{ opcao.rotulo }}
+              </button>
+            </li>
+          </ul>
+
+          <p v-if="erroDaRecomendacao" class="aviso">{{ erroDaRecomendacao }}</p>
+        </section>
+
         <!-- HOME-02 e HOME-03: a prática de hoje, com o porquê. -->
         <section v-if="recomendacao?.principal" class="bloco" data-secao="pratica">
           <h2 class="bloco-titulo">Sua prática de hoje</h2>
@@ -257,6 +282,7 @@ import {
   esquecerRecomendacao,
   pedirRecomendacao,
   recomendacao,
+  responderContexto,
 } from '@/servicos/pratica-de-hoje';
 import { sessao } from '@/servicos/sessao';
 
@@ -373,6 +399,24 @@ function textoDaConfianca(sinais: number): string {
 function textoDasReceitas(quantas: number): string {
   if (quantas === 0) return 'Nada combinando com o seu dia hoje';
   return quantas === 1 ? 'Uma receita para o seu dia' : `${quantas} receitas para o seu dia`;
+}
+
+/** MOT-18 — a resposta volta com a recomendação já refeita pela API. */
+const respondendoContexto = ref(false);
+
+async function responderPergunta(refeicaoRecente: boolean) {
+  if (respondendoContexto.value) return;
+
+  respondendoContexto.value = true;
+  erroDaRecomendacao.value = '';
+  try {
+    await responderContexto(checkin.dia, refeicaoRecente);
+  } catch (erro) {
+    erroDaRecomendacao.value =
+      erro instanceof Error ? erro.message : 'Não foi possível refazer sua prática agora';
+  } finally {
+    respondendoContexto.value = false;
+  }
 }
 
 function abrirDescoberta() {
@@ -849,6 +893,30 @@ function escolherSozinho() {
   font-size: 0.68rem;
   line-height: 1.35;
   color: var(--life-texto-suave);
+}
+
+/* Pergunta adaptativa (MOT-18) */
+
+.opcoes.duas {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.pergunta-adaptativa {
+  margin: 0 0 6px;
+  font-size: 0.95rem;
+  line-height: 1.4;
+  color: var(--life-texto);
+}
+
+.pergunta-porque {
+  margin: 0 0 14px;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--life-texto-suave);
+}
+
+.opcao[disabled] {
+  opacity: 0.45;
 }
 
 /* Descoberta (HOME-06) */

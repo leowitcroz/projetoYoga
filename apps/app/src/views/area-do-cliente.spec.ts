@@ -17,9 +17,21 @@ vi.mock('vue-router', () => ({
   useRouter: () => ({ push }),
 }));
 
+/**
+ * A API é mockada no `chamar`, e não no serviço: assim o `pratica-de-hoje`
+ * real roda, inclusive o caminho em que a resposta do `PUT /checkin/contexto`
+ * substitui a recomendação que estava na tela.
+ */
+const chamar = vi.fn();
+
+vi.mock('@/servicos/api', () => ({
+  chamar: (caminho: string, opcoes?: unknown) => chamar(caminho, opcoes),
+  ErroDaApi: class ErroDaApi extends Error {},
+}));
+
 import AreaDoClientePage from './AreaDoClientePage.vue';
 import { checkin, diaDeHoje } from '@/servicos/checkin-do-dia';
-import { recomendacao } from '@/servicos/pratica-de-hoje';
+import { recomendacao, responderContexto } from '@/servicos/pratica-de-hoje';
 import { sessao } from '@/servicos/sessao';
 
 function conteudo(id: string, titulo: string): Conteudo {
@@ -124,6 +136,7 @@ describe('Área do cliente (Home)', () => {
   beforeEach(async () => {
     localStorage.clear();
     push.mockClear();
+    chamar.mockReset();
     recomendacao.value = null;
     sessao.value = {
       accessToken: 'a',
@@ -210,5 +223,123 @@ describe('Área do cliente (Home)', () => {
     expect(tela.find('.carrossel').exists()).toBe(true);
     expect(tela.find('.resumo').exists()).toBe(false);
     expect(tela.find('[data-secao="pratica"]').exists()).toBe(false);
+  });
+});
+
+/**
+ * MOT-18 / F4.9 — a pergunta adaptativa.
+ *
+ * O motor só pergunta quando a resposta muda a escolha. A pergunta fica
+ * **acima** da prática: lê-la depois seria ler a recomendação que a resposta
+ * ainda vai derrubar.
+ */
+describe('Pergunta adaptativa na Home (MOT-18)', () => {
+  const PERGUNTA = {
+    id: 'refeicao-recente' as const,
+    pergunta: 'Você fez uma refeição principal nas últimas duas horas?',
+    explicacao: 'A prática de hoje tem posturas que pedem o estômago mais leve.',
+    opcoes: [
+      { valor: true, rotulo: 'Sim, comi há pouco' },
+      { valor: false, rotulo: 'Não, faz mais tempo' },
+    ],
+  };
+
+  beforeEach(() => {
+    localStorage.clear();
+    push.mockClear();
+    chamar.mockReset();
+    recomendacao.value = null;
+    sessao.value = {
+      accessToken: 'a',
+      refreshToken: 'r',
+      expiraEm: Date.now() + 60_000,
+      usuario: { id: 'u1', nome: 'Leonardo Teste', email: 'leo@life.local' },
+    };
+    checkinCompleto();
+    localStorage.setItem(
+      'CapacitorStorage.life.checkin.u1',
+      JSON.stringify({ dia: checkin.dia, respostas: checkin.respostas, tempo: 20 }),
+    );
+  });
+
+  it('MOT-18: mostra a pergunta pendente quando o motor manda uma', async () => {
+    recomendacao.value = { ...respostaCompleta(), perguntaPendente: PERGUNTA };
+
+    const tela = montar();
+    await flushPromises();
+
+    const secao = tela.find('[data-secao="pergunta"]');
+    expect(secao.exists()).toBe(true);
+    expect(secao.text()).toContain('refeição principal nas últimas duas horas');
+    expect(secao.text()).toContain('estômago mais leve');
+    expect(secao.findAll('button').map((item) => item.text())).toEqual([
+      'Sim, comi há pouco',
+      'Não, faz mais tempo',
+    ]);
+  });
+
+  it('MOT-18: responder refaz a recomendação sem recarregar a tela', async () => {
+    recomendacao.value = { ...respostaCompleta(), perguntaPendente: PERGUNTA };
+
+    const outraPratica = respostaCompleta();
+    outraPratica.principal = {
+      conteudo: conteudo('PRA-77', 'Alongamento de pé'),
+      scoreFinal: 80,
+      explicacao: 'Trocada porque você comeu há pouco.',
+    };
+    chamar.mockResolvedValue(outraPratica);
+
+    const tela = montar();
+    await flushPromises();
+
+    await tela.find('[data-secao="pergunta"] button').trigger('click');
+    await flushPromises();
+
+    expect(chamar).toHaveBeenCalledWith('/checkin/contexto', {
+      metodo: 'PUT',
+      corpo: { dia: checkin.dia, refeicaoRecente: true },
+    });
+    expect(tela.find('[data-secao="pratica"]').text()).toContain('Alongamento de pé');
+    expect(tela.find('[data-secao="pergunta"]').exists()).toBe(false);
+  });
+
+  it('MOT-18: não mostra pergunta nenhuma quando o motor não manda', async () => {
+    recomendacao.value = respostaCompleta();
+
+    const tela = montar();
+    await flushPromises();
+
+    expect(tela.find('[data-secao="pergunta"]').exists()).toBe(false);
+  });
+
+  it('MOT-18: a pergunta vem antes da prática na tela', async () => {
+    // Ordem importa: a resposta derruba a recomendação mostrada, e ler
+    // primeiro o que vai mudar é ler informação que o app sabe ser provisória.
+    recomendacao.value = { ...respostaCompleta(), perguntaPendente: PERGUNTA };
+
+    const tela = montar();
+    await flushPromises();
+
+    const html = tela.html();
+    const pergunta = html.indexOf('data-secao="pergunta"');
+    const pratica = html.indexOf('data-secao="pratica"');
+
+    expect(pergunta).toBeGreaterThan(-1);
+    expect(pratica).toBeGreaterThan(-1);
+    expect(pergunta).toBeLessThan(pratica);
+  });
+
+  it('MOT-18: a função do serviço devolve a recomendação refeita', async () => {
+    const refeita = respostaCompleta();
+    chamar.mockResolvedValue(refeita);
+
+    const resultado = await responderContexto('2026-12-24', false);
+
+    expect(chamar).toHaveBeenCalledWith('/checkin/contexto', {
+      metodo: 'PUT',
+      corpo: { dia: '2026-12-24', refeicaoRecente: false },
+    });
+    expect(resultado).toEqual(refeita);
+    expect(recomendacao.value).toEqual(refeita);
   });
 });

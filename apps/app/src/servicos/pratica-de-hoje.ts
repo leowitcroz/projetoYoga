@@ -47,6 +47,26 @@ export async function pedirRecomendacao(): Promise<void> {
   }
 }
 
+/**
+ * MOT-18 — responde a pergunta adaptativa e recebe a recomendação refeita.
+ *
+ * A API grava a resposta no check-in do dia e já devolve o resultado novo na
+ * mesma chamada: por isso a tela não precisa pedir `/hoje` de novo, e a
+ * pergunta não pisca entre a resposta e a prática trocada.
+ */
+export async function responderContexto(
+  dia: string,
+  refeicaoRecente: boolean,
+): Promise<ResultadoDia> {
+  const refeita = await chamar<ResultadoDia>('/checkin/contexto', {
+    metodo: 'PUT',
+    corpo: { dia, refeicaoRecente },
+  });
+
+  recomendacao.value = refeita;
+  return refeita;
+}
+
 /** Quando a pessoa muda uma resposta, a recomendação anterior não vale mais. */
 export function esquecerRecomendacao(): void {
   recomendacao.value = null;
