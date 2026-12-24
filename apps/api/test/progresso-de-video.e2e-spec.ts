@@ -5,6 +5,7 @@ import type { App } from 'supertest/types.js';
 import { AppModule } from './../src/app.module.js';
 import { PrismaService } from './../src/prisma/prisma.service.js';
 import { semearCursos } from './../src/aprender/semear-cursos.js';
+import { semearCatalogo } from './semear-catalogo.js';
 import { criarContaVerificada } from './conta-de-teste.js';
 
 /**
@@ -73,6 +74,11 @@ describe('Progresso de vídeo (e2e)', () => {
     prisma = app.get(PrismaService);
 
     await semearCursos(prisma);
+    // O catálogo de práticas vem junto porque o bloco do PRA-03 lê
+    // `GET /catalogo`. Antes isto não estava aqui e a suíte passava de
+    // carona na semeadura de `catalogo.e2e-spec.ts`, que roda em paralelo:
+    // funcionava quando aquela terminava primeiro e quebrava quando não.
+    await semearCatalogo(prisma);
 
     const conta = await aluno('principal');
     token = conta.accessToken;
@@ -340,6 +346,9 @@ describe('Progresso de vídeo (e2e)', () => {
     it('a ficha da prática traz onde a pessoa parou', async () => {
       const lista = await pedir('/catalogo?duracaoMax=90').expect(200);
       const pratica = lista.body[0];
+      // Sem isto, um catálogo vazio vira "Cannot read properties of undefined"
+      // e esconde a causa: o que falta é o dado, não o endpoint.
+      expect(pratica, 'o catálogo precisa ter prática para este teste').toBeDefined();
 
       await request(app.getHttpServer())
         .patch(`/catalogo/${pratica.id}/progresso`)
@@ -359,6 +368,7 @@ describe('Progresso de vídeo (e2e)', () => {
     it('chegar ao fim da prática não grava evento para o motor', async () => {
       const lista = await pedir('/catalogo?duracaoMax=90', tokenDoOutro).expect(200);
       const pratica = lista.body[0];
+      expect(pratica, 'o catálogo precisa ter prática para este teste').toBeDefined();
 
       await request(app.getHttpServer())
         .patch(`/catalogo/${pratica.id}/progresso`)
