@@ -2,8 +2,8 @@
   <section>
     <h1 class="titulo">Aguardando revisão</h1>
     <p class="subtitulo">
-      O que os professores enviaram: práticas, cursos, receitas e orientações. Aprovar coloca no ar para os
-      alunos; devolver manda de volta com o que precisa mudar.
+      O que os professores enviaram: práticas, cursos, receitas e orientações. Aprovar coloca no ar
+      para os alunos; devolver manda de volta com o que precisa mudar.
     </p>
 
     <p v-if="carregando" class="recado">Carregando...</p>

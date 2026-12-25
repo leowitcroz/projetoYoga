@@ -614,7 +614,7 @@ Pipeline conforme a aba 08 da Matriz.
 - [ ] **F5.6** Lembretes locais no horário habitual: NOT-01. *Código, tela de Configurações e testes prontos; fica aberta até o **T02** do [roteiro manual](teste-manual-android.md) rodar no aparelho — notificação com o app fechado não tem como ser verificada daqui.*
 - [x] **F5.7** Versão web para computador: layout responsivo para telas grandes (conteúdo centralizado ou em duas colunas), sem quebrar o celular.
 - [x] **F5.8** Acessibilidade básica: tamanho de fonte do sistema respeitado, contraste, rótulos para leitor de tela.
-- [ ] **F5.9** Revisão de todos os textos do app pelos professores master, seguindo a seção 9.
+- [ ] **F5.9** Revisão de todos os textos do app pelos professores master, seguindo a seção 9. *O material está pronto em [textos-do-app.md](textos-do-app.md), gerado por `node scripts/extrair-textos.mjs`: 514 frases em 50 telas, com a coluna de pontos de atenção. A tarefa fecha com o retorno dos masters.*
 
 **Entregáveis:** app com as 5 áreas completas; site web usável no computador.
 
