@@ -44,6 +44,7 @@ const COMPLETAS: LinhasDoTitular = {
   praticas: [{ dia: '2026-09-28', conteudoId: 'C-001', tipo: 'CONCLUIDA' }],
   aulas: [{ lessonId: 'AULA-1', concluidaEm: new Date('2026-09-28') }],
   receitasSalvas: [{ recipeId: 'REC-1', criadoEm: new Date('2026-09-28') }],
+  anotacoes: [{ dia: '2026-09-28', texto: 'Hoje a respiração ficou mais longa.' }],
   versaoDaPolitica: '2026-09-10',
   geradoEm: new Date('2026-12-24T09:00:00Z'),
 };
@@ -141,5 +142,30 @@ describe('montarExportacao (EU-05)', () => {
     // não o registro de que houve consentimento e de que ele foi retirado.
     expect(pacote.consentimentos).toHaveLength(2);
     expect(pacote.consentimentos[1]).toMatchObject({ tipo: 'SAUDE', aceito: false });
+  });
+});
+
+/**
+ * P-06 — "Minhas anotações".
+ *
+ * A anotação é texto que a pessoa escreveu: dado do titular por excelência,
+ * e a política de privacidade já publicada promete entregá-lo. Ela fica fora
+ * do bloco `saude` de propósito — não é condição nem leitura ayurvédica, e
+ * quem revoga o consentimento de saúde não perde o que escreveu.
+ */
+describe('as anotações no pacote (P-06)', () => {
+  it('o pacote traz as anotações', () => {
+    const pacote = montarExportacao(COMPLETAS);
+
+    expect(pacote.anotacoes).toEqual([
+      { dia: '2026-09-28', texto: 'Hoje a respiração ficou mais longa.' },
+    ]);
+  });
+
+  it('quem revogou o consentimento de saúde continua recebendo o que escreveu', () => {
+    const pacote = montarExportacao({ ...COMPLETAS, consentimentoDeSaude: false });
+
+    expect(pacote.saude).toBeNull();
+    expect(pacote.anotacoes).toHaveLength(1);
   });
 });

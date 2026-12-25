@@ -30,6 +30,21 @@
             </button>
           </li>
           <li>
+            <button
+              type="button"
+              class="atalho"
+              data-atalho="anotacoes"
+              @click="router.push('/tabs/eu/anotacoes')"
+            >
+              <ion-icon :icon="documentTextOutline" />
+              <span>
+                <strong>Minhas anotações</strong>
+                <small>O que você escreveu para você</small>
+              </span>
+              <ion-icon :icon="chevronForwardOutline" class="seta" />
+            </button>
+          </li>
+          <li>
             <button type="button" class="atalho" @click="router.push('/tabs/eu/receitas')">
               <ion-icon :icon="bookmarkOutline" />
               <span>
@@ -104,6 +119,7 @@ import {
   bookmarkOutline,
   chevronForwardOutline,
   createOutline,
+  documentTextOutline,
   personOutline,
   settingsOutline,
   shieldOutline,

@@ -40,6 +40,14 @@ describe('Privacidade (e2e)', () => {
       saude: { condicoes: ['ansiedade', 'hipertensao'] },
       onboarding: { objetivoPrincipal: 'sono', passoConcluido: 5 },
     });
+
+    // P-06 — esta conta é a que o teste do AUTH-07 exclui: a anotação precisa
+    // existir antes, senão a contagem de zero no fim passaria sozinha.
+    await request(app.getHttpServer())
+      .put('/eu/anotacoes')
+      .set('Authorization', `Bearer ${conta.accessToken}`)
+      .send({ dia: '2026-09-28', texto: 'Some comigo quando eu for embora.' })
+      .expect(200);
   });
 
   afterAll(async () => {
@@ -171,6 +179,14 @@ describe('Privacidade (e2e)', () => {
         .set('Authorization', `Bearer ${titular.accessToken}`)
         .send({ dia, apetite: 'intensa', intestino: 'solto', sinais: ['azia'] })
         .expect(200);
+
+      // P-06 — a anotação é dado do titular: tem de sair no pacote e sumir
+      // com a conta.
+      await request(app.getHttpServer())
+        .put('/eu/anotacoes')
+        .set('Authorization', `Bearer ${titular.accessToken}`)
+        .send({ dia, texto: 'Escrevi isto para mim.' })
+        .expect(200);
     });
 
     afterAll(async () => {
@@ -197,6 +213,13 @@ describe('Privacidade (e2e)', () => {
 
       expect(resposta.body.saude.ayurvedaSemanal).toHaveLength(1);
       expect(resposta.body.saude.ayurvedaSemanal[0]).toMatchObject({ apetite: 'intensa' });
+    });
+
+    it('P-06: o pacote traz as minhas anotações', async () => {
+      const resposta = await comoTitular('/privacidade/meus-dados').expect(200);
+
+      expect(resposta.body.anotacoes).toHaveLength(1);
+      expect(resposta.body.anotacoes[0]).toMatchObject({ texto: 'Escrevi isto para mim.' });
     });
 
     it('EU-05: o pacote não traz o hash da senha', async () => {
@@ -277,6 +300,14 @@ describe('Privacidade (e2e)', () => {
       expect(resposta.body.saude).toBeNull();
       expect(JSON.stringify(resposta.body)).not.toMatch(/ansiedade|gluten|vata/);
     });
+
+    it('P-06: apagar os dados de saúde não apaga o que a pessoa escreveu', async () => {
+      // A anotação não é condição nem leitura ayurvédica: quem revoga o
+      // consentimento de saúde não perde o próprio diário.
+      const resposta = await comoTitular('/privacidade/meus-dados').expect(200);
+
+      expect(resposta.body.anotacoes).toHaveLength(1);
+    });
   });
 
   it('AUTH-07: excluir a conta apaga a pessoa e tudo o que é dela', async () => {
@@ -291,6 +322,8 @@ describe('Privacidade (e2e)', () => {
     expect(await prisma.dailyCheckin.count({ where: { userId: conta.id } })).toBe(0);
     expect(await prisma.consent.count({ where: { userId: conta.id } })).toBe(0);
     expect(await prisma.refreshToken.count({ where: { userId: conta.id } })).toBe(0);
+    // P-06: o que a pessoa escreveu some junto com ela.
+    expect(await prisma.note.count({ where: { userId: conta.id } })).toBe(0);
   });
 
   it('AUTH-07: o registro de acesso fica, mas sem dono', async () => {

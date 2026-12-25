@@ -47,6 +47,8 @@ export interface LinhasDoTitular {
   praticas: Record<string, unknown>[];
   aulas: Record<string, unknown>[];
   receitasSalvas: Record<string, unknown>[];
+  /** "Minhas anotações" (P-06): texto escrito pela pessoa. */
+  anotacoes: Record<string, unknown>[];
   versaoDaPolitica: string;
   geradoEm: Date;
 }
@@ -74,6 +76,15 @@ export interface DadosDoTitular {
   praticas: Record<string, unknown>[];
   aulas: Record<string, unknown>[];
   receitasSalvas: Record<string, unknown>[];
+  /*
+   * As anotações ficam fora do bloco `saude` de propósito.
+   *
+   * Não são condição marcada nem leitura ayurvédica: são o texto que a pessoa
+   * escreveu, e a política já publicada os lista à parte. Quem revoga o
+   * consentimento de saúde não perde o que escreveu — perderia se estivessem
+   * no bloco que o consentimento governa.
+   */
+  anotacoes: Record<string, unknown>[];
 }
 
 export function montarExportacao(linhas: LinhasDoTitular): DadosDoTitular {
@@ -129,5 +140,6 @@ export function montarExportacao(linhas: LinhasDoTitular): DadosDoTitular {
     praticas: linhas.praticas,
     aulas: linhas.aulas,
     receitasSalvas: linhas.receitasSalvas,
+    anotacoes: linhas.anotacoes,
   };
 }

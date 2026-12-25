@@ -596,7 +596,7 @@ Pipeline conforme a aba 08 da Matriz.
 
 **Requisitos:** EDU-01 a EDU-04, AYV-01 a AYV-04, COZ-01 a COZ-03, EU-01, EU-03 a EU-06, NOT-01.
 
-**Antes de começar:** decidir se "Minhas anotações" entra (P-06).
+**Antes de começar:** decidir se "Minhas anotações" entra (P-06). *Decidido em 24/12/2026: entra — veja a seção 11.*
 
 **Tarefas**
 
@@ -746,7 +746,7 @@ Um requisito está pronto quando:
 | P-03 | Provedor de vídeo e áudio | ADM-04, PRA-03, PRA-04 | **Decidido em 01/10:** começar com **YouTube** (vídeos não listados), por escolha de Leonardo; Mux quando sair do começo ([decisoes.md](decisoes.md)). **Consequência:** o PRA-04 (áudio com a tela bloqueada) fica impossível enquanto for YouTube — os Termos deles reservam isso ao Premium |
 | P-04 | Hospedagem da API e do banco | Fase 7 | **Parcial:** API e banco no Render para demonstração, descritos em [hospedagem.md](hospedagem.md) e no `render.yaml`. A hospedagem de produção, com banco pago e backup diário, continua na Fase 7 (F7.4) |
 | P-05 | Revisão jurídica da política de privacidade | Publicação | Fase 7 |
-| P-06 | "Minhas anotações" (aparece nas telas, mas não nos documentos): entra ou não? | — | Fase 5 |
+| P-06 | "Minhas anotações" (aparece nas telas, mas não nos documentos): entra ou não? | — | **Decidida em 24/12/2026 por Leonardo: entra.** A política de privacidade já publicada prometia guardar "textos que você escreve em Minhas anotações", e o app não tinha onde escrever. Entregue na Fase 5: tela em `Eu`, rotas `/eu/anotacoes`, exportação no EU-05 e exclusão junto da conta (AUTH-07) |
 | P-07 | Catálogo mínimo para o beta: quantos conteúdos, trilhas e receitas (definido pelos professores) | Fase 7 | Fim da Fase 3 |
 | P-08 | Cadastro de receita e de conteúdo de cozinha no painel: hoje receita só entra pelo seed, então a equipe não publica nenhuma sozinha | COZ-01, COZ-02 na prática | **Resolvida em 23/12/2026** pelo F3.7: receita e orientação ayurvédica têm ficha própria no painel, com o fluxo de aprovação do ADM-06 |
 

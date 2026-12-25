@@ -1,8 +1,10 @@
-import { Body, Controller, Get, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Post, Put, Query, UseGuards } from '@nestjs/common';
 import { JwtGuard, UsuarioId } from '../auth/jwt.guard.js';
 import { DiaDto } from '../aprender/dto/dia.dto.js';
 import { EuService } from './eu.service.js';
 import { RevisaoDeObjetivoDto } from './dto/revisao-de-objetivo.dto.js';
+import { AnotacoesService } from './anotacoes.service.js';
+import { AnotacaoDto, FiltroDeAnotacoesDto } from './dto/anotacao.dto.js';
 
 /**
  * A área "Eu" pelo lado do aluno (EU-01).
@@ -12,7 +14,10 @@ import { RevisaoDeObjetivoDto } from './dto/revisao-de-objetivo.dto.js';
 @Controller('eu')
 @UseGuards(JwtGuard)
 export class EuController {
-  constructor(private readonly eu: EuService) {}
+  constructor(
+    private readonly eu: EuService,
+    private readonly anotacoes: AnotacoesService,
+  ) {}
 
   /** O dia vem do aparelho (CHK-02): a ofensiva é contada do dia de quem pratica. */
   @Get('progresso')
@@ -30,5 +35,26 @@ export class EuController {
   @Post('objetivo/revisao')
   registrarRevisao(@UsuarioId() usuarioId: string, @Body() dados: RevisaoDeObjetivoDto) {
     return this.eu.registrarRevisao(usuarioId, dados.manter);
+  }
+
+  /**
+   * "Minhas anotações" (P-06).
+   *
+   * Um `PUT` só escreve e reescreve: com `id` no corpo a pessoa está editando
+   * o que escreveu, sem `id` é nota nova. A tela não precisa escolher rota.
+   */
+  @Get('anotacoes')
+  listarAnotacoes(@UsuarioId() usuarioId: string, @Query() filtro: FiltroDeAnotacoesDto) {
+    return this.anotacoes.listar(usuarioId, filtro.conteudoId);
+  }
+
+  @Put('anotacoes')
+  salvarAnotacao(@UsuarioId() usuarioId: string, @Body() dados: AnotacaoDto) {
+    return this.anotacoes.salvar(usuarioId, dados);
+  }
+
+  @Delete('anotacoes/:id')
+  apagarAnotacao(@UsuarioId() usuarioId: string, @Param('id') id: string) {
+    return this.anotacoes.apagar(usuarioId, id);
   }
 }

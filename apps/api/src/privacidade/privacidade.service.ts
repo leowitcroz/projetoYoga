@@ -69,6 +69,7 @@ export class PrivacidadeService implements OnModuleInit {
       praticas,
       aulas,
       receitas,
+      anotacoes,
     ] = await Promise.all([
       this.prisma.user.findUniqueOrThrow({
         where: { id: userId },
@@ -92,6 +93,13 @@ export class PrivacidadeService implements OnModuleInit {
       this.prisma.practiceEvent.findMany({ where: { userId }, orderBy: { dia: 'asc' } }),
       this.prisma.lessonEvent.findMany({ where: { userId } }),
       this.prisma.savedRecipe.findMany({ where: { userId } }),
+      // P-06 — o texto que a pessoa escreveu é dela, e a política já promete
+      // entregá-lo.
+      this.prisma.note.findMany({
+        where: { userId },
+        select: { dia: true, conteudoId: true, texto: true, criadoEm: true },
+        orderBy: { dia: 'asc' },
+      }),
     ]);
 
     return montarExportacao({
@@ -105,6 +113,7 @@ export class PrivacidadeService implements OnModuleInit {
       praticas: praticas as unknown as Record<string, unknown>[],
       aulas: aulas as unknown as Record<string, unknown>[],
       receitasSalvas: receitas as unknown as Record<string, unknown>[],
+      anotacoes: anotacoes as unknown as Record<string, unknown>[],
       versaoDaPolitica: VERSAO_POLITICA,
       geradoEm: new Date(),
     });

@@ -57,6 +57,7 @@ const routes: RouteRecordRaw[] = [
       { path: 'cozinha/ensino/:id', component: () => import('@/views/EnsinoPage.vue') },
       { path: 'eu/progresso', component: () => import('@/views/MeuProgressoPage.vue') },
       { path: 'eu/privacidade', component: () => import('@/views/PrivacidadePage.vue') },
+      { path: 'eu/anotacoes', component: () => import('@/views/AnotacoesPage.vue') },
       { path: 'eu/receitas', component: () => import('@/views/MinhasReceitasPage.vue') },
       { path: 'eu/editar', component: () => import('@/views/EditarPerfilPage.vue') },
       { path: 'eu/configuracoes', component: () => import('@/views/ConfiguracoesPage.vue') },

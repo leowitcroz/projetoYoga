@@ -247,4 +247,99 @@ describe('Eu (e2e)', () => {
       await responder({ manter: 'sim' }).expect(400);
     });
   });
+
+  /**
+   * "Minhas anotações" (P-06).
+   *
+   * A política de privacidade já publicada promete guardar "textos que você
+   * escreve em Minhas anotações". Até aqui não havia onde escrever.
+   */
+  describe('Minhas anotações (P-06)', () => {
+    function enviar(corpo: object) {
+      return request(app.getHttpServer())
+        .put('/eu/anotacoes')
+        .set('Authorization', `Bearer ${token}`)
+        .send(corpo);
+    }
+
+    it('escrever, reler e reescrever uma anotação', async () => {
+      const criada = await enviar({ dia: hoje, texto: 'A respiração ficou mais longa.' }).expect(
+        200,
+      );
+      expect(criada.body.id).toBeTruthy();
+
+      const lista = await pedir('/eu/anotacoes').expect(200);
+      expect(lista.body).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ id: criada.body.id, texto: 'A respiração ficou mais longa.' }),
+        ]),
+      );
+
+      await enviar({ id: criada.body.id, dia: hoje, texto: 'Reescrita.' }).expect(200);
+      const depois = await pedir('/eu/anotacoes').expect(200);
+      const mesma = depois.body.find((nota: { id: string }) => nota.id === criada.body.id);
+      expect(mesma.texto).toBe('Reescrita.');
+      expect(depois.body).toHaveLength(lista.body.length);
+    });
+
+    it('a anotação pode estar presa a uma prática, e aí a lista filtra por ela', async () => {
+      await enviar({ dia: hoje, conteudoId, texto: 'Esta sequência me acalmou.' }).expect(200);
+
+      const daPratica = await pedir(`/eu/anotacoes?conteudoId=${conteudoId}`).expect(200);
+      expect(daPratica.body).toHaveLength(1);
+      expect(daPratica.body[0].conteudoId).toBe(conteudoId);
+    });
+
+    it('apagar tira a anotação da lista', async () => {
+      const criada = await enviar({ dia: hoje, texto: 'Para apagar.' }).expect(200);
+
+      await request(app.getHttpServer())
+        .delete(`/eu/anotacoes/${criada.body.id}`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+
+      const lista = await pedir('/eu/anotacoes').expect(200);
+      expect(lista.body.map((nota: { id: string }) => nota.id)).not.toContain(criada.body.id);
+    });
+
+    it('PRIV-02: a anotação de outra pessoa não se lê, não se edita e não se apaga', async () => {
+      const outra = await criarContaVerificada(app, {
+        nome: 'Outra pessoa',
+        email: `anotacoes-${marca}@life.local`,
+        onboarding: {
+          objetivoPrincipal: 'sono',
+          objetivosSecundarios: [],
+          experiencia: { asanas: 'comecando' },
+          estilos: ['Hatha'],
+          passoConcluido: 5,
+        },
+      });
+
+      const dela = await request(app.getHttpServer())
+        .put('/eu/anotacoes')
+        .set('Authorization', `Bearer ${outra.accessToken}`)
+        .send({ dia: hoje, texto: 'Isto é só meu.' })
+        .expect(200);
+
+      const minhas = await pedir('/eu/anotacoes').expect(200);
+      expect(minhas.body.map((nota: { id: string }) => nota.id)).not.toContain(dela.body.id);
+
+      await enviar({ id: dela.body.id, dia: hoje, texto: 'Invadida.' }).expect(404);
+      await request(app.getHttpServer())
+        .delete(`/eu/anotacoes/${dela.body.id}`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(404);
+    });
+
+    it('exige login, texto e dia', async () => {
+      await request(app.getHttpServer())
+        .put('/eu/anotacoes')
+        .send({ dia: hoje, texto: 'Sem login.' })
+        .expect(401);
+      await enviar({ dia: hoje }).expect(400);
+      await enviar({ texto: 'Sem dia.' }).expect(400);
+      await enviar({ dia: '28/09/2026', texto: 'Dia torto.' }).expect(400);
+      await enviar({ dia: hoje, texto: '' }).expect(400);
+    });
+  });
 });

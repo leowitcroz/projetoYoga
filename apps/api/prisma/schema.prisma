@@ -13,38 +13,39 @@ datasource db {
 
 /// Conta do aluno. A senha só existe como hash argon2 (AUTH-01).
 model User {
-  id           String   @id @default(uuid())
-  nome         String
-  email        String   @unique
-  telefone     String
-  senhaHash    String
+  id                String    @id @default(uuid())
+  nome              String
+  email             String    @unique
+  telefone          String
+  senhaHash         String
   /// Quem pode o quê (ADM-01, ADM-10). Todo cadastro pelo app nasce ALUNO.
-  papel        Role     @default(ALUNO)
+  papel             Role      @default(ALUNO)
   /// Quando a pessoa confirmou o e-mail (AUTH-02). Nulo = ainda não confirmou.
   emailVerificadoEm DateTime?
-  criadoEm     DateTime @default(now())
-  atualizadoEm DateTime @updatedAt
+  criadoEm          DateTime  @default(now())
+  atualizadoEm      DateTime  @updatedAt
 
-  consentimentos Consent[]
-  sessoes        RefreshToken[]
-  perfil         OnboardingProfile?
-  saude          HealthProfile?
-  checkins       DailyCheckin[]
-  ayurvedaSemanal AyurvedaWeeklyCheckin[]
-  recomendacoes  Recommendation[]
-  conteudos      Content[]
+  consentimentos   Consent[]
+  sessoes          RefreshToken[]
+  perfil           OnboardingProfile?
+  saude            HealthProfile?
+  checkins         DailyCheckin[]
+  ayurvedaSemanal  AyurvedaWeeklyCheckin[]
+  recomendacoes    Recommendation[]
+  conteudos        Content[]
   /// ADM-07: o que esta pessoa cadastrou na cozinha e na aba Ayurveda.
-  receitas       Recipe[]
-  orientacoes    AyurvedaGuidance[]
+  receitas         Recipe[]
+  orientacoes      AyurvedaGuidance[]
   /// ADM-08: as versões de pesos do motor que esta pessoa salvou.
-  versoesDoMotor EngineConfigVersion[]
-  tokens         AuthToken[]
-  eventos        PracticeEvent[]
-  trilhas        Track[]
-  cursos         Course[]
-  aulasConcluidas LessonEvent[]
-  receitasSalvas  SavedRecipe[]
+  versoesDoMotor   EngineConfigVersion[]
+  tokens           AuthToken[]
+  eventos          PracticeEvent[]
+  trilhas          Track[]
+  cursos           Course[]
+  aulasConcluidas  LessonEvent[]
+  receitasSalvas   SavedRecipe[]
   progressoDeVideo VideoProgress[]
+  anotacoes        Note[]
 }
 
 /// O que a pessoa fez com a prática (F2.18).
@@ -171,11 +172,11 @@ enum ConsentType {
 /// Sessão longa do aparelho (AUTH-03). Guardamos só o hash do refresh token,
 /// para que um vazamento do banco não permita entrar na conta de ninguém.
 model RefreshToken {
-  id        String    @id @default(uuid())
-  userId    String
-  tokenHash String    @unique
-  expiraEm  DateTime
-  criadoEm  DateTime  @default(now())
+  id         String    @id @default(uuid())
+  userId     String
+  tokenHash  String    @unique
+  expiraEm   DateTime
+  criadoEm   DateTime  @default(now())
   revogadoEm DateTime?
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -230,8 +231,8 @@ model OnboardingProfile {
   /// Lista vazia tem dois significados que a tela separa, e o banco não:
   /// "não tenho alergia" e "pulei o passo". Por isso existe o campo abaixo —
   /// sem ele, não dá para saber se vale perguntar de novo.
-  alergias          String[] @default([])
-  alergiasRespondido Boolean @default(false)
+  alergias           String[] @default([])
+  alergiasRespondido Boolean  @default(false)
 
   /// Último passo concluído, para retomar de onde parou (ONB-08).
   passoConcluido Int      @default(0)
@@ -259,49 +260,49 @@ model HealthProfile {
 /// Catálogo de práticas (aba 07 da Matriz). Os campos que o motor filtra têm
 /// coluna própria; os que ele lê em bloco ficam em JSON.
 model Content {
-  id         String @id
-  titulo     String
-  tipo       String
-  modalidade String
-  duracaoMin Int
+  id                String         @id
+  titulo            String
+  tipo              String
+  modalidade        String
+  duracaoMin        Int
   /// 1 introdutório → 5 especializado.
-  nivelTecnico Int
+  nivelTecnico      Int
   /// 1 muito baixa → 5 muito alta.
-  demandaFisica Int
-  area   String
+  demandaFisica     Int
+  area              String
   /// Rascunho → Em revisão → Aprovado ou Devolvido (ADM-06).
-  status ContentStatus @default(RASCUNHO)
+  status            ContentStatus  @default(RASCUNHO)
   /// Quem cadastrou. Vazio nos conteúdos de teste, que não têm dono.
-  autorId String?
+  autorId           String?
   /// O que o master escreveu ao devolver.
   comentarioRevisao String?
   /// F3.10: a edição de algo já aprovado espera aqui enquanto as colunas
   /// continuam servindo a versão que está no ar. O `aprovar` copia e limpa.
   /// Sem isto, corrigir uma vírgula tirava a prática do ar na hora e ainda
   /// apagava o texto aprovado.
-  rascunhoPendente Json?
+  rascunhoPendente  Json?
   /// O estado da edição pendente: EM_REVISAO ou DEVOLVIDO. Fica separado do
   /// `status` porque o `status` descreve a versão publicada — recusar uma
   /// edição não pode despublicar o que já estava no ar.
-  statusDoPendente ContentStatus?
+  statusDoPendente  ContentStatus?
 
   /// Imagem de capa escolhida pelo professor. Vazio = o app desenha a capa.
-  capaUrl   String?
+  capaUrl       String?
   /// Onde o vídeo está hospedado: 'youtube' hoje, 'mux' quando trocarmos (P-03).
   videoProvedor String?
   /// Identificador da mídia no provedor — não a URL, para a troca ser barata.
   videoId       String?
   /// Quem conduz a prática, como aparece para o aluno.
-  professor String?
+  professor     String?
 
   /// Objetivos atendidos, com peso: { "sono": 5, "estresse": 4 }.
-  objetivos Json
+  objetivos       Json
   /// O quanto entrega de cada dimensão do estado do dia.
   caracteristicas Json
   /// Cargas e marcas de segurança: cargaCervical, invertida, retencao...
-  seguranca Json
+  seguranca       Json
   /// Tags ayurvédicas, quando houver.
-  ayurveda Json?
+  ayurveda        Json?
 
   /// Os blocos da prática em ordem, com os minutos de cada um (PRA-07):
   /// [{ "tipo": "preparacao", "minutos": 4 }, { "tipo": "asanas", "minutos": 14 }].
@@ -317,8 +318,8 @@ model Content {
   criadoEm     DateTime @default(now())
   atualizadoEm DateTime @updatedAt
 
-  autor  User?  @relation(fields: [autorId], references: [id], onDelete: SetNull)
-  trilha Track? @relation(fields: [trilhaId], references: [id], onDelete: SetNull)
+  autor     User?           @relation(fields: [autorId], references: [id], onDelete: SetNull)
+  trilha    Track?          @relation(fields: [trilhaId], references: [id], onDelete: SetNull)
   progresso VideoProgress[]
 
   @@index([status])
@@ -370,14 +371,14 @@ model Course {
   descricao String?
 
   /// Fisiologia, Filosofia, Yoga, Ayurveda ou Clássicos (EDU-01).
-  tema   String
+  tema      String
   /// 1 introdutório → 5 especializado.
-  nivel  Int    @default(1)
+  nivel     Int     @default(1)
   capaUrl   String?
   professor String?
 
-  status  ContentStatus @default(RASCUNHO)
-  autorId String?
+  status            ContentStatus @default(RASCUNHO)
+  autorId           String?
   comentarioRevisao String?
 
   /// Edição de um curso já publicado, esperando revisão (F3.10).
@@ -424,8 +425,8 @@ model Lesson {
   criadoEm     DateTime @default(now())
   atualizadoEm DateTime @updatedAt
 
-  curso   Course        @relation(fields: [cursoId], references: [id], onDelete: Cascade)
-  eventos LessonEvent[]
+  curso     Course          @relation(fields: [cursoId], references: [id], onDelete: Cascade)
+  eventos   LessonEvent[]
   progresso VideoProgress[]
 
   @@index([cursoId, ordem])
@@ -436,13 +437,13 @@ model Lesson {
 /// É o que faz o "Continue estudando" saber onde ela parou. Uma linha por
 /// pessoa e aula: refazer a aula não cria outra.
 model LessonEvent {
-  id       String   @id @default(uuid())
-  userId   String
-  lessonId String
+  id          String   @id @default(uuid())
+  userId      String
+  lessonId    String
   concluidaEm DateTime @default(now())
 
-  user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  aula  Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  user User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  aula Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
 
   @@unique([userId, lessonId])
   @@index([userId])
@@ -492,7 +493,7 @@ model Recipe {
 
   tempoMin    Int
   /// `facil`, `medio` ou `dificil`.
-  dificuldade String @default("facil")
+  dificuldade String  @default("facil")
   /// A frase curta da etiqueta: "Equilíbrio e energia", "Digestão e leveza".
   destaqueTag String?
 
@@ -515,22 +516,22 @@ model Recipe {
 
   /// ADM-07: a receita segue o mesmo fluxo do catálogo (ADM-06). Antes disto,
   /// tudo que entrava na tabela já estava no ar para o aluno.
-  status ContentStatus @default(RASCUNHO)
+  status            ContentStatus  @default(RASCUNHO)
   /// Quem cadastrou. Vazio nas receitas que vieram do seed, antes do painel.
-  autorId String?
+  autorId           String?
   /// O que o master escreveu ao devolver.
   comentarioRevisao String?
   /// F3.10, igual ao Content: a edição de uma receita publicada espera aqui.
-  rascunhoPendente Json?
+  rascunhoPendente  Json?
   /// O estado da edição pendente, separado do `status` da versão publicada.
-  statusDoPendente ContentStatus?
+  statusDoPendente  ContentStatus?
 
   criadoEm     DateTime @default(now())
   atualizadoEm DateTime @updatedAt
 
   salvaPor  SavedRecipe[]
-  autor     User?                @relation(fields: [autorId], references: [id], onDelete: SetNull)
-  categoria RecipeCategory       @relation(fields: [categoriaId], references: [id])
+  autor     User?                 @relation(fields: [autorId], references: [id], onDelete: SetNull)
+  categoria RecipeCategory        @relation(fields: [categoriaId], references: [id])
   objetivos RecipeObjectiveLink[]
 
   @@index([categoriaId])
@@ -634,16 +635,16 @@ model DailyCheckin {
   /// Data no fuso do aparelho, no formato AAAA-MM-DD (CHK-02).
   dia    String
 
-  sono    String
-  energia String
-  corpo   String
-  dor     String
+  sono            String
+  energia         String
+  corpo           String
+  dor             String
   /// Onde dói, só quando há dor (CHK-03). É dado de saúde.
-  regiaoDaDor String?
-  estresse    String
-  digestao    String
-  humor       String
-  tempo       Int
+  regiaoDaDor     String?
+  estresse        String
+  digestao        String
+  humor           String
+  tempo           Int
   /// Resposta da pergunta adaptativa sobre refeição recente (CTX-001).
   refeicaoRecente Boolean?
 
@@ -669,11 +670,11 @@ model AyurvedaWeeklyCheckin {
   semana String
 
   /// irregular | normal | intensa
-  apetite String
+  apetite   String
   /// ressecado | normal | solto
   intestino String
   /// Sinais predominantes da semana: calor, azia.
-  sinais String[]
+  sinais    String[]
 
   criadoEm     DateTime @default(now())
   atualizadoEm DateTime @updatedAt
@@ -693,9 +694,9 @@ model Recommendation {
   alternativaId   String?
   estadoFuncional String
   /// Versão da EngineConfig que gerou este resultado.
-  versaoConfig String
+  versaoConfig    String
   /// Candidatos, filtros, pontuação por critério e modificadores.
-  auditoria Json
+  auditoria       Json
 
   criadoEm DateTime @default(now())
 
@@ -716,10 +717,10 @@ model AyurvedaGuidance {
   id String @id
 
   /// `vata`, `pitta`, `kapha` ou `geral` — os mesmos slugs do perfil (ONB-05).
-  dosha   String
-  titulo  String
+  dosha  String
+  titulo String
   /// O texto curto do cartão.
-  resumo  String
+  resumo String
 
   tradicao   String
   fisiologia String?
@@ -729,18 +730,18 @@ model AyurvedaGuidance {
   imagemUrl String?
   /// `ativo` aposenta uma orientação já publicada; `status` é o caminho até
   /// ela ser publicada. São coisas diferentes e convivem.
-  ativo     Boolean  @default(true)
+  ativo     Boolean @default(true)
 
   /// ADM-07: mesmo fluxo de aprovação do catálogo.
-  status ContentStatus @default(RASCUNHO)
+  status            ContentStatus  @default(RASCUNHO)
   /// Quem cadastrou. Vazio nas orientações que vieram do seed.
-  autorId String?
+  autorId           String?
   /// O que o master escreveu ao devolver.
   comentarioRevisao String?
   /// F3.10, igual ao Content: a edição de uma orientação publicada espera aqui.
-  rascunhoPendente Json?
+  rascunhoPendente  Json?
   /// O estado da edição pendente, separado do `status` da versão publicada.
-  statusDoPendente ContentStatus?
+  statusDoPendente  ContentStatus?
 
   criadoEm     DateTime @default(now())
   /// A fila de revisão ordena por aqui, como faz com as práticas.
@@ -759,13 +760,13 @@ model AyurvedaGuidance {
 /// É o que permite voltar atrás e o que faz a recomendação registrar com que
 /// configuração foi tomada (`Recommendation.versaoConfig`).
 model EngineConfigVersion {
-  id String @id @default(uuid())
+  id        String   @id @default(uuid())
   /// `v1`, `v2`... É o que vai para `Recommendation.versaoConfig`.
-  versao String @unique
+  versao    String   @unique
   /// O EngineConfig inteiro, como o `lerConfig` do motor espera recebê-lo.
-  config Json
+  config    Json
   /// Quem salvou. Vazio na v1, que vem do seed.
-  autorId String?
+  autorId   String?
   /// A versão de onde esta saiu — preenchida também quando é uma reversão.
   baseadaEm String?
   /// Só uma linha por vez, garantido pelo índice único parcial
@@ -779,8 +780,8 @@ model EngineConfigVersion {
   /// mesmo tempo e o motor passa a usar uma ou outra a cada requisição. O teste
   /// "recusa uma segunda linha vigente", em `test/motor-config.e2e-spec.ts`,
   /// falha se isso acontecer.
-  vigente Boolean @default(false)
-  criadoEm DateTime @default(now())
+  vigente   Boolean  @default(false)
+  criadoEm  DateTime @default(now())
 
   autor User? @relation(fields: [autorId], references: [id], onDelete: SetNull)
 
@@ -801,4 +802,28 @@ model AyurvedaTip {
   criadoEm DateTime @default(now())
 
   @@index([ativo, dosha])
+}
+
+/// "Minhas anotações" (P-06): texto que a pessoa escreve para si.
+///
+/// A política de privacidade já publicada promete guardar isto; até aqui o app
+/// não tinha onde escrever.
+///
+/// `conteudoId` não é chave estrangeira de propósito: a anotação é da pessoa,
+/// e sair do catálogo é coisa que acontece com a prática, não com o que ela
+/// escreveu. Uma `onDelete: SetNull` perderia a qual prática a nota se refere;
+/// uma `Cascade` apagaria a nota junto.
+model Note {
+  id           String   @id @default(uuid())
+  userId       String
+  usuario      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// A qual prática, aula ou receita a nota se refere. Nulo = nota solta.
+  conteudoId   String?
+  /// O dia do aparelho (AAAA-MM-DD), como no resto do app.
+  dia          String
+  texto        String
+  criadoEm     DateTime @default(now())
+  atualizadoEm DateTime @updatedAt
+
+  @@index([userId, dia])
 }
