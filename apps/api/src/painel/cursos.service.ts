@@ -157,6 +157,21 @@ export class CursosService {
     await this.buscar(id, usuarioId, papel);
     const atual = await this.linha(id);
     const { aulas, ...colunas } = this.paraColunas(dados);
+
+    /*
+     * Rascunho pode estar vazio; o que o master vai aprovar, não.
+     *
+     * O `enviarParaRevisao` barra o curso sem aula, mas a edição não passa por
+     * ele: num curso aprovado ela vai direto para a fila como rascunho
+     * pendente, e num curso em revisão vai direto para as colunas que o master
+     * está lendo. Pelos dois caminhos, aprovar publicaria uma capa com título
+     * que o aluno abre em nada — e "Aprenda hoje" chegaria a oferecê-la.
+     */
+    if (aulas.length === 0 && ['APROVADO', 'EM_REVISAO'].includes(statusVisivel(atual))) {
+      throw new BadRequestException(
+        'Um curso publicado ou em revisão precisa de pelo menos uma aula',
+      );
+    }
     const patch = patchDeEdicao(
       { ...atual, aulas: this.semOrdem(atual.aulas) },
       { ...colunas, aulas },

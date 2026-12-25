@@ -156,6 +156,44 @@ describe('Painel · cursos (e2e)', () => {
     expect(JSON.stringify(resposta.body.message)).toMatch(/aula/i);
   });
 
+  it('Review Focus 4: nem pela edição o curso chega vazio à fila do master', async () => {
+    // O `POST /revisao` barra o curso sem aula, mas editar um curso **aprovado**
+    // já mandava a edição para a fila sem passar por ele: aprovada, ela
+    // apagaria as aulas e publicaria uma capa com título, que o aluno abre em
+    // nada. O mesmo valia para o curso que já está em revisão.
+    const curso = await criar({ ...fichaValida, titulo: 'Curso que esvazia' }).expect(201);
+    const id = curso.body.id as string;
+    criados.push(id);
+
+    await request(app.getHttpServer())
+      .post(`/painel/cursos/${id}/revisao`)
+      .set(como('professor'))
+      .expect(201);
+
+    // Em revisão: a edição vai direto para as colunas que o master vai aprovar.
+    const emRevisao = await request(app.getHttpServer())
+      .put(`/painel/cursos/${id}`)
+      .set(como('professor'))
+      .send({ ...fichaValida, titulo: 'Curso que esvazia', aulas: [] })
+      .expect(400);
+    expect(JSON.stringify(emRevisao.body.message)).toMatch(/aula/i);
+
+    await request(app.getHttpServer())
+      .post(`/painel/cursos/${id}/aprovacao`)
+      .set(como('master'))
+      .expect(201);
+
+    // Aprovado: a edição espera no rascunho, e seria publicada na aprovação.
+    const aprovado = await request(app.getHttpServer())
+      .put(`/painel/cursos/${id}`)
+      .set(como('professor'))
+      .send({ ...fichaValida, titulo: 'Curso que esvazia', aulas: [] })
+      .expect(400);
+    expect(JSON.stringify(aprovado.body.message)).toMatch(/aula/i);
+
+    expect(await prisma.lesson.count({ where: { cursoId: id } })).toBe(2);
+  });
+
   it('ADM-07: só o master aprova, e aprovado o curso aparece para o aluno', async () => {
     await request(app.getHttpServer())
       .post(`/painel/cursos/${cursoId}/revisao`)

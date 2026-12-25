@@ -18,10 +18,26 @@ export async function baixarMeusDados(): Promise<void> {
   const link = document.createElement('a');
   link.href = endereco;
   link.download = `meus-dados-life-${new Date().toISOString().slice(0, 10)}.json`;
-  link.click();
 
-  // Sem revogar, o arquivo fica na memória do navegador até a aba fechar.
-  URL.revokeObjectURL(endereco);
+  /*
+   * A âncora precisa estar no documento na hora do clique.
+   *
+   * Solta, ela baixa no Chrome e não faz nada no Firefox nem em parte dos
+   * WebViews: o botão do direito da LGPD ficaria sem efeito, sem erro nenhum
+   * na tela. Entra, clica e sai.
+   */
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+
+  /*
+   * O endereço só é revogado no próximo ciclo.
+   *
+   * Sem revogar, o arquivo fica na memória do navegador até a aba fechar;
+   * revogando no mesmo instante do clique, o download que acabou de começar
+   * perde a fonte e o navegador salva um arquivo vazio.
+   */
+  setTimeout(() => URL.revokeObjectURL(endereco), 0);
 }
 
 /**

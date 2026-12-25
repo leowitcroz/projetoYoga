@@ -80,6 +80,12 @@ export async function agendarLembretes(config: Lembretes): Promise<'agendado' | 
   const permissao = await LocalNotifications.requestPermissions();
   if (permissao.display !== 'granted') return 'sem-permissao';
 
+  await agendar(config);
+  return 'agendado';
+}
+
+/** Marca um lembrete por dia escolhido. Quem cuida da permissão é quem chama. */
+async function agendar(config: Lembretes): Promise<void> {
   const [hora, minuto] = config.hora.split(':').map(Number);
 
   await LocalNotifications.schedule({
@@ -94,7 +100,32 @@ export async function agendarLembretes(config: Lembretes): Promise<'agendado' | 
       },
     })),
   });
+}
 
+/**
+ * Põe este aparelho em dia com o que a pessoa já escolheu, sem perguntar nada.
+ *
+ * O lembrete é guardado no perfil, mas quem o dispara é o sistema do aparelho:
+ * quem instala o app num celular novo abre Configurações com o interruptor
+ * ligado e **nada** marcado no sistema — um aviso prometido que nunca chega.
+ *
+ * Diferente do `agendarLembretes`, esta função nunca pede permissão: um pedido
+ * que aparece sozinho, sem a pessoa ter tocado em nada, é recusado quase
+ * sempre, e a recusa é mais difícil de desfazer do que a pergunta. Sem
+ * permissão, quem conta a verdade é a tela.
+ */
+export async function sincronizarLembretes(
+  config: Lembretes,
+): Promise<'agendado' | 'sem-permissao' | 'desligado'> {
+  if (!config.ativo || config.dias.length === 0) {
+    await cancelarLembretes();
+    return 'desligado';
+  }
+
+  const permissao = await LocalNotifications.checkPermissions();
+  if (permissao.display !== 'granted') return 'sem-permissao';
+
+  await agendar(config);
   return 'agendado';
 }
 

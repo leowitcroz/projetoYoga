@@ -18,10 +18,13 @@ vi.mock('vue-router', () => ({
 }));
 
 const agendar = vi.fn<(config: Lembretes) => Promise<'agendado' | 'sem-permissao'>>();
+const sincronizar =
+  vi.fn<(config: Lembretes) => Promise<'agendado' | 'sem-permissao' | 'desligado'>>();
 
 vi.mock('@/servicos/lembretes', async (original) => ({
   ...(await original<typeof import('@/servicos/lembretes')>()),
   agendarLembretes: (config: Lembretes) => agendar(config),
+  sincronizarLembretes: (config: Lembretes) => sincronizar(config),
 }));
 
 const sair = vi.fn();
@@ -142,5 +145,55 @@ describe('Configurações (EU-06)', () => {
 
     expect(sair).toHaveBeenCalled();
     expect(replace).toHaveBeenCalledWith('/');
+  });
+});
+
+/**
+ * O aparelho novo (NOT-01).
+ *
+ * Os lembretes viajam no perfil, mas o agendamento é local. Quem instala o
+ * app no celular novo abre esta tela com o interruptor ligado e nada marcado
+ * no sistema — ou abre com a permissão ainda não dada, e precisa saber disso.
+ */
+describe('Configurações no aparelho novo', () => {
+  beforeEach(() => {
+    chamar.mockReset();
+    agendar.mockReset();
+    sincronizar.mockReset();
+    sincronizar.mockResolvedValue('agendado');
+  });
+
+  function comPerfil(lembretes: Lembretes | null) {
+    chamar.mockImplementation(async () => ({ horarioPreferido: 'manha', lembretes }));
+  }
+
+  it('NOT-01: abrir a tela remarca no aparelho o que já estava escolhido', async () => {
+    comPerfil({ ativo: true, hora: '20:00', dias: [2, 4] });
+
+    const tela = montar();
+    await flushPromises();
+
+    expect(sincronizar).toHaveBeenCalledWith({ ativo: true, hora: '20:00', dias: [2, 4] });
+    expect(tela.find('[data-campo="lembretes"]').attributes('checked')).toBeDefined();
+  });
+
+  it('NOT-01: sem permissão neste aparelho, a tela diz, em vez de prometer', async () => {
+    comPerfil({ ativo: true, hora: '20:00', dias: [2, 4] });
+    sincronizar.mockResolvedValue('sem-permissao');
+
+    const tela = montar();
+    await flushPromises();
+
+    expect(tela.find('[data-aviso="permissao"]').exists()).toBe(true);
+  });
+
+  it('NOT-01: quem nunca escolheu nada não tem o que sincronizar', async () => {
+    comPerfil(null);
+
+    const tela = montar();
+    await flushPromises();
+
+    expect(sincronizar).not.toHaveBeenCalled();
+    expect(tela.find('[data-aviso="permissao"]').exists()).toBe(false);
   });
 });

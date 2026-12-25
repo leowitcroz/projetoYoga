@@ -82,7 +82,12 @@ import { onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { sair } from '@/servicos/conta';
 import { buscarPerfilCompleto, salvarPerfil } from '@/servicos/eu';
-import { agendarLembretes, lembretesSugeridos, type Lembretes } from '@/servicos/lembretes';
+import {
+  agendarLembretes,
+  lembretesSugeridos,
+  sincronizarLembretes,
+  type Lembretes,
+} from '@/servicos/lembretes';
 
 /** Segunda a domingo, como no resto do app (1 = segunda). */
 const DIAS = [
@@ -108,6 +113,18 @@ onMounted(async () => {
     // A escolha já feita vence a sugestão; quem nunca mexeu vê o que contou
     // no cadastro (turno preferido e meta semanal).
     lembretes.value = perfil.lembretes ?? lembretesSugeridos(perfil);
+
+    /*
+     * A escolha viaja no perfil; o agendamento, não.
+     *
+     * Quem troca de celular chega aqui com o interruptor ligado e nada marcado
+     * no sistema do aparelho novo. Sincronizar remarca o que ela já escolheu —
+     * e, quando este aparelho ainda não autorizou, a tela diz isso em vez de
+     * mostrar um interruptor ligado prometendo um aviso que não vem.
+     */
+    if (perfil.lembretes) {
+      semPermissao.value = (await sincronizarLembretes(perfil.lembretes)) === 'sem-permissao';
+    }
   } catch {
     erro.value = 'Não foi possível ler as suas preferências agora.';
   }
