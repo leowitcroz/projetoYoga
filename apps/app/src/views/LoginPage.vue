@@ -277,7 +277,7 @@ input.invalido {
   padding: 0;
   background: none;
   border: 0;
-  color: var(--life-azul-claro);
+  color: var(--life-azul);
   font-size: 0.88rem;
   font-weight: 600;
   cursor: pointer;

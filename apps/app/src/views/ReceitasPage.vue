@@ -22,7 +22,13 @@
             enterkeyhint="search"
             @keyup.enter="recarregar"
           />
-          <button v-if="termo" type="button" class="limpar-busca" @click="limparBusca">
+          <button
+            v-if="termo"
+            type="button"
+            class="limpar-busca"
+            aria-label="Limpar a busca"
+            @click="limparBusca"
+          >
             <ion-icon :icon="closeOutline" />
           </button>
         </label>

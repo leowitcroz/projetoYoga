@@ -16,7 +16,12 @@
         <template v-else>
           <!-- EDU-05: a aula do dia, a mesma durante o dia inteiro. -->
           <article v-if="inicio?.aulaDoDia" class="destaque">
-            <button type="button" class="capa-area" @click="abrirAula(inicio.aulaDoDia.id)">
+            <button
+              type="button"
+              class="capa-area"
+              :aria-label="`Abrir a aula ${inicio.aulaDoDia.titulo}`"
+              @click="abrirAula(inicio.aulaDoDia.id)"
+            >
               <capa-de-curso
                 :url="inicio.aulaDoDia.curso.capaUrl"
                 :tema="inicio.aulaDoDia.curso.tema"

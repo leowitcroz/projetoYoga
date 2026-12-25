@@ -125,7 +125,7 @@ function entrar() {
 .chamada {
   margin: 0;
   font-family: var(--life-serif);
-  font-size: 15px;
+  font-size: 0.94rem;
   font-weight: bold;
   line-height: 1.32;
   color: #1d4b5b;
@@ -145,7 +145,7 @@ function entrar() {
   width: 100%;
   max-width: 22rem;
   padding: 15px 22px;
-  font-size: 18px;
+  font-size: 1.125rem;
   color: #fff;
   background: rgba(47, 110, 148, 0.72);
   backdrop-filter: blur(6px);
@@ -165,7 +165,7 @@ function entrar() {
 
 .entrar {
   margin: 16px 0 0;
-  font-size: 13px;
+  font-size: 0.82rem;
   color: #fff;
   text-shadow: 0 1px 6px rgba(10, 26, 45, 0.45);
 }

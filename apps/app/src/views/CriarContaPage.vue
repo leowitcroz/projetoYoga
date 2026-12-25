@@ -377,7 +377,7 @@ input.invalido {
 }
 
 .aceite-texto a {
-  color: var(--life-azul-claro);
+  color: var(--life-azul);
   font-weight: 600;
 }
 
@@ -409,7 +409,7 @@ input.invalido {
   padding: 0;
   background: none;
   border: 0;
-  color: var(--life-azul-claro);
+  color: var(--life-azul);
   font-size: 0.82rem;
   font-weight: 600;
   cursor: pointer;

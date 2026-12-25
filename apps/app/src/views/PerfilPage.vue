@@ -223,7 +223,7 @@ function verPolitica() {
   padding: 6px;
   background: none;
   border: 0;
-  color: var(--life-azul-claro);
+  color: var(--life-azul);
   font-size: 0.85rem;
   text-decoration: underline;
 }
