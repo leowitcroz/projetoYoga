@@ -125,10 +125,22 @@ const tabs = [
   border-right: 1px solid var(--life-borda);
 }
 
+/*
+ * `height: auto` e o que faz as seis abas aparecerem.
+ *
+ * A folha do Ionic da `height: 100%` ao `ion-tab-button`, porque no rodape o
+ * botao tem a altura da barra. Virada em coluna, essa mesma regra dava a
+ * coluna inteira a cada aba: as seis empilhavam em mais de 4000px e so a
+ * primeira cabia na tela. O `min-height` nao anula um `height` — por isso a
+ * altura volta a ser a do conteudo, com um piso de alvo de toque.
+ */
 .moldura[data-layout='lateral'] ion-tab-button {
   flex: 0 0 auto;
   width: 100%;
-  min-height: 46px;
+  height: auto;
+  min-height: 48px;
+  --padding-top: 8px;
+  --padding-bottom: 8px;
   --padding-start: 18px;
   font-size: 0.78rem;
 }

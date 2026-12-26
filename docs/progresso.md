@@ -35,6 +35,10 @@ O plano completo está em [plano-de-desenvolvimento.md](plano-de-desenvolvimento
 
 ## Linha do tempo
 
+### 26/12/2026
+
+- **A coluna lateral mostrava só a primeira aba (F5.7).** Uma auditoria no navegador com Playwright, antes de abrir a Fase 6, mediu o que os testes não alcançavam: de 1024px a 1920px, cada `ion-tab-button` ficava com a altura inteira da coluna — 731px —, e as seis abas empilhavam em mais de 4000px, com Praticar, Aprender, Ayurveda, Cozinha e Eu abaixo da dobra. No computador não dava para trocar de aba. A causa é o `height: 100%` que o Ionic dá ao botão, certo no rodapé e errado em coluna; um `min-height` não anula um `height`. Agora a aba tem a altura do seu conteúdo, com piso de 48px de alvo de toque: as seis ficam entre 18px e 434px, visíveis e clicáveis. No celular nada mudou. O resto da auditoria passou limpo — 19 telas nas duas resoluções, sem vazamento horizontal, sem nada escapando da medida de leitura de 660px, sem imagem quebrada, erro de console ou resposta 4xx/5xx.
+
 ### 24/12/2026 — Fase 5
 
 - **O que a revisão final da Fase 5 achou.** Três defeitos que os testes das tarefas não pegavam: (a) o `POST /revisao` barrava o curso sem aula, mas **a edição não passava por ele** — esvaziar um curso aprovado ou em revisão publicava uma capa com título que o aluno abre em nada; (b) o lembrete escolhido **não voltava no aparelho novo**, porque a escolha viaja no perfil e o agendamento é local, e só a tela de Configurações agendava; (c) **"Baixar meus dados" não fazia nada no Firefox** e em parte dos WebViews — âncora fora do documento — e podia salvar arquivo vazio, por revogar o endereço no mesmo instante do clique. E o teste de acessibilidade, que lê o disco, quebrava o `build` do app: o `npm run typecheck | tail` escondia o erro, porque o código de saída do cano é o do `tail`.
