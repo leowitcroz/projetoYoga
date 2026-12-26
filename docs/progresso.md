@@ -16,7 +16,7 @@ O plano completo está em [plano-de-desenvolvimento.md](plano-de-desenvolvimento
   - **F4.11 e F4.12** — presas no **P-03**. O player existe; o áudio em segundo plano é impossível enquanto o vídeo for YouTube. A justificativa e o roteiro de quando o Mux chegar estão em [audio-em-segundo-plano.md](audio-em-segundo-plano.md).
 - **O que a Fase 4 achou de errado no que estava marcado pronto:** as etapas 7, 8 e 9 e a jornada do motor **não tinham chamador** desde a Fase 1; o **ONB-03 nunca existiu** — marcar uma condição de saúde valia como consentir; o **ONB-02** dava um nível só, replicado nas áreas; o **ONB-01** nascia com três objetivos marcados do protótipo; o feedback pós-prática exigia `gostou` contra o "opcional" do requisito e não tinha a terceira pergunta. E a revisão final acrescentou: o **HOME-05 e o CHK-02 não aconteciam** na Home, o **token antigo não migrava** para o cofre, o motor usava o **relógio do servidor** no lugar do dia do aparelho, e as duas telas de Ayurveda **divergiam**. Tudo nas seis linhas novas da seção 12 do plano.
 - **Próximo passo:** **Fase 5 · App completo**. A pendência do MOT-16 saiu: a aba Ayurveda passou a usar a etapa 8 do motor. O que fica para a Fase 5 é a coluna `sinais` da orientação, que hoje deixa o desempate entre duas orientações do mesmo dosha por conta do `id`.
-- **Commits locais ainda não enviados:** toda a Fase 4 e a passada de conserto, a partir de `b606ac2`.
+- **A `main` está em dia com o GitHub:** Fases 4 e 5 enviadas, até `9908e8c` (25/12/2026).
 
 ## Esperando resposta
 
