@@ -43,7 +43,8 @@
               </span>
               <ion-icon :icon="chevronForwardOutline" class="seta" />
             </button>
-
+          </li>
+          <li>
             <button
               type="button"
               class="atalho"
