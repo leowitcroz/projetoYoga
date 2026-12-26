@@ -59,6 +59,21 @@ describe('aprendaHoje (MOT-15, etapa 7)', () => {
     expect(escolha?.regra).not.toBe('JOR-005');
   });
 
+  it('APR-007: uma aula anterior concluida ja basta — a ocorrencia minima e 1', () => {
+    // A aba 06 pede cinco ocorrencias em quase toda regra; nesta pede uma. E
+    // progressao pedagogica, nao preferencia inferida: quem terminou a aula 1
+    // nao precisa repetir o gesto cinco vezes para o app oferecer a aula 2.
+    const contexto = contextoDeTeste({
+      historico: [
+        { conteudoId: 'AULA-T1', dia: '2026-12-25', trilhaId: 'TRILHA-FIL-01', ordemTrilha: 1 },
+      ],
+    });
+
+    const escolha = aprendaHoje(contexto, TRILHA, undefined, CONFIG_V1);
+
+    expect(escolha?.aulaId).toBe('AULA-T2');
+  });
+
   it('APR-007: sem trilha, puxa a aula ligada à prática do dia', () => {
     const contexto = contextoDeTeste({ perfil: { objetivosSecundarios: ['filosofia'] } });
 

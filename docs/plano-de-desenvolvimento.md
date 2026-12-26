@@ -630,7 +630,7 @@ Pipeline conforme a aba 08 da Matriz.
 
 ### Fase 6 · Aprendizado e métricas
 
-**Status:** Não iniciada
+**Status:** Em andamento
 
 **Objetivo:** fazer o sistema aprender com o uso real, devagar, e dar à equipe as métricas para validar o produto.
 
@@ -638,8 +638,8 @@ Pipeline conforme a aba 08 da Matriz.
 
 **Tarefas**
 
-- [ ] **F6.1** Aprendizado no motor: preferência observada a partir do histórico, com ocorrências mínimas, recência, efeito máximo e regras de proteção de APR-001 a APR-008: MOT-20.
-- [ ] **F6.2** Um teste por regra APR, com o ID no nome.
+- [x] **F6.1** Aprendizado no motor: preferência observada a partir do histórico, com ocorrências mínimas, recência, efeito máximo e regras de proteção de APR-001 a APR-008: MOT-20.
+- [x] **F6.2** Um teste por regra APR, com o ID no nome.
 - [ ] **F6.3** API: montar o histórico recente de cada aluno a partir dos eventos e enviar ao motor.
 - [ ] **F6.4** Minha jornada: frases de observação geradas a partir dos dados, com linguagem da seção 9: EU-02.
 - [ ] **F6.5** Métricas no painel: as 8 métricas da seção 1, agregadas; professor vê só as dos próprios conteúdos: ADM-09.
@@ -758,6 +758,7 @@ Toda ideia nova entra aqui antes de virar código.
 
 | Data | Pedido | Impacto | Decisão |
 |---|---|---|---|
+| 26/12/2026 | **A aba 06 da Matriz manda APR-003 e APR-004 lerem um evento de "Troca", e o app nunca emitiu `TROCADA`.** O enum e o DTO aceitam o tipo desde a F2.18, mas nenhuma tela o envia — e uma troca, sozinha, também não diria *para onde* a pessoa queria ir | **Médio.** Sem fonte de sinal, duas das oito regras de aprendizado ficariam escritas e mortas, e o critério de saída da Fase 6 não fecharia | **Aprovado** por Leonardo em 26/12: a direção vem do `intensidadePercebida` do feedback pós-prática (PRA-05), que já é coletado desde a F4.13 — `leve-demais` pede algo mais ativo (APR-003), `pesada-demais` pede algo mais tranquilo (APR-004). As duas direções são exclusivas e vence a maioria; empate não move nada. **Consequência:** o botão de trocar a prática continua não existindo no app, e o tipo `TROCADA` segue sem emissor — se ele nascer na Fase 7, as duas regras passam a ter duas fontes e isso precisa ser reconciliado |
 | 24/12/2026 | **As etapas 7, 8 e 9 do motor e a camada de jornada estavam marcadas prontas e não tinham um só chamador.** O `hoje.service.ts` chamava `recomendarDia(contexto, conteudos, { agora, config })` — sem `acervo` —, e cada etapa que não recebe o seu acervo simplesmente não acontece. F1.14 e F1.16 estavam `[x]` desde a Fase 1 | **Alto.** São três dos seis cards do HOME-04 e a camada inteira de jornada (JOR-001 a JOR-006): aula do dia, orientação ayurvédica e receitas nunca chegaram à Home, e o `/hoje` devolvia os campos vazios sem erro nenhum | **Corrigido em 24/12 no F4.8:** nasce `hoje/acervo.ts`, que monta `AcervoDoDia` do banco (aulas não concluídas, orientações ativas e aprovadas, receitas aprovadas com alérgeno normalizado) e passa ao motor. Coberto por cinco testes de unidade sem banco e três e2e. **Parte do acervo não existe no banco** e degrada em silêncio: `AulaDoAcervo.trilhaId`/`.praticaRelacionadaId`, `OrientacaoDoAcervo.sinais`, `ReceitaDoAcervo.digestao`/`.doshas`. Está anotado no código, campo por campo |
 | 24/12/2026 | **Aposentar o sorteio da aba Ayurveda e usar a etapa 8 do motor (MOT-16)**, para não haver duas regras concorrentes escolhendo a orientação do dia | **Médio.** O `ayurveda.service.ts` sorteava por semente `userId:dia`; o MOT-16 escolhe por sinais do check-in com contagem de confiança | **Aprovado** por Leonardo em 24/12 e **feito na revisão da fase**, depois de a revisão final mostrar o efeito: o cartão "Ayurveda hoje" da Home leva à orientação da etapa 8, e a aba abria outra — **duas leituras diferentes do mesmo dia, com a mesma frase**. A aba passa a usar o que a etapa 8 decide. O sorteio não foi apagado: ele é o chão de quem ainda não fez o check-in do dia e de quando os sinais não chegam ao mínimo (AYU-002), porque calar junto deixaria a aba vazia, que é o que o AYV-03 não quer. O achado que travava a decisão — a coluna `sinais` não existe, então o desempate do `melhorPara` é o `id` — **continua de pé e é inofensivo aqui**: quem escolhe o dia é a contagem de sinais, e o desempate só decide entre duas orientações do mesmo dosha. A coluna `sinais` fica para a Fase 5, junto do resto do F5.2 |
 | 24/12/2026 | **O `concluiuHoje` do `eventos.service.ts` não tinha chamador**, e por isso o CTX-004/HOME-05 — "a Home muda depois que a pessoa pratica" — nunca acontecia. O `ResultadoDia` também não tinha campo nenhum para o HOME-06 ("Explore algo novo"): a `fatiaDeDescoberta` empurra o score de quem a pessoa nunca praticou, mas isso se dissolve no ranking, e nada dizia *qual* item era o de descobrir | **Médio.** Dois dos seis requisitos da Home sem fonte de dados | **Aprovado** por Leonardo em 24/12 fazer agora, em vez de empurrar para a Fase 6. O `ResultadoDia` ganhou `descoberta` e `jaPraticouHoje`. O `jaPraticouHoje` sai do próprio `historico` e não de um campo novo no contexto: a informação já estava lá, e duplicá-la deixaria as duas podendo divergir. Achado de tabela: o motivo do modificador de repetição dizia "Você praticou isto ontem" para quem praticou de manhã e abriu a Home à tarde — a faixa pega 0 e 1 dia |

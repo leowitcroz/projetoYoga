@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { modificadoresDeAprendizado } from './aprendizado.js';
 import { CONFIG_V1 } from './configuracao.js';
 import { contextoDeTeste } from './contexto-de-teste.js';
+import { recomendarDia } from './recomendar.js';
 
 /**
  * Aprendizado do sistema (MOT-20, aba 06 da Matriz).
@@ -291,5 +292,267 @@ describe('Aprendizado \u2014 o que a intensidade percebida ensina', () => {
     );
 
     expect(pontos.some((item) => item.regra === 'APR-003')).toBe(false);
+  });
+});
+
+describe('Aprendizado \u2014 prefer\u00eancia e caracter\u00edsticas', () => {
+  const CALMA = efeito({ respiracaoCalma: 5 });
+
+  it('APR-005: cinco "gostei" do mesmo professor pesam a favor dele', () => {
+    const contexto = contextoDeTeste({
+      historico: concluidas(5, { gostou: true, professor: 'Marina' }),
+    });
+
+    const pontos = modificadoresDeAprendizado(
+      praticaDe(30, { professor: 'Marina' }),
+      contexto,
+      CONFIG_V1,
+      'livre',
+      HOJE,
+    );
+
+    expect(pontos).toContainEqual(expect.objectContaining({ regra: 'APR-005', pontos: 3 }));
+  });
+
+  it('APR-005: cinco "gostei" da mesma modalidade pesam a favor dela', () => {
+    const contexto = contextoDeTeste({
+      historico: concluidas(5, { gostou: true, modalidade: 'yin' }),
+    });
+
+    const pontos = modificadoresDeAprendizado(
+      praticaDe(30, { modalidade: 'yin' }),
+      contexto,
+      CONFIG_V1,
+      'livre',
+      HOJE,
+    );
+
+    expect(pontos).toContainEqual(expect.objectContaining({ regra: 'APR-005', pontos: 3 }));
+  });
+
+  it('APR-005: o professor preferido nunca domina o ranking', () => {
+    // A prote\u00e7\u00e3o contra bolha da aba 06, medida onde ela importa: no
+    // resultado. Uma pr\u00e1tica do professor preferido, errada para o estado de
+    // hoje, perde para a pr\u00e1tica certa de outro professor.
+    // N\u00edvel t\u00e9cnico 1 nas duas: sem experi\u00eancia declarada o teto do PER-003 \u00e9 1,
+    // e qualquer coisa acima disso sairia do ranking antes da disputa.
+    const certaParaHoje = praticaDe(30, {
+      id: 'CERTA',
+      professor: 'Outro',
+      nivelTecnico: 1,
+      caracteristicas: CALMA,
+    });
+    const doPreferido = praticaDe(30, {
+      id: 'DO-PREFERIDO',
+      professor: 'Marina',
+      nivelTecnico: 1,
+      caracteristicas: efeito({ ativacao: 5, intensidade: 4 }),
+      demandaFisica: 4,
+    });
+
+    const contexto = contextoDeTeste({
+      historico: concluidas(5, { gostou: true, professor: 'Marina' }),
+      // Dia que pede calma: sono ruim, energia baixa, estresse alto.
+      checkin: { sono: 'ruim', energia: 'baixa', estresse: 'alto', tempo: 30 },
+    });
+
+    const resultado = recomendarDia(contexto, [certaParaHoje, doPreferido], {
+      dia: HOJE,
+      agora: new Date('2026-12-26T20:00:00Z'),
+    });
+
+    expect(resultado.principal?.conteudo.id).toBe('CERTA');
+  });
+
+  it('APR-005: "gostei" fora da rec\u00eancia m\u00e9dia n\u00e3o conta', () => {
+    const contexto = contextoDeTeste({
+      historico: concluidas(5, { gostou: true, professor: 'Marina' }, 100),
+    });
+
+    const pontos = modificadoresDeAprendizado(
+      praticaDe(30, { professor: 'Marina' }),
+      contexto,
+      CONFIG_V1,
+      'livre',
+      HOJE,
+    );
+
+    expect(pontos.some((item) => item.regra === 'APR-005')).toBe(false);
+  });
+
+  it('APR-005: um "gostei" em branco n\u00e3o conta como gostei', () => {
+    const contexto = contextoDeTeste({
+      historico: concluidas(5, { professor: 'Marina' }),
+    });
+
+    const pontos = modificadoresDeAprendizado(
+      praticaDe(30, { professor: 'Marina' }),
+      contexto,
+      CONFIG_V1,
+      'livre',
+      HOJE,
+    );
+
+    expect(pontos.some((item) => item.regra === 'APR-005')).toBe(false);
+  });
+
+  it('APR-006: tr\u00eas repeti\u00e7\u00f5es volunt\u00e1rias do mesmo conte\u00fado pesam a favor dele', () => {
+    const contexto = contextoDeTeste({
+      historico: concluidas(3, { conteudoId: 'REPETIDA' }),
+    });
+
+    const pontos = modificadoresDeAprendizado(
+      praticaDe(30, { id: 'REPETIDA' }),
+      contexto,
+      CONFIG_V1,
+      'livre',
+      HOJE,
+    );
+
+    expect(pontos).toContainEqual(expect.objectContaining({ regra: 'APR-006', pontos: 2 }));
+  });
+
+  it('APR-006: duas repeti\u00e7\u00f5es ainda n\u00e3o ensinam nada', () => {
+    const contexto = contextoDeTeste({ historico: concluidas(2, { conteudoId: 'REPETIDA' }) });
+
+    const pontos = modificadoresDeAprendizado(
+      praticaDe(30, { id: 'REPETIDA' }),
+      contexto,
+      CONFIG_V1,
+      'livre',
+      HOJE,
+    );
+
+    expect(pontos.some((item) => item.regra === 'APR-006')).toBe(false);
+  });
+
+  it('APR-006: a prefer\u00eancia pelo repetido n\u00e3o bloqueia a progress\u00e3o da trilha', () => {
+    // "N\u00e3o bloquear progress\u00e3o" (aba 06). O +2 do repetido \u00e9 menor que o +10
+    // que o APR-007 d\u00e1 \u00e0 continuidade, e esse ordenamento \u00e9 o que garante a regra.
+    expect(CONFIG_V1.aprendizado.efeitos['APR-006']).toBeLessThan(CONFIG_V1.aprender.bonusTrilha);
+  });
+
+  it('APR-008: cinco "melhor" pesam a favor das caracter\u00edsticas daquelas pr\u00e1ticas', () => {
+    const contexto = contextoDeTeste({
+      historico: concluidas(5, { comparacao: 'melhor', caracteristicas: CALMA }),
+    });
+
+    const pontos = modificadoresDeAprendizado(
+      praticaDe(30, { caracteristicas: CALMA }),
+      contexto,
+      CONFIG_V1,
+      'livre',
+      HOJE,
+    );
+
+    expect(pontos).toContainEqual(expect.objectContaining({ regra: 'APR-008', pontos: 3 }));
+  });
+
+  it('APR-008: cinco "pior" pesam contra as mesmas caracter\u00edsticas', () => {
+    const contexto = contextoDeTeste({
+      historico: concluidas(5, { comparacao: 'pior', caracteristicas: CALMA }),
+    });
+
+    const pontos = modificadoresDeAprendizado(
+      praticaDe(30, { caracteristicas: CALMA }),
+      contexto,
+      CONFIG_V1,
+      'livre',
+      HOJE,
+    );
+
+    expect(pontos).toContainEqual(expect.objectContaining({ regra: 'APR-008', pontos: -3 }));
+  });
+
+  it('APR-008: o motivo \u00e9 observacional e n\u00e3o afirma causa', () => {
+    const contexto = contextoDeTeste({
+      historico: concluidas(5, { comparacao: 'melhor', caracteristicas: CALMA }),
+    });
+
+    const pontos = modificadoresDeAprendizado(
+      praticaDe(30, { caracteristicas: CALMA }),
+      contexto,
+      CONFIG_V1,
+      'livre',
+      HOJE,
+    );
+    const motivo = pontos.find((item) => item.regra === 'APR-008')?.motivo ?? '';
+
+    expect(motivo).toMatch(/.+/);
+    expect(motivo).not.toMatch(/reduz|melhora a|cura|alivia|trata|porque|gra\u00e7as a|por causa/i);
+  });
+
+  it('APR-008: "igual" n\u00e3o move nada', () => {
+    const contexto = contextoDeTeste({
+      historico: concluidas(5, { comparacao: 'igual', caracteristicas: CALMA }),
+    });
+
+    const pontos = modificadoresDeAprendizado(
+      praticaDe(30, { caracteristicas: CALMA }),
+      contexto,
+      CONFIG_V1,
+      'livre',
+      HOJE,
+    );
+
+    expect(pontos.some((item) => item.regra === 'APR-008')).toBe(false);
+  });
+
+  it('MOT-20: a soma dos modificadores de aprendizado respeita o teto', () => {
+    // Cinco regras acionadas ao mesmo tempo somam 17 pontos crus. O teto da
+    // aba 06 existe para o aprendizado n\u00e3o passar o peso do estado do dia.
+    const contexto = contextoDeTeste({
+      historico: concluidas(6, {
+        conteudoId: 'TUDO',
+        duracaoMin: 25,
+        intensidadePercebida: 'leve-demais',
+        gostou: true,
+        professor: 'Marina',
+        comparacao: 'melhor',
+        caracteristicas: CALMA,
+      }),
+      checkin: { tempo: 30 },
+    });
+
+    const pontos = modificadoresDeAprendizado(
+      praticaDe(25, {
+        id: 'TUDO',
+        professor: 'Marina',
+        demandaFisica: 4,
+        caracteristicas: CALMA,
+      }),
+      contexto,
+      CONFIG_V1,
+      'livre',
+      HOJE,
+    );
+    const soma = pontos.reduce((total, item) => total + item.pontos, 0);
+
+    expect(pontos.length).toBeGreaterThanOrEqual(5);
+    expect(soma).toBeGreaterThan(0);
+    expect(soma).toBeLessThanOrEqual(CONFIG_V1.aprendizado.tetoDaSoma);
+  });
+
+  it('MOT-20: zerar o efeito na config desliga a regra', () => {
+    const config = {
+      ...CONFIG_V1,
+      aprendizado: {
+        ...CONFIG_V1.aprendizado,
+        efeitos: { ...CONFIG_V1.aprendizado.efeitos, 'APR-005': 0 },
+      },
+    };
+    const contexto = contextoDeTeste({
+      historico: concluidas(5, { gostou: true, professor: 'Marina' }),
+    });
+
+    const pontos = modificadoresDeAprendizado(
+      praticaDe(30, { professor: 'Marina' }),
+      contexto,
+      config,
+      'livre',
+      HOJE,
+    );
+
+    expect(pontos.some((item) => item.regra === 'APR-005')).toBe(false);
   });
 });

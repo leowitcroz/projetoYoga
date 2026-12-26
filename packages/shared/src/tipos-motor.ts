@@ -256,6 +256,14 @@ export interface PraticaRealizada {
   intensidadePercebida?: 'leve-demais' | 'na-medida' | 'pesada-demais';
   /** APR-008 — como a pessoa se sentiu em relação a antes. */
   comparacao?: 'melhor' | 'igual' | 'pior';
+  /**
+   * O que a prática entrega em cada dimensão, copiado do catálogo.
+   *
+   * APR-008 atua "nas características da prática" (aba 06), e sem elas o
+   * feedback de melhor/pior não teria em que se prender: sobraria o conteúdo
+   * exato, e a regra só valeria para quem repetisse a mesma aula cinco vezes.
+   */
+  caracteristicas?: PerfilDeEfeito;
   /** Hora local de quem praticou, 0 a 23. Observação de horário do EU-02. */
   hora?: number;
 }

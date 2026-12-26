@@ -2,6 +2,7 @@ import type {
   Conteudo,
   ContextoUsuario,
   ModificadorAplicado,
+  PerfilDeEfeito,
   PraticaRealizada,
   StatusSeguranca,
 } from '@life/shared';
@@ -36,6 +37,51 @@ const LONGA_A_PARTIR_DE = 45;
 
 /** A partir de qual demanda física a prática conta como "mais ativa". */
 const ATIVA_A_PARTIR_DE = 4;
+
+/** A partir de qual valor uma dimensão conta como característica dominante. */
+const DOMINANTE_A_PARTIR_DE = 4;
+
+const DIMENSOES: (keyof PerfilDeEfeito)[] = [
+  'intensidade',
+  'mobilidade',
+  'respiracaoCalma',
+  'yogaNidra',
+  'relaxamento',
+  'ativacao',
+];
+
+/** As dimensões em que a prática entrega bastante. */
+function dominantes(caracteristicas: PerfilDeEfeito | undefined): (keyof PerfilDeEfeito)[] {
+  if (!caracteristicas) return [];
+  return DIMENSOES.filter((dimensao) => caracteristicas[dimensao] >= DOMINANTE_A_PARTIR_DE);
+}
+
+/** Quantas vezes o valor mais frequente aparece, e qual é ele. */
+function maisFrequente<T>(valores: T[]): { valor: T; vezes: number } | undefined {
+  const contagem = new Map<T, number>();
+  for (const valor of valores) contagem.set(valor, (contagem.get(valor) ?? 0) + 1);
+
+  let melhor: { valor: T; vezes: number } | undefined;
+  for (const [valor, vezes] of contagem) {
+    if (!melhor || vezes > melhor.vezes) melhor = { valor, vezes };
+  }
+  return melhor;
+}
+
+/**
+ * Encolhe os pontos para caberem no teto, mantendo a proporção entre eles.
+ *
+ * Cortar só o último modificador seria arbitrário — a ordem em que as regras
+ * são avaliadas não diz qual delas importa menos. Encolher todas preserva o
+ * peso relativo que a aba 06 deu a cada uma.
+ */
+function respeitarOTeto(aplicados: ModificadorAplicado[], teto: number): ModificadorAplicado[] {
+  const soma = aplicados.reduce((total, item) => total + item.pontos, 0);
+  if (Math.abs(soma) <= teto) return aplicados;
+
+  const fator = teto / Math.abs(soma);
+  return aplicados.map((item) => ({ ...item, pontos: Math.round(item.pontos * fator) }));
+}
 
 /**
  * Trata o histórico anterior à Fase 6 como conclusão.
@@ -74,7 +120,7 @@ export function modificadoresDeAprendizado(
   status: StatusSeguranca,
   hoje: string,
 ): ModificadorAplicado[] {
-  const { janelaAlta, ocorrenciasMinimas, efeitos } = config.aprendizado;
+  const { janelaAlta, janelaMedia, ocorrenciasMinimas, efeitos, tetoDaSoma } = config.aprendizado;
   const recentes = naJanela(contexto.historico, hoje, janelaAlta);
   const aplicados: ModificadorAplicado[] = [];
 
@@ -166,5 +212,103 @@ export function modificadoresDeAprendizado(
     });
   }
 
-  return aplicados;
+  // APR-005 — "gostei" de professor e de modalidade.
+  //
+  // Recência média (90 dias): gostar de quem conduz muda bem mais devagar do
+  // que a disposição do corpo, e uma janela curta jogaria fora a preferência
+  // de quem pratica duas vezes por semana.
+  //
+  // "Limite para evitar bolha": o bônus vai para **um** professor e **uma**
+  // modalidade, os mais citados. Sem esse corte, quem só pratica com a mesma
+  // pessoa veria o ranking inteiro ganhar o mesmo empurrão, e a descoberta
+  // (MOT-07) perderia a disputa todo dia.
+  const gostou = naJanela(contexto.historico, hoje, janelaMedia).filter(
+    (item) => foiConcluida(item) && item.gostou === true,
+  );
+
+  const professorPreferido = maisFrequente(
+    gostou.map((item) => item.professor).filter((nome): nome is string => nome !== undefined),
+  );
+  const modalidadePreferida = maisFrequente(
+    gostou.map((item) => item.modalidade).filter((nome): nome is string => nome !== undefined),
+  );
+
+  const casaProfessor =
+    professorPreferido !== undefined &&
+    professorPreferido.vezes >= ocorrenciasMinimas['APR-005'] &&
+    conteudo.professor === professorPreferido.valor;
+  const casaModalidade =
+    modalidadePreferida !== undefined &&
+    modalidadePreferida.vezes >= ocorrenciasMinimas['APR-005'] &&
+    conteudo.modalidade === modalidadePreferida.valor;
+
+  // Uma vez só, mesmo quando professor e modalidade casam os dois: o limite
+  // da aba 06 é por preferência, não por critério que bateu.
+  if ((casaProfessor || casaModalidade) && efeitos['APR-005'] !== 0) {
+    aplicados.push({
+      regra: 'APR-005',
+      pontos: efeitos['APR-005'],
+      motivo: casaProfessor
+        ? 'Você tem gostado das práticas com este professor'
+        : 'Você tem gostado das práticas desta modalidade',
+    });
+  }
+
+  // APR-006 — repetição voluntária do mesmo conteúdo.
+  //
+  // "Não bloquear progressão": o efeito é +2, menor que o +10 da continuidade
+  // de trilha, então gostar de repetir nunca passa à frente da próxima aula.
+  const repeticoes = recentes.filter(
+    (item) => foiConcluida(item) && item.conteudoId === conteudo.id,
+  ).length;
+
+  if (repeticoes >= ocorrenciasMinimas['APR-006'] && efeitos['APR-006'] !== 0) {
+    aplicados.push({
+      regra: 'APR-006',
+      pontos: efeitos['APR-006'],
+      motivo: 'Você tem voltado a esta prática',
+    });
+  }
+
+  // APR-008 — o feedback de melhor/igual/pior.
+  //
+  // "Não inferir causalidade terapêutica": o que se conta é a coincidência
+  // entre uma característica e o que a pessoa relatou depois, e o motivo diz
+  // exatamente isso. A prática não melhorou nada — a pessoa relatou que se
+  // sentiu melhor, que é outra frase (seção 9).
+  //
+  // "Igual" e feedback em branco não entram: um não é sinal, o outro não é
+  // resposta.
+  const avaliadas = recentes.filter(
+    (item) => foiConcluida(item) && (item.comparacao === 'melhor' || item.comparacao === 'pior'),
+  );
+  const doCandidato = dominantes(conteudo.caracteristicas);
+
+  const melhores = avaliadas.filter(
+    (item) =>
+      item.comparacao === 'melhor' &&
+      dominantes(item.caracteristicas).some((d) => doCandidato.includes(d)),
+  ).length;
+  const piores = avaliadas.filter(
+    (item) =>
+      item.comparacao === 'pior' &&
+      dominantes(item.caracteristicas).some((d) => doCandidato.includes(d)),
+  ).length;
+
+  const minimoOito = ocorrenciasMinimas['APR-008'];
+  if (melhores >= minimoOito && melhores > piores) {
+    aplicados.push({
+      regra: 'APR-008',
+      pontos: efeitos['APR-008'],
+      motivo: 'Você costuma relatar que se sente melhor depois de práticas assim',
+    });
+  } else if (piores >= minimoOito && piores > melhores) {
+    aplicados.push({
+      regra: 'APR-008',
+      pontos: -efeitos['APR-008'],
+      motivo: 'Você costuma relatar que se sente pior depois de práticas assim',
+    });
+  }
+
+  return respeitarOTeto(aplicados, tetoDaSoma);
 }
