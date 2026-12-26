@@ -18,7 +18,7 @@ import { duracaoIdealMinima } from './filtros.js';
  * conta no fuso de quem roda o processo — uma API em UTC chamava de ontem o
  * que um aluno em BRT fez às 21h.
  */
-function diasAtras(dia: string, hoje: string): number {
+export function diasAtras(dia: string, hoje: string): number {
   const antes = emUtc(dia);
   const agora = emUtc(hoje);
   if (antes === undefined || agora === undefined) return Number.POSITIVE_INFINITY;

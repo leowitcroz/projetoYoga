@@ -12,6 +12,7 @@ import { estadoFuncional, perfilDoDia, periodoDoDia } from './estado.js';
 import { avisoDeDor, explicar } from './explicacao.js';
 import { duracaoIdealMinima, filtrarPorTempoENivel } from './filtros.js';
 import { aplicarModificadores } from './modificadores.js';
+import { modificadoresDeAprendizado } from './aprendizado.js';
 import { avisoDePersistencia, filtrarPorSeguranca } from './seguranca.js';
 import { adiarSensiveisAposRefeicao, perguntaSobreRefeicao } from './pergunta-adaptativa.js';
 import { arredondar, calcularScoreBase } from './score.js';
@@ -90,7 +91,13 @@ export function recomendarDia(
   const ranking: Candidato[] = filtrados.candidatos
     .map(({ conteudo, status }) => {
       const { criterios, total } = calcularScoreBase(conteudo, contexto, pedidoDoDia, config);
-      const modificadores = aplicarModificadores(conteudo, status, contexto, config, hoje);
+      // O aprendizado entra depois dos modificadores de sempre e antes da
+      // ordenação: é ajuste de prioridade (MOT-20), nunca filtro. Nenhuma
+      // regra APR tira um candidato do ranking.
+      const modificadores = [
+        ...aplicarModificadores(conteudo, status, contexto, config, hoje),
+        ...modificadoresDeAprendizado(conteudo, contexto, config, status, hoje),
+      ];
       const ajuste = modificadores.reduce((soma, item) => soma + item.pontos, 0);
 
       return {

@@ -27,6 +27,7 @@ export { aplicarModificadores, escolherDescoberta } from './modificadores.js';
 export { explicar, avisoDeDor } from './explicacao.js';
 export { adiarSensiveisAposRefeicao, perguntaSobreRefeicao } from './pergunta-adaptativa.js';
 export { aprendaHoje } from './aprenda-hoje.js';
+export { modificadoresDeAprendizado, foiConcluida } from './aprendizado.js';
 export { ayurvedaHoje, elegerDosha, sinaisAyurvedicos } from './ayurveda-hoje.js';
 export { cozinhaHoje, normalizarAlergeno } from './cozinha-hoje.js';
 export { planejarJornada } from './jornada.js';
