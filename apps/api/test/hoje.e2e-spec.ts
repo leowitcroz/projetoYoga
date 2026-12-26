@@ -620,6 +620,80 @@ describe('Prática de hoje (e2e)', () => {
     });
   });
 
+  describe('F6.3: o histórico que chega ao motor', () => {
+    let longa = '';
+
+    beforeAll(async () => {
+      const pratica = await prisma.content.findFirst({
+        where: { status: 'APROVADO', duracaoMin: { gte: 45 } },
+      });
+      longa = pratica?.id ?? '';
+    });
+
+    beforeEach(async () => {
+      // Uma hora disponível: com os 20 min do check-in anterior, toda prática
+      // longa sai no filtro de tempo (MOT-03) antes de qualquer modificador,
+      // e o APR-002 nunca teria candidato em que pesar.
+      await request(app.getHttpServer())
+        .put('/checkin')
+        .set('Authorization', `Bearer ${token}`)
+        .send({
+          dia: hoje,
+          sono: 'bom',
+          energia: 'media',
+          corpo: 'normal',
+          dor: 'nenhuma',
+          estresse: 'tranquilo',
+          digestao: 'normal',
+          humor: 'equilibrado',
+          tempo: 60,
+        })
+        .expect(200);
+    });
+
+    afterEach(async () => {
+      await prisma.practiceEvent.deleteMany({ where: { userId } });
+    });
+
+    it('APR-002: as interrupções entram no histórico e chegam ao aprendizado', async () => {
+      // Cinco abandonos de prática longa é o que a aba 06 pede. Se a API
+      // continuasse buscando só `CONCLUIDA`, a regra ficaria escrita e morta:
+      // o motor nunca veria uma interrupção.
+      for (let i = 1; i <= 5; i += 1) {
+        await prisma.practiceEvent.create({
+          data: {
+            userId,
+            conteudoId: longa,
+            dia: `2026-09-2${i}`,
+            tipo: 'INTERROMPIDA',
+            segundosAssistidos: 180,
+          },
+        });
+      }
+
+      const resposta = await request(app.getHttpServer())
+        .get(`/hoje?dia=${hoje}`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+
+      const auditoria = JSON.stringify(resposta.body.auditoria ?? {});
+      expect(auditoria).toContain('APR-002');
+    });
+
+    it('F6.3: sem ocorrências suficientes, nenhuma regra de aprendizado aparece', async () => {
+      await prisma.practiceEvent.create({
+        data: { userId, conteudoId: longa, dia: '2026-09-21', tipo: 'INTERROMPIDA' },
+      });
+
+      const resposta = await request(app.getHttpServer())
+        .get(`/hoje?dia=${hoje}`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+
+      expect(JSON.stringify(resposta.body.auditoria ?? {})).not.toContain('APR-0');
+    });
+  });
+
   it('não devolve recomendação para quem não está logado', async () => {
     await request(app.getHttpServer()).get(`/hoje?dia=${hoje}`).expect(401);
     await request(app.getHttpServer()).put('/checkin').send({ dia: hoje }).expect(401);

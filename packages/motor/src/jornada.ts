@@ -1,4 +1,5 @@
 import type { ContextoUsuario, Jornada, PraticaRealizada } from '@life/shared';
+import { foiConcluida } from './historico.js';
 import type { EngineConfig } from './configuracao.js';
 
 /**
@@ -103,7 +104,11 @@ function metaSemanal(contexto: ContextoUsuario, config: EngineConfig, agora: Dat
  * mínimo 1 — é o que impede a divisão por zero quando só existe o dia de hoje
  * (foco de revisão 4).
  */
-function mediaPorSemana(historico: PraticaRealizada[], agora: Date): number {
+function mediaPorSemana(todo: PraticaRealizada[], agora: Date): number {
+  // So conclusao conta como sessao. Desde a Fase 6 o historico tambem traz
+  // interrupcoes, porque o APR-002 precisa delas, e contar quem parou no meio
+  // faria a meta subir justamente para quem mais desiste (JOR-002).
+  const historico = todo.filter(foiConcluida);
   const diasAtras = historico
     .map((item) => diferencaEmDias(item.dia, agora))
     .filter((dias): dias is number => dias !== undefined);
@@ -124,6 +129,7 @@ function mediaPorSemana(historico: PraticaRealizada[], agora: Date): number {
  */
 function contarNaSemana(historico: PraticaRealizada[], agora: Date): number {
   return historico.filter((item) => {
+    if (!foiConcluida(item)) return false;
     const dias = diferencaEmDias(item.dia, agora);
     // `dias >= 0` descarta data no futuro: quem informa o dia é o cliente, e
     // relógio adiantado existe. Sem isso, uma sessão de amanhã já contava.

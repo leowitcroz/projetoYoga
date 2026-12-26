@@ -1,10 +1,24 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { recomendarDia } from '@life/motor';
+import { recomendarDia, type ConfigAprendizado } from '@life/motor';
 import type { Conteudo, PraticaRealizada, ResultadoDia } from '@life/shared';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CheckinService } from '../checkin/checkin.service.js';
 import { paraCheckin, paraConteudo, paraContexto, type LinhaDeConteudo } from './tradutor.js';
 import { montarAcervo } from './acervo.js';
+import { paraHistorico } from './historico.js';
+
+/**
+ * A data de `quantos` dias antes de `dia`, no formato AAAA-MM-DD.
+ *
+ * Em UTC e a partir do texto, como o resto do projeto: `dia` foi gravado pelo
+ * aparelho de quem praticou (CHK-02), e passar pelo fuso deste processo
+ * deslocaria a janela em um dia para metade do Brasil.
+ */
+function diasAntes(dia: string, quantos: number): string {
+  const [ano, mes, data] = dia.split('-').map(Number);
+  const base = Date.UTC(ano ?? 1970, (mes ?? 1) - 1, data ?? 1) - quantos * 86_400_000;
+  return new Date(base).toISOString().slice(0, 10);
+}
 import { ConfigDoMotorService } from '../comum/config-do-motor.service.js';
 import { SemanalService } from '../ayurveda/semanal.service.js';
 import { consentiuComSaude } from '../privacidade/consentimento-de-saude.js';
@@ -32,12 +46,20 @@ export class HojeService {
       throw new NotFoundException('Faça o check-in de hoje para receber a recomendação');
     }
 
+    // ADM-08: os pesos vêm da versão vigente no banco, não da constante
+    // compilada. É o que faz a edição do painel valer para a recomendação
+    // seguinte, e o que torna verdadeira a `versaoConfig` que registramos.
+    //
+    // Lido antes do resto porque o histórico depende dele: quantas práticas
+    // buscar e de quantos dias atrás são números da seção de aprendizado.
+    const config = await this.config.vigente();
+
     const [perfil, saude, catalogo, historico, diasComDor, acervo, ayurvedaSemanal] =
       await Promise.all([
         this.prisma.onboardingProfile.findUnique({ where: { userId } }),
         this.buscarSaude(userId),
         this.prisma.content.findMany({ where: { status: 'APROVADO' } }),
-        this.buscarHistorico(userId, dia),
+        this.buscarHistorico(userId, dia, config.aprendizado),
         this.checkins.diasSeguidosComDor(userId, dia),
         montarAcervo(this.prisma, userId),
         // AYV-02 — o check-in da semana deste dia, quando há consentimento.
@@ -54,11 +76,6 @@ export class HojeService {
     });
 
     const conteudos: Conteudo[] = (catalogo as unknown as LinhaDeConteudo[]).map(paraConteudo);
-
-    // ADM-08: os pesos vêm da versão vigente no banco, não da constante
-    // compilada. É o que faz a edição do painel valer para a recomendação
-    // seguinte, e o que torna verdadeira a `versaoConfig` que registramos.
-    const config = await this.config.vigente();
 
     // O `acervo` liga as etapas 7, 8 e 9 e a camada de jornada (MOT-15 a
     // MOT-19). Até a Fase 4 ele não era passado, e as quatro — construídas e
@@ -99,29 +116,51 @@ export class HojeService {
    * Vem dos eventos de conclusão (F2.18): recomendar não é praticar, e só o
    * que foi feito deve contar como repetição.
    */
-  private async buscarHistorico(userId: string, dia: string): Promise<PraticaRealizada[]> {
-    const concluidas = await this.prisma.practiceEvent.findMany({
-      where: { userId, tipo: 'CONCLUIDA', dia: { lte: dia } },
+  private async buscarHistorico(
+    userId: string,
+    dia: string,
+    aprendizado: ConfigAprendizado,
+  ): Promise<PraticaRealizada[]> {
+    // F6.3 — o histórico deixou de ser só conclusões.
+    //
+    // `INTERROMPIDA` entra porque o APR-002 aprende justamente com o que a
+    // pessoa não terminou, e `REPETIDA` porque o PRA-06 reserva esse tipo a
+    // quem praticou de novo de propósito. Quem conta sessão feita filtra por
+    // conclusão do lado do motor (`foiConcluida`): a meta semanal do JOR-002
+    // e o freio de repetição não podem crescer com quem desistiu no meio.
+    const eventos = await this.prisma.practiceEvent.findMany({
+      where: {
+        userId,
+        tipo: { in: ['CONCLUIDA', 'INTERROMPIDA', 'REPETIDA'] },
+        dia: { lte: dia, gte: diasAntes(dia, aprendizado.janelaMedia) },
+      },
       orderBy: { dia: 'desc' },
-      take: 30,
-      select: { conteudoId: true, dia: true },
+      take: aprendizado.historicoMaximo,
+      select: {
+        conteudoId: true,
+        dia: true,
+        tipo: true,
+        gostou: true,
+        intensidadePercebida: true,
+        comparacao: true,
+        criadoEm: true,
+      },
     });
 
-    const ids = concluidas.map((item) => item.conteudoId);
-    const conteudos = await this.prisma.content.findMany({
-      where: { id: { in: ids } },
-      select: { id: true, trilhaId: true, ordemTrilha: true },
+    const praticas = await this.prisma.content.findMany({
+      where: { id: { in: eventos.map((item) => item.conteudoId) } },
+      select: {
+        id: true,
+        trilhaId: true,
+        ordemTrilha: true,
+        duracaoMin: true,
+        modalidade: true,
+        professor: true,
+        caracteristicas: true,
+      },
     });
 
-    return concluidas.map((item) => {
-      const conteudo = conteudos.find((c) => c.id === item.conteudoId);
-      return {
-        conteudoId: item.conteudoId,
-        dia: item.dia,
-        trilhaId: conteudo?.trilhaId ?? undefined,
-        ordemTrilha: conteudo?.ordemTrilha ?? undefined,
-      };
-    });
+    return paraHistorico(eventos, praticas);
   }
 
   /** MOT-10: toda recomendação fica registrada com a auditoria completa. */

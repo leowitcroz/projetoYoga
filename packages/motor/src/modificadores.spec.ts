@@ -220,4 +220,23 @@ describe('MOT-07 — descoberta', () => {
 
     expect(primeira?.id).toBe(segunda?.id);
   });
+
+  it('MOT-07: pratica interrompida ontem nao aciona o freio de repeticao', () => {
+    // Nao repetiu nada: comecou e parou. Penalizar aqui tiraria do ranking
+    // justamente a pratica que a pessoa nao conseguiu terminar e talvez queira
+    // tentar de novo.
+    const contexto = contextoDeTeste({
+      historico: [{ conteudoId: 'PRAT-010', dia: '2026-12-25', evento: 'INTERROMPIDA' }],
+    });
+
+    const aplicados = aplicarModificadores(
+      conteudo('PRAT-010'),
+      'livre',
+      contexto,
+      CONFIG_V1,
+      '2026-12-26',
+    );
+
+    expect(aplicados.some((item) => item.regra.startsWith('MOD-repeticao'))).toBe(false);
+  });
 });

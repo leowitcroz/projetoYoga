@@ -282,4 +282,23 @@ describe('planejarJornada (MOT-19)', () => {
       planejarJornada(contexto, CONFIG_V1, HOJE),
     );
   });
+
+  it('JOR-002: pratica interrompida nao conta como sessao da semana', () => {
+    // O historico passou a trazer interrupcoes na Fase 6, porque o APR-002
+    // precisa delas. Aqui elas nao podem contar: quem parou aos tres minutos
+    // nao fez a sessao, e a meta subiria sozinha para quem mais desiste.
+    const contexto = contextoDeTeste({
+      historico: [
+        { conteudoId: 'a', dia: '2026-12-25', evento: 'CONCLUIDA' },
+        { conteudoId: 'b', dia: '2026-12-24', evento: 'CONCLUIDA' },
+        { conteudoId: 'c', dia: '2026-12-23', evento: 'INTERROMPIDA' },
+        { conteudoId: 'd', dia: '2026-12-22', evento: 'INTERROMPIDA' },
+        { conteudoId: 'e', dia: '2026-12-21', evento: 'INTERROMPIDA' },
+      ],
+    });
+
+    const jornada = planejarJornada(contexto, CONFIG_V1, new Date('2026-12-26T12:00:00Z'));
+
+    expect(jornada.sessoesFeitasNaSemana).toBe(2);
+  });
 });

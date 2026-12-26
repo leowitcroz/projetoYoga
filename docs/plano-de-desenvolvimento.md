@@ -640,7 +640,7 @@ Pipeline conforme a aba 08 da Matriz.
 
 - [x] **F6.1** Aprendizado no motor: preferência observada a partir do histórico, com ocorrências mínimas, recência, efeito máximo e regras de proteção de APR-001 a APR-008: MOT-20.
 - [x] **F6.2** Um teste por regra APR, com o ID no nome.
-- [ ] **F6.3** API: montar o histórico recente de cada aluno a partir dos eventos e enviar ao motor.
+- [x] **F6.3** API: montar o histórico recente de cada aluno a partir dos eventos e enviar ao motor.
 - [ ] **F6.4** Minha jornada: frases de observação geradas a partir dos dados, com linguagem da seção 9: EU-02.
 - [ ] **F6.5** Métricas no painel: as 8 métricas da seção 1, agregadas; professor vê só as dos próprios conteúdos: ADM-09.
 - [ ] **F6.6** Simulador: gera 3 semanas de uso sintético e mostra como as recomendações mudam.

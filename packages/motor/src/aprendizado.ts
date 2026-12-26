@@ -1,6 +1,7 @@
 import type {
   Conteudo,
   ContextoUsuario,
+  Modalidade,
   ModificadorAplicado,
   PerfilDeEfeito,
   PraticaRealizada,
@@ -8,7 +9,7 @@ import type {
 } from '@life/shared';
 
 import type { EngineConfig } from './configuracao.js';
-import { diasAtras } from './modificadores.js';
+import { diasAtras, foiConcluida } from './historico.js';
 
 /**
  * Aprendizado do sistema (MOT-20) — a aba 06 da Matriz.
@@ -81,16 +82,6 @@ function respeitarOTeto(aplicados: ModificadorAplicado[], teto: number): Modific
 
   const fator = teto / Math.abs(soma);
   return aplicados.map((item) => ({ ...item, pontos: Math.round(item.pontos * fator) }));
-}
-
-/**
- * Trata o histórico anterior à Fase 6 como conclusão.
- *
- * Até aqui a API só mandava práticas concluídas, e a coluna `evento` não
- * existia. Exigir o campo apagaria o passado de quem já usa o app.
- */
-export function foiConcluida(item: PraticaRealizada): boolean {
-  return item.evento === undefined || item.evento === 'CONCLUIDA';
 }
 
 /** As linhas do histórico dentro de uma janela de recência, em dias. */
@@ -230,7 +221,7 @@ export function modificadoresDeAprendizado(
     gostou.map((item) => item.professor).filter((nome): nome is string => nome !== undefined),
   );
   const modalidadePreferida = maisFrequente(
-    gostou.map((item) => item.modalidade).filter((nome): nome is string => nome !== undefined),
+    gostou.map((item) => item.modalidade).filter((nome): nome is Modalidade => nome !== undefined),
   );
 
   const casaProfessor =

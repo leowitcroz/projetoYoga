@@ -43,7 +43,7 @@ function praticaDe(duracaoMin: number, extras: Partial<Conteudo> = {}): Conteudo
     duracaoMin,
     nivelTecnico: 2,
     demandaFisica: 2,
-    area: 'asana',
+    area: 'asanas',
     objetivos: {},
     caracteristicas: efeito(),
     aprovado: true,

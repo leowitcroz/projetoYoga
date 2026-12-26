@@ -1,6 +1,7 @@
 import type { Conteudo, ContextoUsuario, ModificadorAplicado, StatusSeguranca } from '@life/shared';
 import type { EngineConfig } from './configuracao.js';
 import { duracaoIdealMinima } from './filtros.js';
+import { diasAtras, foiConcluida } from './historico.js';
 
 /**
  * Etapa 5 — modificadores (MOT-07).
@@ -8,29 +9,6 @@ import { duracaoIdealMinima } from './filtros.js';
  * Ajustes que vêm depois do score base: continuidade da trilha, cansaço de
  * repetição e o freio de quem está em "atenção" pela segurança.
  */
-
-/**
- * Quantos dias separam duas datas AAAA-MM-DD.
- *
- * As duas vêm como texto, e a conta é feita em UTC, porque o fuso não entra
- * nisto: `dia` foi gravado pelo aparelho de quem praticou (CHK-02) e `hoje`
- * é o dia que o aparelho está pedindo. Derivar `hoje` de um `Date` fazia a
- * conta no fuso de quem roda o processo — uma API em UTC chamava de ontem o
- * que um aluno em BRT fez às 21h.
- */
-export function diasAtras(dia: string, hoje: string): number {
-  const antes = emUtc(dia);
-  const agora = emUtc(hoje);
-  if (antes === undefined || agora === undefined) return Number.POSITIVE_INFINITY;
-
-  return Math.round((agora - antes) / 86400000);
-}
-
-function emUtc(data: string): number | undefined {
-  const [ano, mes, dia] = data.split('-').map(Number);
-  if (!ano || !mes || !dia) return undefined;
-  return Date.UTC(ano, mes - 1, dia);
-}
 
 /** A próxima aula da trilha que a pessoa está fazendo (PER-008). */
 function ehProximaDaTrilha(conteudo: Conteudo, contexto: ContextoUsuario): boolean {
@@ -94,8 +72,11 @@ export function aplicarModificadores(
     });
   }
 
+  // Repeticao e sobre o que foi feito. Comecar e parar nao e repetir: punir
+  // isso tiraria do ranking justamente a pratica que a pessoa nao conseguiu
+  // terminar e talvez queira tentar de novo.
   const feitoEm = contexto.historico
-    .filter((item) => item.conteudoId === conteudo.id)
+    .filter((item) => foiConcluida(item) && item.conteudoId === conteudo.id)
     .map((item) => diasAtras(item.dia, hoje));
   const maisRecente = feitoEm.length > 0 ? Math.min(...feitoEm) : Number.POSITIVE_INFINITY;
 
