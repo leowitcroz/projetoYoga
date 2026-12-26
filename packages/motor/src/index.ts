@@ -34,4 +34,5 @@ export { cozinhaHoje, normalizarAlergeno } from './cozinha-hoje.js';
 export { planejarJornada } from './jornada.js';
 export { descobertaDoDia } from './descoberta.js';
 export { observarJornada } from './observacoes.js';
+export { simularSemanas, type DiaSimulado } from './simulador.js';
 export { CATALOGO_DE_TESTE } from './catalogo-de-teste.js';

@@ -1,31 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { Conteudo } from '@life/shared';
 import { CATALOGO_DE_TESTE } from './catalogo-de-teste.js';
-import { contextoDeTeste } from './contexto-de-teste.js';
+import { ANA_T01, contextoDeTeste } from './contexto-de-teste.js';
 import { recomendarDia } from './recomendar.js';
 
 const NOITE = new Date(2026, 8, 28, 21, 0);
 const MANHA = new Date(2026, 8, 28, 8, 0);
 
 describe('T01 — Ana, 47, básica: estresse alto, sono e energia baixos, 20 min', () => {
-  const ana = contextoDeTeste({
-    perfil: {
-      objetivoPrincipal: 'estresse',
-      objetivosSecundarios: ['sono'],
-      experiencia: { asanas: 'basico', pranayama: 'basico', nidra: 'basico' },
-      modalidadesPreferidas: ['hatha'],
-    },
-    checkin: {
-      sono: 'ruim',
-      energia: 'baixa',
-      corpo: 'cansado',
-      estresse: 'alto',
-      dor: 'nenhuma',
-      digestao: 'normal',
-      humor: 'oscilando',
-      tempo: 20,
-    },
-  });
+  const ana = ANA_T01;
 
   const resultado = recomendarDia(ana, CATALOGO_DE_TESTE, { agora: NOITE });
 
