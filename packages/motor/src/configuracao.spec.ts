@@ -148,4 +148,34 @@ describe('lerConfig e as chaves ausentes', () => {
 
     expect(lida.tempo.tolerancia).toBe(0);
   });
+
+  it('MOT-20: a config traz as ocorrencias minimas e os efeitos da aba 06', () => {
+    expect(CONFIG_V1.aprendizado.ocorrenciasMinimas['APR-006']).toBe(3);
+    expect(CONFIG_V1.aprendizado.ocorrenciasMinimas['APR-001']).toBe(5);
+    expect(CONFIG_V1.aprendizado.efeitos['APR-002']).toBe(-5);
+    expect(CONFIG_V1.aprendizado.efeitos['APR-004']).toBe(-4);
+  });
+
+  it('MOT-20: as janelas de recencia e o teto da soma sao configuraveis', () => {
+    expect(CONFIG_V1.aprendizado.janelaAlta).toBe(30);
+    expect(CONFIG_V1.aprendizado.janelaMedia).toBe(90);
+    expect(CONFIG_V1.aprendizado.historicoMaximo).toBe(90);
+    expect(CONFIG_V1.aprendizado.tetoDaSoma).toBe(12);
+  });
+
+  it('MOT-20: config gravada antes da Fase 6 ganha a secao de aprendizado ao ser lida', () => {
+    const { aprendizado: _, ...semAprendizado } = CONFIG_V1;
+
+    expect(lerConfig(semAprendizado).aprendizado).toEqual(CONFIG_V1.aprendizado);
+  });
+
+  it('MOT-20: zerar um efeito no painel nao apaga os outros da secao', () => {
+    const lida = lerConfig({
+      aprendizado: { efeitos: { ...CONFIG_V1.aprendizado.efeitos, 'APR-005': 0 } },
+    });
+
+    expect(lida.aprendizado.efeitos['APR-005']).toBe(0);
+    expect(lida.aprendizado.efeitos['APR-001']).toBe(5);
+    expect(lida.aprendizado.janelaAlta).toBe(30);
+  });
 });

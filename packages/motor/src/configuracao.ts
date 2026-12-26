@@ -1,4 +1,10 @@
-import type { CondicaoDeSaude, PerfilDeEfeito, RegiaoDaDor, StatusSeguranca } from '@life/shared';
+import type {
+  AprPonderada,
+  CondicaoDeSaude,
+  PerfilDeEfeito,
+  RegiaoDaDor,
+  StatusSeguranca,
+} from '@life/shared';
 
 /**
  * Configuração do Motor LIFE, versão 1.
@@ -120,6 +126,35 @@ export interface ConfigJornada {
   janelaDeRevisaoDias: number;
 }
 
+/**
+ * Aprendizado do sistema (aba 06 da Matriz, MOT-20).
+ *
+ * Tudo aqui é peso, e por isso mora na config em vez de ficar escrito no
+ * código: o painel edita a `EngineConfig` (F3.11), e zerar um efeito tem de
+ * ser capaz de desligar uma regra sem precisar de uma versão nova do app.
+ */
+export interface ConfigAprendizado {
+  /** Recência "Alta" da aba 06, em dias. */
+  janelaAlta: number;
+  /** Recência "Média" da aba 06, em dias. */
+  janelaMedia: number;
+  /** Quantas práticas recentes a API entrega ao motor. */
+  historicoMaximo: number;
+  /** Ocorrências mínimas por regra (coluna da aba 06). */
+  ocorrenciasMinimas: Record<AprPonderada, number>;
+  /** Efeito máximo em pontos por regra (coluna da aba 06). */
+  efeitos: Record<AprPonderada, number>;
+  /**
+   * Teto da soma de todos os modificadores APR num mesmo candidato.
+   *
+   * A aba 06 abre dizendo que o aprendizado "não substitui segurança nem
+   * objetivos deliberados". Sem teto, sete regras somando chegam a 24 pontos
+   * e passam o peso do estado do dia (MOT-06): a preferência observada
+   * venceria o que a pessoa respondeu hoje.
+   */
+  tetoDaSoma: number;
+}
+
 export interface EngineConfig {
   versao: string;
   pesos: PesosDoRanking;
@@ -135,6 +170,7 @@ export interface EngineConfig {
   ayurveda: ConfigAyurveda;
   cozinha: ConfigCozinha;
   jornada: ConfigJornada;
+  aprendizado: ConfigAprendizado;
 }
 
 /** Bloco 1 — Segurança. Cada item é uma linha da aba 01 da Matriz. */
@@ -417,6 +453,34 @@ export const CONFIG_V1: EngineConfig = {
   cozinha: { pesos: { objetivo: 40, digestao: 25, ayurveda: 20, horario: 15 } },
   // Aba 11 — JOR-002 e JOR-001.
   jornada: { sessoesPadrao: 3, janelaDeRevisaoDias: 30 },
+  // Aba 06 — APR-001 a APR-008.
+  //
+  // As janelas traduzem as colunas "Alta" e "Média" de recência, que a Matriz
+  // deixou sem número: 30 e 90 dias, aprovados por Leonardo em 26/12/2026.
+  aprendizado: {
+    janelaAlta: 30,
+    janelaMedia: 90,
+    historicoMaximo: 90,
+    ocorrenciasMinimas: {
+      'APR-001': 5,
+      'APR-002': 5,
+      'APR-003': 5,
+      'APR-004': 5,
+      'APR-005': 5,
+      'APR-006': 3,
+      'APR-008': 5,
+    },
+    efeitos: {
+      'APR-001': 5,
+      'APR-002': -5,
+      'APR-003': 4,
+      'APR-004': -4,
+      'APR-005': 3,
+      'APR-006': 2,
+      'APR-008': 3,
+    },
+    tetoDaSoma: 12,
+  },
 };
 
 /**
@@ -466,6 +530,15 @@ export function lerConfig(parcial: unknown, base: unknown = CONFIG_V1): EngineCo
       pesos: { ...sobre.cozinha.pesos, ...lida.cozinha?.pesos },
     },
     jornada: { ...sobre.jornada, ...lida.jornada },
+    aprendizado: {
+      ...sobre.aprendizado,
+      ...lida.aprendizado,
+      ocorrenciasMinimas: {
+        ...sobre.aprendizado.ocorrenciasMinimas,
+        ...lida.aprendizado?.ocorrenciasMinimas,
+      },
+      efeitos: { ...sobre.aprendizado.efeitos, ...lida.aprendizado?.efeitos },
+    },
   };
 }
 

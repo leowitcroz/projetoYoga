@@ -204,12 +204,60 @@ export interface SaudeUsuario {
 }
 
 /** Um dia já praticado, usado pelos modificadores (MOT-07). */
+/**
+ * As oito regras de aprendizado da aba 06 da Matriz (MOT-20).
+ *
+ * Aparecem como `regra` no modificador aplicado, e por isso chegam inteiras
+ * até a auditoria da recomendação (MOT-10): quem olha o registro de um dia
+ * consegue dizer qual padrão observado pesou naquele ranking.
+ */
+export type AprId =
+  'APR-001' | 'APR-002' | 'APR-003' | 'APR-004' | 'APR-005' | 'APR-006' | 'APR-007' | 'APR-008';
+
+/**
+ * As regras cujo peso a config carrega.
+ *
+ * APR-007 fica de fora: o efeito dele (+10) é o `aprender.bonusTrilha`, que
+ * existe desde a F1.14 e é quem aplica a regra. Repetir o número aqui daria
+ * duas fontes para o mesmo peso, livres para divergir.
+ */
+export type AprPonderada = Exclude<AprId, 'APR-007'>;
+
+/**
+ * Uma prática que a pessoa já fez, como o motor a recebe.
+ *
+ * Os campos depois de `ordemTrilha` chegaram na Fase 6 e são **todos
+ * opcionais**: histórico montado por uma versão anterior da API continua
+ * válido, e nenhuma regra de aprendizado dispara sem o seu sinal.
+ */
 export interface PraticaRealizada {
   conteudoId: string;
   /** Data no formato AAAA-MM-DD. */
   dia: string;
   trilhaId?: string;
   ordemTrilha?: number;
+
+  /**
+   * O que a pessoa fez com a prática (PRA-06).
+   *
+   * Ausente quer dizer concluída: até a Fase 6 o histórico só trazia
+   * conclusões, e quem lê precisa continuar entendendo essas linhas.
+   */
+  evento?: 'CONCLUIDA' | 'INTERROMPIDA' | 'REPETIDA' | 'TROCADA';
+  /** Duração da prática no catálogo. APR-001 e APR-002. */
+  duracaoMin?: number;
+  /** APR-005 — metade do sinal de "gostei". */
+  modalidade?: Modalidade;
+  /** APR-005 — a outra metade. */
+  professor?: string;
+  /** APR-005 — o "gostei" do feedback pós-prática (PRA-05). */
+  gostou?: boolean;
+  /** APR-003 e APR-004 — a direção que o corpo pediu. */
+  intensidadePercebida?: 'leve-demais' | 'na-medida' | 'pesada-demais';
+  /** APR-008 — como a pessoa se sentiu em relação a antes. */
+  comparacao?: 'melhor' | 'igual' | 'pior';
+  /** Hora local de quem praticou, 0 a 23. Observação de horário do EU-02. */
+  hora?: number;
 }
 
 /**

@@ -9,6 +9,7 @@ export {
   CONFIG_V1,
   lerConfig,
   type ConfigAprender,
+  type ConfigAprendizado,
   type ConfigAyurveda,
   type ConfigCozinha,
   type ConfigJornada,
