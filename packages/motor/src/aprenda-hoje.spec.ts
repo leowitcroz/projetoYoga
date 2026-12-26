@@ -31,6 +31,32 @@ function praticaDoDia(id: string): PraticaRecomendada {
 }
 
 describe('aprendaHoje (MOT-15, etapa 7)', () => {
+  it('APR-007: aula abandonada no meio nao avanca a trilha', () => {
+    // Desde o F6.3 a `INTERROMPIDA` chega ao motor. A linha do APR-007 na
+    // Matriz diz "aula anterior **concluida**": quem abriu a aula 2 e saiu aos
+    // dois minutos continua na aula 2, e nao ganha a 3 no dia seguinte.
+    const contexto = contextoDeTeste({
+      historico: [
+        {
+          conteudoId: 'AULA-T2',
+          dia: '2026-12-22',
+          trilhaId: 'TRILHA-FIL-01',
+          ordemTrilha: 2,
+          evento: 'INTERROMPIDA',
+        },
+        {
+          conteudoId: 'AULA-T1',
+          dia: '2026-12-20',
+          trilhaId: 'TRILHA-FIL-01',
+          ordemTrilha: 1,
+          evento: 'CONCLUIDA',
+        },
+      ],
+    });
+
+    expect(aprendaHoje(contexto, TRILHA, undefined, CONFIG_V1)?.aulaId).toBe('AULA-T2');
+  });
+
   it('JOR-005: continua a trilha de onde a pessoa parou', () => {
     const contexto = contextoDeTeste({
       historico: [

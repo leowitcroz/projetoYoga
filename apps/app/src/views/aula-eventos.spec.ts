@@ -129,9 +129,15 @@ describe('Eventos de uso na ficha da prática (PRA-06)', () => {
     const interrupcao = chamar.mock.calls.at(-1)?.[1] as { corpo: Record<string, unknown> };
     expect(interrupcao.corpo).toEqual({
       dia: '2026-12-24',
+      // A hora local vai junto, pela mesma razão que o dia (CHK-02): só o
+      // aparelho sabe o fuso de quem praticou. O valor é o do relógio de quem
+      // roda o teste, e por isso aqui só a faixa é afirmada.
+      hora: expect.any(Number),
       tipo: 'INTERROMPIDA',
       segundosAssistidos: 300,
     });
+    expect(interrupcao.corpo.hora).toBeGreaterThanOrEqual(0);
+    expect(interrupcao.corpo.hora).toBeLessThanOrEqual(23);
   });
 
   it('PRA-06: sair sem ter tocado o play não registra nada', async () => {

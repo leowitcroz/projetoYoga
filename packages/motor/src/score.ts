@@ -1,6 +1,7 @@
 import type { Conteudo, ContextoUsuario, PerfilDeEfeito, PontuacaoPorCriterio } from '@life/shared';
 import type { EngineConfig } from './configuracao.js';
 import { tetoTecnico } from './filtros.js';
+import { foiConcluida } from './historico.js';
 
 /**
  * Etapa 4 — score base de 0 a 100 (MOT-06).
@@ -98,12 +99,15 @@ function notaDasPreferencias(conteudo: Conteudo, contexto: ContextoUsuario): num
  * algum volume. Conteúdo da mesma modalidade que ela costuma concluir sobe.
  */
 function notaDoHistorico(conteudo: Conteudo, contexto: ContextoUsuario): number {
-  if (contexto.historico.length === 0) return 0.5;
+  // "O que a pessoa já praticou": só conclusão. Desde o F6.3 a interrupção
+  // também chega ao motor, e contá-la aqui baixava a nota de uma prática que
+  // a pessoa nunca chegou a fazer.
+  const feitas = contexto.historico.filter(foiConcluida);
+  if (feitas.length === 0) return 0.5;
 
-  const jaFez = contexto.historico.some((item) => item.conteudoId === conteudo.id);
+  const jaFez = feitas.some((item) => item.conteudoId === conteudo.id);
   const mesmaTrilha =
-    conteudo.trilhaId !== undefined &&
-    contexto.historico.some((item) => item.trilhaId === conteudo.trilhaId);
+    conteudo.trilhaId !== undefined && feitas.some((item) => item.trilhaId === conteudo.trilhaId);
 
   if (mesmaTrilha) return 1;
   return jaFez ? 0.4 : 0.6;

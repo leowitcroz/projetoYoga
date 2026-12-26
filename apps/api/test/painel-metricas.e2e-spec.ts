@@ -24,10 +24,21 @@ describe('Painel · métricas (e2e)', () => {
     aluno: `met-aluno-${marca}@life.local`,
     professorA: `met-profa-${marca}@life.local`,
     professorB: `met-profb-${marca}@life.local`,
+    /** Professor sem conteúdo nenhum: o recorte dele é vazio de verdade. */
+    professorVazio: `met-vazio-${marca}@life.local`,
     master: `met-master-${marca}@life.local`,
   };
   const tokens: Record<string, string> = {};
   const ids: Record<string, string> = {};
+
+  /**
+   * O dia que os eventos recebem.
+   *
+   * Semeado em relação a hoje de propósito: a janela de 30 dias do serviço anda
+   * com o relógio, então uma data fixa faz a suíte ficar vermelha sozinha
+   * quando o calendário passa dela.
+   */
+  const ONTEM = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
 
   const daA = `MET-A-${marca}`;
   const daB = `MET-B-${marca}`;
@@ -85,11 +96,21 @@ describe('Painel · métricas (e2e)', () => {
     await prisma.user.update({ where: { email: contas.master }, data: { papel: 'MASTER' } });
 
     await prisma.content.create({ data: pratica(daA, ids.professorA!, 25) });
+    await prisma.user.update({
+      where: { email: contas.professorVazio },
+      data: { papel: 'PROFESSOR' },
+    });
+
     await prisma.content.create({ data: pratica(daB, ids.professorB!, 60) });
 
-    // Seis alunos distintos na prática de A — acima do piso de agregação — e
-    // um só na de B, para o piso poder ser testado dos dois lados.
-    for (let i = 0; i < 6; i += 1) {
+    // Cinco alunos distintos na prática de A — exatamente o piso de agregação,
+    // que é onde um erro de um a mais ou um a menos aparece — e um só na de B,
+    // para o piso poder ser testado dos dois lados.
+    //
+    // Cinco, e não seis, porque `/auth/register` aceita 10 cadastros por
+    // instância (uma hora de TTL, memória própria por app de teste) e as cinco
+    // contas de papel desta suíte ocupam a outra metade.
+    for (let i = 0; i < 5; i += 1) {
       const conta = await criarContaVerificada(app, {
         nome: `Aluno ${i} ${marca}`,
         email: `met-a${i}-${marca}@life.local`,
@@ -101,20 +122,21 @@ describe('Painel · métricas (e2e)', () => {
         data: {
           userId: conta.id,
           conteudoId: daA,
-          dia: '2026-12-20',
+          dia: ONTEM,
           tipo: 'CONCLUIDA',
+          hora: 7,
           intensidadePercebida: 'na-medida',
           comparacao: 'melhor',
           gostou: true,
         },
       });
       await prisma.practiceEvent.create({
-        data: { userId: conta.id, conteudoId: daA, dia: '2026-12-20', tipo: 'INICIADA' },
+        data: { userId: conta.id, conteudoId: daA, dia: ONTEM, tipo: 'INICIADA' },
       });
     }
 
     await prisma.practiceEvent.create({
-      data: { userId: alunos[0]!, conteudoId: daB, dia: '2026-12-20', tipo: 'CONCLUIDA' },
+      data: { userId: alunos[0]!, conteudoId: daB, dia: ONTEM, tipo: 'CONCLUIDA' },
     });
   });
 
@@ -161,16 +183,16 @@ describe('Painel · métricas (e2e)', () => {
     const { body: deA } = await buscar('professorA').expect(200);
     const { body: deB } = await buscar('professorB').expect(200);
 
-    // A tem seis conclusões; B tem uma. Se o recorte falhasse, os dois veriam
-    // as sete e o número de A seria igual ao do master.
-    expect(deA.taxaDeConclusao.concluidas).toBe(6);
-    expect(deB.taxaDeConclusao.concluidas).toBe(1);
+    // A tem cinco conclusões e o master seis. Se o recorte falhasse, A veria as
+    // sete. B tem um aluno só e por isso não recebe número nenhum (piso).
+    expect(deA.taxaDeConclusao.concluidas).toBe(5);
+    expect(deB.taxaDeConclusao.concluidas).toBe(0);
   });
 
   it('ADM-09: o master vê o conjunto, e não o recorte de um professor', async () => {
     const { body } = await buscar('master').expect(200);
 
-    expect(body.taxaDeConclusao.concluidas).toBeGreaterThanOrEqual(7);
+    expect(body.taxaDeConclusao.concluidas).toBeGreaterThanOrEqual(6);
   });
 
   it('PRIV-02: a resposta não traz dado de saúde nem identifica aluno', async () => {
@@ -196,21 +218,53 @@ describe('Painel · métricas (e2e)', () => {
   it('ADM-09: com alunos suficientes, a métrica por conteúdo aparece', async () => {
     const { body } = await buscar('professorA').expect(200);
 
-    expect(body.conclusaoPorDuracao).toContainEqual({ faixa: '20-30', concluidas: 6 });
+    expect(body.conclusaoPorDuracao).toContainEqual({ faixa: '20-30', concluidas: 5 });
   });
 
   it('ADM-09: o feedback de intensidade é contado', async () => {
     const { body } = await buscar('professorA').expect(200);
 
-    expect(body.feedbackDeIntensidade.naMedida).toBe(6);
+    expect(body.feedbackDeIntensidade.naMedida).toBe(5);
   });
 
-  it('ADM-09: sem evento nenhum na janela, as métricas vêm zeradas e não quebram', async () => {
-    // O professor B não tem conteúdo com movimento recente suficiente; quem
-    // nunca publicou nada recebe tudo em zero, sem erro e sem divisão por zero.
-    const { body } = await buscar('master').expect(200);
+  it('PRIV-02: professor com menos de cinco alunos não recebe métrica nenhuma', async () => {
+    // O cabeçalho da tela afirma "nenhuma linha aqui descreve uma pessoa". Com
+    // um aluno só, "5 concluídas às 7h" **é** uma pessoa, e o piso por conteúdo
+    // não alcançava os totais nem o horário nem o consumo cruzado.
+    const { body } = await buscar('professorB').expect(200);
 
-    expect(Number.isFinite(body.taxaDeConclusao.iniciadas)).toBe(true);
-    expect(Array.isArray(body.retornoSemanal)).toBe(true);
+    expect(body.agregacaoSuficiente).toBe(false);
+    expect(body.taxaDeConclusao).toEqual({ concluidas: 0, iniciadas: 0 });
+    expect(body.usoPorHorario.every((item: { praticas: number }) => item.praticas === 0)).toBe(
+      true,
+    );
+    expect(body.consumoCruzado).toEqual({ praticou: 0, tambemAprendeu: 0, tambemCozinhou: 0 });
+  });
+
+  it('ADM-09: com alunos suficientes, a agregação é declarada suficiente', async () => {
+    const { body } = await buscar('professorA').expect(200);
+
+    expect(body.agregacaoSuficiente).toBe(true);
+  });
+
+  it('ADM-09: o horário sai do relógio do aparelho, e não do servidor', async () => {
+    // Os cinco eventos foram gravados com `hora: 7`. Lendo `criadoEm`, a faixa
+    // dependeria do `TZ` do host — o mesmo banco daria resposta diferente em
+    // UTC e em BRT.
+    const { body } = await buscar('professorA').expect(200);
+
+    expect(body.usoPorHorario).toContainEqual({ faixa: 'manha', praticas: 5 });
+    expect(body.usoPorHorario).toContainEqual({ faixa: 'noite', praticas: 0 });
+  });
+
+  it('ADM-09: o professor que nunca publicou nada recebe tudo em zero', async () => {
+    // Recorte vazio: nenhum conteúdo, nenhum evento, nenhuma divisão por zero.
+    // Antes este teste consultava o master — que tem eventos — e afirmava só
+    // `Number.isFinite`, de modo que o caso que ele nomeia nunca rodava.
+    const { body } = await buscar('professorVazio').expect(200);
+
+    expect(body.taxaDeConclusao).toEqual({ concluidas: 0, iniciadas: 0 });
+    expect(body.retornoSemanal).toEqual([]);
+    expect(body.avancoEmTrilhas).toEqual([]);
   });
 });

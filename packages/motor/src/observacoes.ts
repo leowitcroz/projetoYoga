@@ -17,8 +17,14 @@ import { diasAtras, foiConcluida } from './historico.js';
 /** A janela que descreve o presente de quem pratica (a mesma do JOR-002). */
 const JANELA_EM_DIAS = 28;
 
-/** A partir de quantos dias parados a volta conta como retomada. */
-const PAUSA_QUE_CONTA = 7;
+/**
+ * A partir de quantos dias parados a volta conta como retomada.
+ *
+ * Oito, e não sete: intervalo de exatamente uma semana é rotina semanal. Quem
+ * pratica toda segunda-feira nunca saiu, e dizer "que bom ter você de volta"
+ * a essa pessoa — toda semana — é o app lendo mal a vida dela.
+ */
+const PAUSA_QUE_CONTA = 8;
 
 function faixaDeDuracao(minutos: number): string {
   if (minutos < 20) return 'ate-20';

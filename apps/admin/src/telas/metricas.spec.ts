@@ -22,6 +22,7 @@ vi.mock('../servicos/metricas.js', async () => {
 
 const CHEIO: Dados = {
   janelaDias: 30,
+  agregacaoSuficiente: true,
   taxaDeConclusao: { concluidas: 40, iniciadas: 52 },
   trocaDeRecomendacao: { trocadas: 0, recomendadas: 61 },
   conclusaoPorDuracao: [{ faixa: '20-30', concluidas: 22 }],
@@ -67,6 +68,18 @@ describe('ADM-09 — métricas no painel', () => {
     const texto = tela.find('[data-metrica="conclusaoPorDuracao"]').text();
 
     expect(texto).toMatch(/5 ou mais alunos/);
+  });
+
+  it('PRIV-02: com menos de cinco alunos, a tela não mostra número nenhum', async () => {
+    // O piso vale para o recorte inteiro. Mostrar "0 de 0" com a promessa de
+    // que nenhuma linha descreve uma pessoa seria trocar um número falso por
+    // outro: a tela diz o que houve.
+    resposta.atual = { ...CHEIO, agregacaoSuficiente: false };
+
+    const tela = await abrir();
+
+    expect(tela.findAll('[data-metrica]')).toHaveLength(0);
+    expect(tela.find('[data-sem-agregacao]').text()).toMatch(/5 alunos/);
   });
 
   it('PRIV-02: a tela não tem onde mostrar aluno nem dado de saúde', async () => {

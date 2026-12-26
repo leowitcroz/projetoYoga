@@ -59,6 +59,11 @@ model PracticeEvent {
   tipo       EventType
   /// Dia no fuso do aparelho (AAAA-MM-DD).
   dia        String
+  /// Hora local de quem praticou, 0 a 23. Vem do aparelho pela mesma razão
+  /// que `dia` (CHK-02): derivar de `criadoEm` dava o relógio do processo, e
+  /// uma API em UTC chamava de noite o que um aluno em BRT fez à tarde.
+  /// Nulo no histórico anterior à coluna — e aí o horário não é afirmado.
+  hora       Int?
 
   /// Feedback de depois da prática. Só existe no evento de conclusão.
   ///

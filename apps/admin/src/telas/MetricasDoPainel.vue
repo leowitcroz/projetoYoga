@@ -8,6 +8,9 @@
 
     <p v-if="carregando" class="recado">Carregando...</p>
     <p v-else-if="erro" class="recado">{{ erro }}</p>
+    <p v-else-if="metricas && !metricas.agregacaoSuficiente" class="recado" data-sem-agregacao>
+      {{ RECORTE_PEQUENO }}
+    </p>
 
     <div v-else-if="metricas" class="cartoes">
       <article class="cartao" data-metrica="taxaDeConclusao">
@@ -107,6 +110,16 @@ import { buscarMetricas, PERGUNTAS, PERIODOS, type Metricas } from '../servicos/
  * a tela explica **por que** não aparece: faltar gente é diferente de não ter
  * acontecido nada, e um espaço vazio não distingue os dois.
  */
+
+/**
+ * O recado de quando o recorte inteiro é pequeno demais.
+ *
+ * Com menos de cinco alunos, o total de conclusões, a faixa de horário e o
+ * consumo cruzado descrevem uma pessoa cada um. Mostrar "0 de 0" embaixo da
+ * promessa do cabeçalho seria trocar um número falso por outro.
+ */
+const RECORTE_PEQUENO =
+  'Ainda não há alunos suficientes nos seus conteúdos para métrica agregada. A partir de 5 alunos distintos no período, os números aparecem aqui.';
 
 const SEM_AGREGACAO =
   'Nenhum conteúdo com alunos suficientes no período. Métrica por conteúdo só aparece com 5 ou mais alunos distintos, para não descrever uma pessoa.';

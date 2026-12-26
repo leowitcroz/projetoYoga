@@ -109,4 +109,20 @@ describe('EU-02 — Minha jornada', () => {
       expect(observacao.ocorrencias).toBeGreaterThan(0);
     }
   });
+
+  it('OBS-retomada: quem pratica toda segunda não está voltando de lugar nenhum', () => {
+    // Intervalo de exatamente 7 dias é rotina semanal, e não retomada. Chamar
+    // "Que bom ter você de volta" quem nunca saiu é o app lendo mal a vida da
+    // pessoa — toda semana, no mesmo lugar.
+    const semanal = ['2026-12-01', '2026-12-08', '2026-12-15', '2026-12-22'].map((dia) => ({
+      conteudoId: 'PRAT-001',
+      dia,
+      evento: 'CONCLUIDA' as const,
+      duracaoMin: 20,
+    }));
+
+    const ids = observarJornada(semanal, '2026-12-23', 1).map((item) => item.id);
+
+    expect(ids).not.toContain('OBS-retomada');
+  });
 });

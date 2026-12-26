@@ -21,6 +21,7 @@ import { ayurvedaHoje } from './ayurveda-hoje.js';
 import { cozinhaHoje } from './cozinha-hoje.js';
 import { planejarJornada } from './jornada.js';
 import { descobertaDoDia } from './descoberta.js';
+import { foiConcluida } from './historico.js';
 
 export interface OpcoesDoMotor {
   /** Relógio de referência. Recebido de fora para o motor ser determinístico. */
@@ -157,8 +158,11 @@ export function recomendarDia(
     // A jornada não tem acervo para faltar: roda sempre (MOT-19).
     jornada: planejarJornada(contexto, config, agora),
     descoberta: descoberta ? montar(descoberta, contexto, estado) : undefined,
-    // CTX-004 — sai do histórico, que já traz a prática de hoje.
-    jaPraticouHoje: contexto.historico.some((item) => item.dia === hoje),
+    // CTX-004 — sai do histórico, que já traz a prática de hoje. Só conclusão
+    // conta: desde o F6.3 a interrupção também chega aqui, e o HOME-05 escreve
+    // "Você já praticou hoje" em cima deste campo — dizer isso a quem saiu aos
+    // três minutos é o app afirmando um fato falso sobre o dia da pessoa.
+    jaPraticouHoje: contexto.historico.some((item) => item.dia === hoje && foiConcluida(item)),
     auditoria,
   };
 }

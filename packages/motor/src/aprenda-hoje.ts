@@ -1,5 +1,6 @@
 import type { AprendaHoje, AulaDoAcervo, ContextoUsuario, PraticaRecomendada } from '@life/shared';
 import type { EngineConfig } from './configuracao.js';
+import { foiConcluida } from './historico.js';
 
 /**
  * Etapa 7 da aba 08 — a aula do dia (MOT-15).
@@ -52,13 +53,18 @@ function continuarTrilha(
   contexto: ContextoUsuario,
   aulas: AulaDoAcervo[],
 ): AprendaHoje | undefined {
-  const trilhaId = contexto.historico.find((item) => item.trilhaId !== undefined)?.trilhaId;
+  // Só aula concluída diz onde a pessoa parou: a linha do APR-007 na Matriz é
+  // "aula anterior **concluída**", e desde o F6.3 a interrupção também chega ao
+  // motor. Quem abriu a aula 2 e saiu aos dois minutos continua na aula 2.
+  const feitas = contexto.historico.filter(foiConcluida);
+
+  const trilhaId = feitas.find((item) => item.trilhaId !== undefined)?.trilhaId;
   if (!trilhaId) return undefined;
 
   // `ordemTrilha` pode vir vazio (o banco permite `trilhaId` sem ordem). Essas
   // entradas não dizem onde a pessoa parou, então não entram na conta — antes,
   // tratadas como ordem 0, mandavam a pessoa de volta para a primeira aula.
-  const ordens = contexto.historico
+  const ordens = feitas
     .filter((item) => item.trilhaId === trilhaId && item.ordemTrilha !== undefined)
     .map((item) => item.ordemTrilha!);
 

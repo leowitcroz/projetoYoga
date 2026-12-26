@@ -54,7 +54,9 @@ export function planejarJornada(
   if (emRecuperacao) regras.push('JOR-004');
 
   // JOR-005 — há trilha em andamento; quem escolhe a aula é `aprendaHoje`.
-  if (contexto.historico.some((item) => item.trilhaId !== undefined)) regras.push('JOR-005');
+  if (contexto.historico.some((item) => item.trilhaId !== undefined && foiConcluida(item))) {
+    regras.push('JOR-005');
+  }
 
   // JOR-006 — diversidade sai do histórico recente, então sem histórico não há
   // do que diversificar. Quem aplica a fatia é `escolherDescoberta`.
@@ -83,6 +85,7 @@ export function planejarJornada(
 function metaSemanal(contexto: ContextoUsuario, config: EngineConfig, agora: Date): number {
   const desejada = contexto.perfil.frequenciaDesejada ?? config.jornada.sessoesPadrao;
   const recente = contexto.historico.filter((item) => {
+    if (!foiConcluida(item)) return false;
     const dias = diferencaEmDias(item.dia, agora);
     return dias !== undefined && dias >= 0 && dias < SEMANAS_NA_MEDIA * DIAS_DA_SEMANA;
   });

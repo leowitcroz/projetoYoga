@@ -56,6 +56,7 @@ import {
 } from 'ionicons/icons';
 import type { ObservacaoDaJornada } from '@life/shared';
 import { buscarJornada } from '@/servicos/eu';
+import { NOME_DA_MODALIDADE } from '@/servicos/catalogo';
 
 /**
  * "Minha jornada" (EU-02).
@@ -127,12 +128,17 @@ function escrever(observacao: ObservacaoDaJornada): Frase | undefined {
         icone: moonOutline,
       };
     }
-    case 'OBS-modalidade':
+    case 'OBS-modalidade': {
+      // O motor devolve o código do banco (`nidra`, `meditacao`). Quem lê é
+      // gente: o nome vem do mesmo mapa que o resto do app usa.
+      const modalidade = NOME_DA_MODALIDADE[observacao.valor];
+      if (!modalidade) return undefined;
       return {
         id: observacao.id,
-        texto: `A modalidade que mais aparece nas suas práticas é ${observacao.valor}.`,
+        texto: `A modalidade que mais aparece nas suas práticas é ${modalidade}.`,
         icone: flowerOutline,
       };
+    }
     case 'OBS-constancia': {
       const dias = Number(observacao.valor);
       if (!Number.isFinite(dias) || dias <= 0) return undefined;

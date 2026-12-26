@@ -139,6 +139,7 @@ export class HojeService {
       select: {
         conteudoId: true,
         dia: true,
+        hora: true,
         tipo: true,
         gostou: true,
         intensidadePercebida: true,

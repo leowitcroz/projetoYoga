@@ -106,4 +106,24 @@ describe('EU-02 — Minha jornada', () => {
 
     expect(tela.findAll('[data-observacao]')).toHaveLength(0);
   });
+
+  it('EU-02: a modalidade aparece com o nome que a pessoa lê, não com o código', async () => {
+    // O motor devolve o código do banco (`nidra`, `meditacao`). A tela escreve
+    // para gente: "Yoga Nidra", "Meditação" — o mesmo mapa que o resto do app
+    // já usa. A seção 9 não aceita o app falando em sigla.
+    observacoes.atual = [{ id: 'OBS-modalidade', valor: 'nidra', ocorrencias: 9 }];
+
+    const tela = await abrir();
+
+    expect(tela.text()).toContain('Yoga Nidra');
+    expect(tela.text()).not.toMatch(/\bnidra\b/);
+  });
+
+  it('EU-02: modalidade que a tela não sabe nomear não vira frase', async () => {
+    observacoes.atual = [{ id: 'OBS-modalidade', valor: 'acrobatica', ocorrencias: 9 }];
+
+    const tela = await abrir();
+
+    expect(tela.find('[data-observacao="OBS-modalidade"]').exists()).toBe(false);
+  });
 });

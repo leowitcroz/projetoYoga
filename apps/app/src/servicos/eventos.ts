@@ -33,6 +33,9 @@ export async function registrarEvento(
     metodo: 'POST',
     corpo: {
       dia,
+      // A hora local, pela mesma razão que `dia` vem daqui (CHK-02): só o
+      // aparelho sabe o fuso de quem praticou.
+      hora: new Date().getHours(),
       tipo,
       ...(tipo === 'INTERROMPIDA' && segundosAssistidos !== undefined
         ? { segundosAssistidos: Math.round(segundosAssistidos) }

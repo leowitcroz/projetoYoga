@@ -38,7 +38,12 @@ function emUtc(data: string): number | undefined {
  * Trata o histórico anterior à Fase 6 como conclusão: até ali a API só mandava
  * práticas concluídas e a coluna `evento` não existia, então exigir o campo
  * apagaria o passado de quem já usa o app.
+ *
+ * `REPETIDA` também conta: é quem praticou de novo de propósito (PRA-06), e só
+ * a interrupção carrega tempo parcial — nos outros tipos a prática foi inteira.
+ * Deixá-la de fora apagava a segunda prática do dia da meta semanal e do
+ * APR-006, cuja linha na Matriz é literalmente "Repetição voluntária".
  */
 export function foiConcluida(item: PraticaRealizada): boolean {
-  return item.evento === undefined || item.evento === 'CONCLUIDA';
+  return item.evento === undefined || item.evento === 'CONCLUIDA' || item.evento === 'REPETIDA';
 }

@@ -24,6 +24,7 @@ function evento(ajustes: Partial<EventoDoBanco> = {}): EventoDoBanco {
   return {
     conteudoId: 'PRAT-001',
     dia: '2026-12-25',
+    hora: 17,
     tipo: 'CONCLUIDA',
     gostou: null,
     intensidadePercebida: null,
@@ -80,10 +81,19 @@ describe('F6.3 — o histórico entregue ao motor', () => {
     expect(linha?.evento).toBe('INTERROMPIDA');
   });
 
-  it('a hora sai de `criadoEm` e não do dia, para a observação de horário', () => {
-    const [linha] = paraHistorico([evento()], [PRATICA]);
+  it('a hora vem do aparelho de quem praticou, como o dia (CHK-02)', () => {
+    // 20:30Z é 17h30 em BRT. Derivar a hora de `criadoEm` dava o relógio do
+    // processo: uma API em UTC chamava de noite o que a pessoa fez à tarde, e o
+    // mesmo banco dava resposta diferente conforme o `TZ` do host.
+    const [linha] = paraHistorico([evento({ hora: 17 })], [PRATICA]);
 
-    expect(linha?.hora).toBe(new Date('2026-12-25T20:30:00Z').getHours());
+    expect(linha?.hora).toBe(17);
+  });
+
+  it('evento sem hora não inventa uma: o histórico antigo não a tem', () => {
+    const [linha] = paraHistorico([evento({ hora: null })], [PRATICA]);
+
+    expect(linha?.hora).toBeUndefined();
   });
 
   it('prática que saiu do catálogo não derruba o histórico', () => {

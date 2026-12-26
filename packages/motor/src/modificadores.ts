@@ -14,7 +14,10 @@ import { diasAtras, foiConcluida } from './historico.js';
 function ehProximaDaTrilha(conteudo: Conteudo, contexto: ContextoUsuario): boolean {
   if (conteudo.trilhaId === undefined || conteudo.ordemTrilha === undefined) return false;
 
+  // Conclusão só: dar o bônus de continuidade à aula seguinte a uma abandonada
+  // é empurrar a pessoa para frente num programa que ela não terminou.
   const ultima = contexto.historico
+    .filter(foiConcluida)
     .filter((item) => item.trilhaId === conteudo.trilhaId && item.ordemTrilha !== undefined)
     .sort((a, b) => (b.ordemTrilha ?? 0) - (a.ordemTrilha ?? 0))[0];
 
@@ -130,8 +133,14 @@ export function escolherDescoberta(
   config: EngineConfig,
   semente: number,
 ): Conteudo | undefined {
+  // "Ainda não praticou" é ao pé da letra: quem abriu uma prática e saiu aos
+  // dois minutos não a praticou, e tirá-la do sorteio pelos 90 dias da janela
+  // seria punir a curiosidade.
   const novos = ordenados.filter(
-    (item) => !contexto.historico.some((feito) => feito.conteudoId === item.conteudo.id),
+    (item) =>
+      !contexto.historico.some(
+        (feito) => feito.conteudoId === item.conteudo.id && foiConcluida(feito),
+      ),
   );
   if (novos.length === 0) return undefined;
 

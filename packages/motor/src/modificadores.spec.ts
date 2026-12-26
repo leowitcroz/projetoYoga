@@ -36,6 +36,50 @@ describe('MOT-07 — modificadores', () => {
     });
   });
 
+  it('PER-008: aula abandonada não entrega o bônus à próxima da trilha', () => {
+    // Desde o F6.3 a `INTERROMPIDA` chega ao motor. Dar +10 à aula seguinte a
+    // uma abandonada é o motor empurrando a pessoa para frente num programa
+    // que ela não terminou.
+    const contexto = contextoDeTeste({
+      historico: [
+        {
+          conteudoId: 'PRAT-010',
+          dia: '2026-09-20',
+          trilhaId: 'TRILHA-MOB-01',
+          ordemTrilha: 1,
+          evento: 'INTERROMPIDA',
+        },
+      ],
+    });
+
+    const aplicados = aplicarModificadores(
+      conteudo('PRAT-011'),
+      'livre',
+      contexto,
+      CONFIG_V1,
+      HOJE,
+    );
+    expect(aplicados.map((item) => item.regra)).not.toContain('PER-008');
+  });
+
+  it('MOT-07: a prática começada e largada continua podendo ser descoberta', () => {
+    // A descoberta só oferece o que a pessoa ainda não praticou. Quem abriu uma
+    // prática e saiu aos dois minutos não a praticou — tirá-la do sorteio para
+    // sempre é punir a curiosidade.
+    const contexto = contextoDeTeste({
+      historico: [{ conteudoId: 'PRAT-002', dia: '2026-09-27', evento: 'INTERROMPIDA' }],
+    });
+
+    const escolhida = escolherDescoberta(
+      [{ conteudo: conteudo('PRAT-002') }],
+      contexto,
+      CONFIG_V1,
+      0,
+    );
+
+    expect(escolhida?.id).toBe('PRAT-002');
+  });
+
   it('PER-008: pular a ordem da trilha não ganha bônus', () => {
     const contexto = contextoDeTeste({
       historico: [

@@ -126,7 +126,8 @@ describe('Feedback pós-prática', () => {
     expect(caminhos).toEqual(['/praticas/PRA-01/eventos', '/praticas/PRA-01/feedback']);
     expect(chamar.mock.calls[0]?.[1]).toEqual({
       metodo: 'POST',
-      corpo: { dia: '2026-12-24', tipo: 'CONCLUIDA' },
+      // `hora` é o relógio do aparelho (CHK-02) e muda com quem roda o teste.
+      corpo: { dia: '2026-12-24', hora: expect.any(Number), tipo: 'CONCLUIDA' },
     });
   });
 

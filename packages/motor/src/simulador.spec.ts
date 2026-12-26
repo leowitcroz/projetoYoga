@@ -1,8 +1,8 @@
-import type { AprId } from '@life/shared';
+import type { AprId, ContextoUsuario } from '@life/shared';
 import { describe, expect, it } from 'vitest';
 
 import { CATALOGO_DE_TESTE } from './catalogo-de-teste.js';
-import { CONFIG_V1 } from './configuracao.js';
+import { CONFIG_V1, type EngineConfig } from './configuracao.js';
 import { ANA_T01 } from './contexto-de-teste.js';
 import { simularSemanas } from './simulador.js';
 
@@ -24,6 +24,30 @@ function simular() {
 
 function semana(dias: ReturnType<typeof simular>, numero: 1 | 2 | 3) {
   return dias.slice((numero - 1) * 7, numero * 7);
+}
+
+/**
+ * A Ana com uma hora livre.
+ *
+ * Com os 20 minutos declarados do T01, a duração da recomendação **não tem
+ * como variar**: o MOT-03 é teto rígido e nenhum candidato mais longo chega ao
+ * ranking. Qualquer asserção sobre duração feita sobre o T01 passa com o
+ * aprendizado inteiro desligado. Para ver a regra agir é preciso dar à
+ * simulação uma escolha que ela possa fazer errado.
+ */
+const ANA_COM_TEMPO: ContextoUsuario = { ...ANA_T01, checkin: { ...ANA_T01.checkin, tempo: 60 } };
+
+/** A mesma config, com o efeito de todas as regras APR zerado. */
+function semAprendizado(): EngineConfig {
+  const efeitos = Object.fromEntries(
+    Object.keys(CONFIG_V1.aprendizado.efeitos).map((regra) => [regra, 0]),
+  ) as EngineConfig['aprendizado']['efeitos'];
+
+  return { ...CONFIG_V1, aprendizado: { ...CONFIG_V1.aprendizado, efeitos } };
+}
+
+function idsDaSemana(dias: ReturnType<typeof simular>, numero: 1 | 2 | 3): (string | undefined)[] {
+  return semana(dias, numero).map((dia) => dia.principal?.id);
 }
 
 function duracaoMedia(dias: ReturnType<typeof simular>): number {
@@ -52,7 +76,35 @@ describe('F6.6 — a simulação de três semanas da Ana', () => {
     }
   });
 
-  it('F6.6: a duração média não cresce da primeira para a terceira semana', () => {
+  it('F6.6: zerar o aprendizado muda a terceira semana, e não a primeira', () => {
+    // Este é o teste que separa o motor com aprendizado do motor sem ele. Sem
+    // ele, as asserções sobre a Ana do T01 passariam com as oito regras
+    // desligadas — o que elas medem é o teto de tempo do MOT-03 e a
+    // preferência declarada, que existem desde a Fase 1.
+    const com = simularSemanas(ANA_COM_TEMPO, CATALOGO_DE_TESTE, CONFIG_V1, 3, INICIO);
+    const sem = simularSemanas(ANA_COM_TEMPO, CATALOGO_DE_TESTE, semAprendizado(), 3, INICIO);
+
+    // Na primeira semana não há histórico que alcance ocorrência mínima
+    // nenhuma: as duas simulações têm de começar iguais.
+    expect(idsDaSemana(com, 1)).toEqual(idsDaSemana(sem, 1));
+    expect(idsDaSemana(com, 3)).not.toEqual(idsDaSemana(sem, 3));
+  });
+
+  it('APR-001: o aprendizado tira as práticas curtas demais do caminho da Ana', () => {
+    // Com uma hora livre, a Ana conclui práticas de 20 e 30 minutos. O APR-001
+    // aprende essa faixa, e o efeito concreto é parar de oferecer as de 10.
+    const curtas = (dias: ReturnType<typeof simular>) =>
+      semana(dias, 3).filter((dia) => (dia.principal?.duracaoMin ?? 0) < 20).length;
+
+    const com = simularSemanas(ANA_COM_TEMPO, CATALOGO_DE_TESTE, CONFIG_V1, 3, INICIO);
+    const sem = simularSemanas(ANA_COM_TEMPO, CATALOGO_DE_TESTE, semAprendizado(), 3, INICIO);
+
+    expect(curtas(com)).toBeLessThan(curtas(sem));
+  });
+
+  it('F6.6: a duração média da Ana do T01 nunca passa o que ela declarou', () => {
+    // O T01 pede 20 minutos, e o teto do MOT-03 é rígido: a média das três
+    // semanas não pode subir. Isto guarda o teto, não o aprendizado.
     const dias = simular();
 
     expect(duracaoMedia(semana(dias, 3))).toBeLessThanOrEqual(duracaoMedia(semana(dias, 1)));

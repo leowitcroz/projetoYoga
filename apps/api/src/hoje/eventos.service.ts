@@ -38,6 +38,7 @@ export class EventosService {
         userId,
         conteudoId,
         dia: dados.dia,
+        hora: dados.hora ?? null,
         tipo: dados.tipo as never,
         // Só a interrupção carrega tempo: nos outros tipos a prática foi
         // inteira, e a duração já está no catálogo (PRA-06).

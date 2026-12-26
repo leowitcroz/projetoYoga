@@ -9,6 +9,8 @@ import { chamar } from './api.js';
  */
 export interface Metricas {
   janelaDias: number;
+  /** Falso: o recorte tem menos de 5 alunos e tudo vem zerado. */
+  agregacaoSuficiente: boolean;
   taxaDeConclusao: { concluidas: number; iniciadas: number };
   trocaDeRecomendacao: { trocadas: number; recomendadas: number };
   conclusaoPorDuracao: { faixa: string; concluidas: number }[];

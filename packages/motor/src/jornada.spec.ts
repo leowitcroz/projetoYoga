@@ -17,6 +17,40 @@ function sessoes(...quantosDiasAtras: number[]): PraticaRealizada[] {
   return quantosDiasAtras.map((dias, i) => ({ conteudoId: `PRAT-${i}`, dia: diasAtras(dias) }));
 }
 
+describe('planejarJornada — só conclusão conta (F6.3)', () => {
+  it('JOR-005: aula abandonada não marca trilha em andamento', () => {
+    const contexto = contextoDeTeste({
+      historico: [
+        {
+          conteudoId: 'AULA-1',
+          dia: diasAtras(2),
+          trilhaId: 'TRILHA-FIL-01',
+          ordemTrilha: 1,
+          evento: 'INTERROMPIDA',
+        },
+      ],
+    });
+
+    expect(planejarJornada(contexto, CONFIG_V1, HOJE).regras).not.toContain('JOR-005');
+  });
+
+  it('JOR-002: quem só começou e largou mantém a meta que pediu', () => {
+    // A meta se ancora no histórico, e o histórico dessa pessoa é vazio: ela
+    // não praticou nenhuma vez. Contar as interrupções como "tem histórico
+    // recente" derrubava a meta dela de 4 para 1 — um rebaixamento por ter
+    // tentado.
+    const contexto = contextoDeTeste({
+      perfil: { frequenciaDesejada: 4 },
+      historico: [
+        { conteudoId: 'PRAT-001', dia: diasAtras(2), evento: 'INTERROMPIDA' },
+        { conteudoId: 'PRAT-002', dia: diasAtras(5), evento: 'INTERROMPIDA' },
+      ],
+    });
+
+    expect(planejarJornada(contexto, CONFIG_V1, HOJE).sessoesPorSemana).toBe(4);
+  });
+});
+
 describe('planejarJornada (MOT-19)', () => {
   it('JOR-001: o objetivo estratégico não muda com o check-in do dia', () => {
     const ruim = contextoDeTeste({

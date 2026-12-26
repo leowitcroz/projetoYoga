@@ -7,6 +7,32 @@ import { recomendarDia } from './recomendar.js';
 const NOITE = new Date(2026, 8, 28, 21, 0);
 const MANHA = new Date(2026, 8, 28, 8, 0);
 
+describe('CTX-004 — a Home só diz "já praticou hoje" para quem praticou', () => {
+  const praticaDeHoje = (evento: 'CONCLUIDA' | 'INTERROMPIDA') =>
+    recomendarDia(
+      contextoDeTeste({ historico: [{ conteudoId: 'PRAT-001', dia: '2026-09-28', evento }] }),
+      CATALOGO_DE_TESTE,
+      { agora: NOITE },
+    ).jaPraticouHoje;
+
+  it('CTX-004: quem concluiu hoje já praticou', () => {
+    expect(praticaDeHoje('CONCLUIDA')).toBe(true);
+  });
+
+  it('CTX-004: quem desistiu no meio não praticou hoje', () => {
+    // O HOME-05 escreve "Você já praticou hoje" em cima disto. Desde o F6.3 a
+    // `INTERROMPIDA` chega ao motor — sem o filtro, abrir o player e sair aos
+    // três minutos fazia a Home afirmar à pessoa um fato falso sobre o dia dela.
+    expect(praticaDeHoje('INTERROMPIDA')).toBe(false);
+  });
+
+  it('CTX-004: sem histórico de hoje, não praticou', () => {
+    expect(
+      recomendarDia(contextoDeTeste(), CATALOGO_DE_TESTE, { agora: NOITE }).jaPraticouHoje,
+    ).toBe(false);
+  });
+});
+
 describe('T01 — Ana, 47, básica: estresse alto, sono e energia baixos, 20 min', () => {
   const ana = ANA_T01;
 

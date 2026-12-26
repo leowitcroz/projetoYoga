@@ -13,6 +13,7 @@ import type { Modalidade, PerfilDeEfeito, PraticaRealizada } from '@life/shared'
 export interface EventoDoBanco {
   conteudoId: string;
   dia: string;
+  hora: number | null;
   tipo: string;
   gostou: boolean | null;
   intensidadePercebida: string | null;
@@ -90,9 +91,12 @@ export function paraHistorico(
       ) as PraticaRealizada['intensidadePercebida'],
       comparacao: ouNada(evento.comparacao) as PraticaRealizada['comparacao'],
       caracteristicas: pratica ? paraEfeito(pratica.caracteristicas) : undefined,
-      // A hora de quem praticou, para a observação de horário do EU-02. Vem de
-      // `criadoEm` porque `dia` é só a data, sem relógio.
-      hora: evento.criadoEm.getHours(),
+      // A hora de quem praticou, para a observação de horário do EU-02. Vem do
+      // aparelho, como `dia` (CHK-02): `criadoEm` é o relógio do processo, e com
+      // ele uma API em UTC chamava de noite o que um aluno em BRT fez às 17h.
+      // Sem a coluna, o horário não é afirmado — é melhor não ter observação
+      // de horário do que ter uma errada.
+      hora: ouNada(evento.hora),
     };
   });
 }

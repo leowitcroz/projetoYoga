@@ -66,7 +66,11 @@ export function simularSemanas(
     const resultado = recomendarDia(contexto, catalogo, {
       config,
       dia,
-      agora: new Date(`${dia}T${HORA_DA_PRATICA}:00:00Z`),
+      // Sem o `Z`: `periodoDoDia` lê a hora local, então fixar o instante em UTC
+      // fazia a simulação mudar de resposta conforme o fuso de quem roda o
+      // processo — 21:00Z é noite aqui e manhã num host em UTC+9. O
+      // `packages/motor` é determinístico, e isso inclui os seus testes.
+      agora: new Date(`${dia}T${HORA_DA_PRATICA}:00:00`),
       semente: i,
     });
 

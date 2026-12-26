@@ -10,6 +10,18 @@ export class EventoDto {
   tipo!: string;
 
   /**
+   * A hora local de quem praticou, 0 a 23, pela mesma razão que `dia`: o
+   * aparelho sabe o fuso da pessoa e o servidor não. Opcional porque uma
+   * versão antiga do app instalada continua mandando evento sem ela.
+   */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(23)
+  hora?: number;
+
+  /**
    * Quanto tempo a pessoa praticou antes de parar. Só faz sentido em
    * `INTERROMPIDA`, e por isso é opcional — nos outros tipos o tempo é o da
    * prática inteira, que já está no catálogo.

@@ -31,6 +31,15 @@ const PISO_DE_AGREGACAO = 5;
 
 export interface Metricas {
   janelaDias: number;
+  /**
+   * O recorte tem gente bastante para a palavra "agregada" ser verdadeira?
+   *
+   * Falso, e tudo vem zerado. O piso por conteúdo não alcançava os totais:
+   * um professor com um aluno lia "6 concluídas, todas de manhã, uma também
+   * salvou receita" — o comportamento daquela pessoa, uma linha de cada vez,
+   * embaixo de um cabeçalho que promete o contrário.
+   */
+  agregacaoSuficiente: boolean;
   taxaDeConclusao: { concluidas: number; iniciadas: number };
   trocaDeRecomendacao: { trocadas: number; recomendadas: number };
   conclusaoPorDuracao: { faixa: string; concluidas: number }[];
@@ -46,8 +55,9 @@ interface EventoAgregavel {
   conteudoId: string;
   tipo: string;
   dia: string;
+  /** A hora local de quem praticou. Nula no histórico anterior à coluna. */
+  hora: number | null;
   intensidadePercebida: string | null;
-  criadoEm: Date;
 }
 
 function faixaDeDuracao(minutos: number): string {
@@ -78,6 +88,24 @@ function diasAntes(quantos: number): string {
   return new Date(Date.now() - quantos * 86_400_000).toISOString().slice(0, 10);
 }
 
+/** O que o painel recebe quando o recorte não alcança o piso de agregação. */
+const VAZIO: Metricas = {
+  janelaDias: JANELA_EM_DIAS,
+  agregacaoSuficiente: false,
+  taxaDeConclusao: { concluidas: 0, iniciadas: 0 },
+  trocaDeRecomendacao: { trocadas: 0, recomendadas: 0 },
+  conclusaoPorDuracao: [],
+  retornoSemanal: [],
+  avancoEmTrilhas: [],
+  feedbackDeIntensidade: { leveDemais: 0, naMedida: 0, pesadaDemais: 0 },
+  usoPorHorario: [
+    { faixa: 'manha', praticas: 0 },
+    { faixa: 'tarde', praticas: 0 },
+    { faixa: 'noite', praticas: 0 },
+  ],
+  consumoCruzado: { praticou: 0, tambemAprendeu: 0, tambemCozinhou: 0 },
+};
+
 @Injectable()
 export class MetricasService {
   constructor(private readonly prisma: PrismaService) {}
@@ -100,15 +128,26 @@ export class MetricasService {
         conteudoId: true,
         tipo: true,
         dia: true,
+        hora: true,
         intensidadePercebida: true,
-        criadoEm: true,
       },
     });
 
     const concluidas = eventos.filter((item) => item.tipo === 'CONCLUIDA');
 
+    // O piso vale para o recorte inteiro, e não só para a métrica por conteúdo:
+    // com menos de cinco alunos distintos, **toda** linha descreve uma pessoa,
+    // do total de conclusões à faixa de horário. O master e o admin ficam de
+    // fora porque o recorte deles é a base inteira — suprimi-la seria deixar a
+    // equipe sem como validar o produto no beta (Fase 7).
+    const alunosNoRecorte = new Set(eventos.map((item) => item.userId));
+    if (!this.podeVerTudo(papel) && alunosNoRecorte.size < PISO_DE_AGREGACAO) {
+      return VAZIO;
+    }
+
     return {
       janelaDias: JANELA_EM_DIAS,
+      agregacaoSuficiente: true,
       taxaDeConclusao: {
         concluidas: concluidas.length,
         iniciadas: eventos.filter((item) => item.tipo === 'INICIADA').length,
@@ -125,7 +164,7 @@ export class MetricasService {
       },
       conclusaoPorDuracao: this.porDuracao(concluidas, praticas),
       retornoSemanal: this.porSemana(concluidas),
-      avancoEmTrilhas: this.porTrilha(concluidas, praticas),
+      avancoEmTrilhas: await this.porTrilha(concluidas, praticas),
       feedbackDeIntensidade: {
         leveDemais: concluidas.filter((i) => i.intensidadePercebida === 'leve-demais').length,
         naMedida: concluidas.filter((i) => i.intensidadePercebida === 'na-medida').length,
@@ -136,7 +175,7 @@ export class MetricasService {
     };
   }
 
-  /** Quem tem alunos demais de menos não vira linha (PISO_DE_AGREGACAO). */
+  /** Conteúdo com alunos de menos não vira linha própria (PISO_DE_AGREGACAO). */
   private comAgregacaoSuficiente(eventos: EventoAgregavel[]): Set<string> {
     const alunosPorConteudo = new Map<string, Set<string>>();
     for (const evento of eventos) {
@@ -188,10 +227,10 @@ export class MetricasService {
       .sort((a, b) => a.semana.localeCompare(b.semana));
   }
 
-  private porTrilha(
+  private async porTrilha(
     concluidas: EventoAgregavel[],
     praticas: { id: string; trilhaId: string | null; ordemTrilha: number | null; titulo: string }[],
-  ): { trilhaId: string; titulo: string; alunosQueAvancaram: number }[] {
+  ): Promise<{ trilhaId: string; titulo: string; alunosQueAvancaram: number }[]> {
     const porId = new Map(praticas.map((item) => [item.id, item]));
     // Avançar é ter passado da primeira aula: quem só fez a aula 1 começou,
     // não avançou.
@@ -205,20 +244,39 @@ export class MetricasService {
       avancos.set(pratica.trilhaId, atual);
     }
 
-    return [...avancos.entries()]
-      .filter(([, alunos]) => alunos.size >= PISO_DE_AGREGACAO)
-      .map(([trilhaId, alunos]) => ({
-        trilhaId,
-        titulo: trilhaId,
-        alunosQueAvancaram: alunos.size,
-      }));
+    const passaram = [...avancos.entries()].filter(
+      ([, alunos]) => alunos.size >= PISO_DE_AGREGACAO,
+    );
+
+    // O título é o nome da trilha, e não o id: o painel renderiza este campo, e
+    // "TRILHA-001 — 7 passaram da primeira" não diz nada a quem lê.
+    const nomes = new Map(
+      (
+        await this.prisma.track.findMany({
+          where: { id: { in: passaram.map(([trilhaId]) => trilhaId) } },
+          select: { id: true, nome: true },
+        })
+      ).map((trilha) => [trilha.id, trilha.nome]),
+    );
+
+    return passaram.map(([trilhaId, alunos]) => ({
+      trilhaId,
+      titulo: nomes.get(trilhaId) ?? trilhaId,
+      alunosQueAvancaram: alunos.size,
+    }));
   }
 
   private porHorario(
     concluidas: EventoAgregavel[],
   ): { faixa: 'manha' | 'tarde' | 'noite'; praticas: number }[] {
     const contagem = { manha: 0, tarde: 0, noite: 0 };
-    for (const evento of concluidas) contagem[periodo(evento.criadoEm.getHours())] += 1;
+    // Só quem tem hora do aparelho é contado. `criadoEm` é o relógio do
+    // processo: com ele, a mesma base dava resposta diferente conforme o `TZ`
+    // do host, e uma API em UTC punha à noite o que um aluno em BRT fez às 17h.
+    for (const evento of concluidas) {
+      if (evento.hora === null) continue;
+      contagem[periodo(evento.hora)] += 1;
+    }
 
     return [
       { faixa: 'manha' as const, praticas: contagem.manha },
