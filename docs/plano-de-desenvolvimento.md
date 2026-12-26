@@ -642,7 +642,7 @@ Pipeline conforme a aba 08 da Matriz.
 - [x] **F6.2** Um teste por regra APR, com o ID no nome.
 - [x] **F6.3** API: montar o histórico recente de cada aluno a partir dos eventos e enviar ao motor.
 - [x] **F6.4** Minha jornada: frases de observação geradas a partir dos dados, com linguagem da seção 9: EU-02.
-- [ ] **F6.5** Métricas no painel: as 8 métricas da seção 1, agregadas; professor vê só as dos próprios conteúdos: ADM-09.
+- [x] **F6.5** Métricas no painel: as 8 métricas da seção 1, agregadas; professor vê só as dos próprios conteúdos: ADM-09.
 - [ ] **F6.6** Simulador: gera 3 semanas de uso sintético e mostra como as recomendações mudam.
 
 **Entregáveis:** motor com aprendizado; painel de métricas; simulador.

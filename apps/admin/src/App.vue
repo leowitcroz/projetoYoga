@@ -15,6 +15,7 @@
         <router-link to="/orientacoes">Ayurveda</router-link>
         <router-link to="/revisao">Aguardando revisão</router-link>
         <router-link to="/alunos">Alunos</router-link>
+        <router-link to="/metricas">Métricas</router-link>
         <router-link to="/cozinha">Cozinha</router-link>
         <!-- Mudar um peso muda a recomendação de todo mundo: só admin (ADM-08). -->
         <router-link v-if="ehAdmin" to="/motor">Pesos do motor</router-link>

@@ -3,6 +3,8 @@ import { AuthModule } from '../auth/auth.module.js';
 import { PapeisGuard } from '../auth/papeis.guard.js';
 import { PainelController } from './painel.controller.js';
 import { AlunosController } from './alunos.controller.js';
+import { MetricasController } from './metricas.controller.js';
+import { MetricasService } from './metricas.service.js';
 import { TrilhasController } from './trilhas.controller.js';
 import { TaxonomiaDaCozinhaController } from './taxonomia-da-cozinha.controller.js';
 import { ReceitasController } from './receitas.controller.js';
@@ -26,6 +28,7 @@ import { MotorService } from './motor.service.js';
     PainelController,
     TrilhasController,
     AlunosController,
+    MetricasController,
     TaxonomiaDaCozinhaController,
     ReceitasController,
     CursosController,
@@ -35,6 +38,7 @@ import { MotorService } from './motor.service.js';
   ],
   providers: [
     PainelService,
+    MetricasService,
     TrilhasService,
     AlunosService,
     TaxonomiaDaCozinhaService,
