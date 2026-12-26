@@ -191,3 +191,105 @@ describe('Aprendizado — o que a duração ensina', () => {
     expect(pontos).toContainEqual(expect.objectContaining({ regra: 'APR-001' }));
   });
 });
+
+describe('Aprendizado \u2014 o que a intensidade percebida ensina', () => {
+  const ATIVA = praticaDe(30, { demandaFisica: 4 });
+
+  it('APR-003: cinco "leve demais" pedem algo mais ativo', () => {
+    const contexto = contextoDeTeste({
+      historico: concluidas(5, { intensidadePercebida: 'leve-demais' }),
+    });
+
+    const pontos = modificadoresDeAprendizado(ATIVA, contexto, CONFIG_V1, 'livre', HOJE);
+
+    expect(pontos).toContainEqual(expect.objectContaining({ regra: 'APR-003', pontos: 4 }));
+  });
+
+  it('APR-004: cinco "pesada demais" pedem algo mais tranquilo', () => {
+    const contexto = contextoDeTeste({
+      historico: concluidas(5, { intensidadePercebida: 'pesada-demais' }),
+    });
+
+    const pontos = modificadoresDeAprendizado(ATIVA, contexto, CONFIG_V1, 'livre', HOJE);
+
+    expect(pontos).toContainEqual(expect.objectContaining({ regra: 'APR-004', pontos: -4 }));
+  });
+
+  it('APR-003: seguran\u00e7a em aten\u00e7\u00e3o suspende o empurr\u00e3o para mais ativo', () => {
+    // "Somente se seguran\u00e7a permitir" (aba 06). Quem relatou algo que pede
+    // aten\u00e7\u00e3o hoje n\u00e3o recebe empurr\u00e3o para subir a demanda.
+    const contexto = contextoDeTeste({
+      historico: concluidas(5, { intensidadePercebida: 'leve-demais' }),
+    });
+
+    const pontos = modificadoresDeAprendizado(ATIVA, contexto, CONFIG_V1, 'atencao', HOJE);
+
+    expect(pontos.some((item) => item.regra === 'APR-003')).toBe(false);
+  });
+
+  it('APR-004: seguran\u00e7a em aten\u00e7\u00e3o n\u00e3o suspende o freio para mais tranquilo', () => {
+    // Proteger \u00e9 sempre permitido: a prote\u00e7\u00e3o da aba 06 existe para n\u00e3o
+    // subir a demanda de quem est\u00e1 em aten\u00e7\u00e3o, nunca para impedir baix\u00e1-la.
+    const contexto = contextoDeTeste({
+      historico: concluidas(5, { intensidadePercebida: 'pesada-demais' }),
+    });
+
+    const pontos = modificadoresDeAprendizado(ATIVA, contexto, CONFIG_V1, 'atencao', HOJE);
+
+    expect(pontos).toContainEqual(expect.objectContaining({ regra: 'APR-004' }));
+  });
+
+  it('APR-003: as duas dire\u00e7\u00f5es nunca se aplicam ao mesmo tempo', () => {
+    const contexto = contextoDeTeste({
+      historico: [
+        ...concluidas(6, { intensidadePercebida: 'leve-demais' }, 1),
+        ...concluidas(5, { intensidadePercebida: 'pesada-demais' }, 7),
+      ],
+    });
+
+    const pontos = modificadoresDeAprendizado(ATIVA, contexto, CONFIG_V1, 'livre', HOJE);
+    const direcoes = pontos.filter((item) => item.regra === 'APR-003' || item.regra === 'APR-004');
+
+    expect(direcoes).toHaveLength(1);
+    expect(direcoes[0]?.regra).toBe('APR-003');
+  });
+
+  it('APR-004: empate entre as duas dire\u00e7\u00f5es n\u00e3o move nada', () => {
+    const contexto = contextoDeTeste({
+      historico: [
+        ...concluidas(5, { intensidadePercebida: 'leve-demais' }, 1),
+        ...concluidas(5, { intensidadePercebida: 'pesada-demais' }, 6),
+      ],
+    });
+
+    const pontos = modificadoresDeAprendizado(ATIVA, contexto, CONFIG_V1, 'livre', HOJE);
+
+    expect(pontos.some((i) => i.regra === 'APR-003' || i.regra === 'APR-004')).toBe(false);
+  });
+
+  it('APR-003: feedback em branco n\u00e3o conta como resposta', () => {
+    // PRA-05 diz que o feedback \u00e9 opcional: pular \u00e9 resposta v\u00e1lida, e contar
+    // o vazio como "na medida" inventaria uma opini\u00e3o que ningu\u00e9m deu.
+    const contexto = contextoDeTeste({ historico: concluidas(5) });
+
+    const pontos = modificadoresDeAprendizado(ATIVA, contexto, CONFIG_V1, 'livre', HOJE);
+
+    expect(pontos.some((i) => i.regra === 'APR-003' || i.regra === 'APR-004')).toBe(false);
+  });
+
+  it('APR-003: pr\u00e1tica tranquila n\u00e3o recebe o empurr\u00e3o de "mais ativo"', () => {
+    const contexto = contextoDeTeste({
+      historico: concluidas(5, { intensidadePercebida: 'leve-demais' }),
+    });
+
+    const pontos = modificadoresDeAprendizado(
+      praticaDe(30, { demandaFisica: 2 }),
+      contexto,
+      CONFIG_V1,
+      'livre',
+      HOJE,
+    );
+
+    expect(pontos.some((item) => item.regra === 'APR-003')).toBe(false);
+  });
+});

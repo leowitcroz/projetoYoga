@@ -34,6 +34,9 @@ const CURTA = { minimo: 20, maximo: 30 };
 /** A partir de quanto tempo o APR-002 chama a prática de longa. */
 const LONGA_A_PARTIR_DE = 45;
 
+/** A partir de qual demanda física a prática conta como "mais ativa". */
+const ATIVA_A_PARTIR_DE = 4;
+
 /**
  * Trata o histórico anterior à Fase 6 como conclusão.
  *
@@ -111,6 +114,55 @@ export function modificadoresDeAprendizado(
       regra: 'APR-002',
       pontos: efeitos['APR-002'],
       motivo: 'Você costuma não chegar ao fim das práticas mais longas',
+    });
+  }
+
+  // APR-003 e APR-004 — a direção que o corpo vem pedindo.
+  //
+  // A aba 06 chama o evento de "Troca". Nada no app emite troca hoje, e uma
+  // troca também não diria *para onde* a pessoa queria ir. Quem diz é o
+  // `intensidadePercebida` do feedback pós-prática (PRA-05), que já é
+  // coletado: "leve demais" pede mais ativo, "pesada demais" pede mais
+  // tranquilo. Interpretação aprovada por Leonardo em 26/12/2026 e registrada
+  // na seção 12 do plano de desenvolvimento.
+  //
+  // As duas direções são exclusivas: contam-se as duas e vence a maioria.
+  // Somar as duas num mesmo candidato seria dizer que a pessoa quer subir e
+  // descer ao mesmo tempo; empate não move nada.
+  const pedemMaisAtivo = recentes.filter(
+    (item) => foiConcluida(item) && item.intensidadePercebida === 'leve-demais',
+  ).length;
+  const pedemMaisTranquilo = recentes.filter(
+    (item) => foiConcluida(item) && item.intensidadePercebida === 'pesada-demais',
+  ).length;
+
+  const ehAtiva = conteudo.demandaFisica >= ATIVA_A_PARTIR_DE;
+
+  // "Somente se segurança permitir" vale para o empurrão, não para o freio:
+  // subir a demanda de quem está em atenção é o risco que a proteção existe
+  // para evitar. Baixar nunca foi o risco.
+  if (
+    ehAtiva &&
+    status === 'livre' &&
+    pedemMaisAtivo > pedemMaisTranquilo &&
+    pedemMaisAtivo >= ocorrenciasMinimas['APR-003']
+  ) {
+    aplicados.push({
+      regra: 'APR-003',
+      pontos: efeitos['APR-003'],
+      motivo: 'Você tem achado as práticas recentes leves demais',
+    });
+  }
+
+  if (
+    ehAtiva &&
+    pedemMaisTranquilo > pedemMaisAtivo &&
+    pedemMaisTranquilo >= ocorrenciasMinimas['APR-004']
+  ) {
+    aplicados.push({
+      regra: 'APR-004',
+      pontos: efeitos['APR-004'],
+      motivo: 'Você tem achado as práticas recentes pesadas demais',
     });
   }
 
