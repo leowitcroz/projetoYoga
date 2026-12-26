@@ -164,7 +164,8 @@ describe('lerConfig e as chaves ausentes', () => {
   });
 
   it('MOT-20: config gravada antes da Fase 6 ganha a secao de aprendizado ao ser lida', () => {
-    const { aprendizado: _, ...semAprendizado } = CONFIG_V1;
+    const semAprendizado: Record<string, unknown> = { ...CONFIG_V1 };
+    delete semAprendizado.aprendizado;
 
     expect(lerConfig(semAprendizado).aprendizado).toEqual(CONFIG_V1.aprendizado);
   });

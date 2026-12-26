@@ -4,10 +4,11 @@ import { ConfigDoMotorService } from '../comum/config-do-motor.service.js';
 import { EuController } from './eu.controller.js';
 import { EuService } from './eu.service.js';
 import { AnotacoesService } from './anotacoes.service.js';
+import { JornadaService } from './jornada.js';
 
 @Module({
   imports: [AuthModule],
   controllers: [EuController],
-  providers: [EuService, AnotacoesService, ConfigDoMotorService],
+  providers: [EuService, AnotacoesService, JornadaService, ConfigDoMotorService],
 })
 export class EuModule {}

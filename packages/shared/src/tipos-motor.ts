@@ -295,6 +295,30 @@ export interface CheckinSemanalAyurveda {
  */
 export type SinalSemanal = 'calor' | 'azia';
 
+/**
+ * O que o motor observou na jornada de quem pratica (EU-02).
+ *
+ * São dados, não frases: `{ id: 'OBS-horario', valor: 'noite' }`, e quem
+ * escreve "você tem praticado mais à noite" é a tela. A mesma divisão da
+ * camada de jornada, pela mesma razão: as regras de linguagem da seção 9
+ * — nunca afirmar causa, nunca cobrar — ficam verificáveis num lugar só.
+ */
+export type ObservacaoId =
+  'OBS-duracao' | 'OBS-horario' | 'OBS-modalidade' | 'OBS-constancia' | 'OBS-retomada';
+
+export interface ObservacaoDaJornada {
+  id: ObservacaoId;
+  /** O valor observado: '20-30', 'noite', 'yin', um número de dias. */
+  valor: string;
+  /**
+   * Quantas práticas sustentam a observação.
+   *
+   * Não vai cru para a tela: "você concluiu 9" é placar, e a seção 9 pede
+   * convite. Serve para a tela ordenar e para o teste conferir o mínimo.
+   */
+  ocorrencias: number;
+}
+
 export interface ContextoUsuario {
   perfil: PerfilUsuario;
   saude: SaudeUsuario;

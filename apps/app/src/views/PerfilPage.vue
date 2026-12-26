@@ -33,6 +33,20 @@
             <button
               type="button"
               class="atalho"
+              data-atalho="jornada"
+              @click="router.push('/tabs/eu/jornada')"
+            >
+              <ion-icon :icon="trailSignOutline" />
+              <span>
+                <strong>Minha jornada</strong>
+                <small>O que o seu uso recente mostra</small>
+              </span>
+              <ion-icon :icon="chevronForwardOutline" class="seta" />
+            </button>
+
+            <button
+              type="button"
+              class="atalho"
               data-atalho="anotacoes"
               @click="router.push('/tabs/eu/anotacoes')"
             >
@@ -120,6 +134,7 @@ import {
   chevronForwardOutline,
   createOutline,
   documentTextOutline,
+  trailSignOutline,
   personOutline,
   settingsOutline,
   shieldOutline,

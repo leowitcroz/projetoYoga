@@ -5,6 +5,8 @@
  * saúde: o progresso conta o que a pessoa fez, nunca o que ela tem (PRIV-02).
  */
 
+import type { ObservacaoDaJornada } from './tipos-motor.js';
+
 /** EU-01 — "Meu progresso". */
 export interface MeuProgresso {
   /** Práticas concluídas, somando todas. Duas no mesmo dia contam duas. */
@@ -27,4 +29,14 @@ export interface MeuProgresso {
    * Ausente quase sempre: a pergunta aparece a cada 30 dias, não todo dia.
    */
   revisaoDeObjetivo?: { objetivo: string };
+}
+
+/**
+ * EU-02 — "Minha jornada".
+ *
+ * O que o motor observou no uso recente. São dados; as frases são escritas na
+ * tela, onde as regras da seção 9 são conferidas por teste.
+ */
+export interface MinhaJornada {
+  observacoes: ObservacaoDaJornada[];
 }

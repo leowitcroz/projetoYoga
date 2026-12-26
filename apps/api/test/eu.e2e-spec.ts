@@ -342,4 +342,31 @@ describe('Eu (e2e)', () => {
       await enviar({ dia: hoje, texto: '' }).expect(400);
     });
   });
+
+  describe('EU-02: Minha jornada', () => {
+    it('EU-02: exige login', async () => {
+      await request(app.getHttpServer()).get('/eu/jornada?dia=2026-12-26').expect(401);
+    });
+
+    it('EU-02: quem nao praticou ainda recebe lista vazia, e nao erro', async () => {
+      const resposta = await request(app.getHttpServer())
+        .get('/eu/jornada?dia=2026-12-26')
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+
+      expect(resposta.body.observacoes).toEqual([]);
+    });
+
+    it('PRIV-02: a resposta nao traz nada que a pessoa relatou sobre saude', async () => {
+      const resposta = await request(app.getHttpServer())
+        .get('/eu/jornada?dia=2026-12-26')
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+
+      const corpo = JSON.stringify(resposta.body);
+      for (const palavra of ['dor', 'condicoes', 'humor', 'estresse', 'energia', 'sono']) {
+        expect(corpo).not.toContain(palavra);
+      }
+    });
+  });
 });

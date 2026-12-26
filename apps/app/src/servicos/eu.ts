@@ -1,4 +1,4 @@
-import type { MeuProgresso } from '@life/shared';
+import type { MeuProgresso, MinhaJornada } from '@life/shared';
 import { chamar } from './api.js';
 import type { Lembretes } from './lembretes.js';
 import { diaDeHoje } from './aprender.js';
@@ -14,6 +14,16 @@ import { diaDeHoje } from './aprender.js';
  */
 export function buscarProgresso(dia = diaDeHoje()): Promise<MeuProgresso> {
   return chamar<MeuProgresso>(`/eu/progresso?dia=${dia}`);
+}
+
+/**
+ * O que o uso recente mostra (EU-02).
+ *
+ * O dia vai junto pelo mesmo motivo do progresso: as janelas de observação
+ * são contadas do dia de quem pratica, não do fuso do servidor (CHK-02).
+ */
+export function buscarJornada(dia = diaDeHoje()): Promise<MinhaJornada> {
+  return chamar<MinhaJornada>(`/eu/jornada?dia=${dia}`);
 }
 
 /**

@@ -4,6 +4,7 @@ import { DiaDto } from '../aprender/dto/dia.dto.js';
 import { EuService } from './eu.service.js';
 import { RevisaoDeObjetivoDto } from './dto/revisao-de-objetivo.dto.js';
 import { AnotacoesService } from './anotacoes.service.js';
+import { JornadaService } from './jornada.js';
 import { AnotacaoDto, FiltroDeAnotacoesDto } from './dto/anotacao.dto.js';
 
 /**
@@ -17,12 +18,19 @@ export class EuController {
   constructor(
     private readonly eu: EuService,
     private readonly anotacoes: AnotacoesService,
+    private readonly jornada: JornadaService,
   ) {}
 
   /** O dia vem do aparelho (CHK-02): a ofensiva é contada do dia de quem pratica. */
   @Get('progresso')
   progresso(@UsuarioId() usuarioId: string, @Query() dados: DiaDto) {
     return this.eu.progresso(usuarioId, dados.dia);
+  }
+
+  /** EU-02 — o que o uso recente mostra. O dia vem do aparelho (CHK-02). */
+  @Get('jornada')
+  minhaJornada(@UsuarioId() usuarioId: string, @Query() dados: DiaDto) {
+    return this.jornada.observar(usuarioId, dados.dia);
   }
 
   /**
