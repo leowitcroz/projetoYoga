@@ -188,3 +188,49 @@ Leonardo confirma a conta e os preços do dia (eles mudam), e o Marcos decide se
 ## Privacidade
 
 - **Professores não veem dados de saúde individuais dos alunos** (decidido em 10/09/2026). Veem apenas estatísticas agregadas e anônimas dos próprios conteúdos.
+
+## O portão de testes no Windows (27/12/2026)
+
+A suíte e2e da API perde um worker de vez em quando. Quando isso acontece, o
+vitest escreve **"Worker exited unexpectedly"** e os testes daquele arquivo
+**somem da contagem em vez de contarem como falha** — o portão já fechou verde
+com 327 de 358. Por isso a regra abaixo vale para qualquer rodada de `npm test`:
+
+> **Confira o total.** A suíte e2e tem 358 testes. Um número menor com saída
+> zero não é um portão verde: é um arquivo que não rodou.
+
+### O que foi descartado por medição
+
+| Suspeita | Como foi medida | Resultado |
+| --- | --- | --- |
+| Conexões de banco esgotadas | `pg_stat_activity` amostrado durante a suíte inteira | Pico de **25 de 100**; nenhum "too many clients" no log do Postgres |
+| `maxWorkers` alto demais | 6 → 4 | Só mudou o ritmo da falha |
+| Servidores de desenvolvimento no ar | Havia um `nest start --watch` reiniciando a API **contra o mesmo banco dos testes**, parado no ar desde 23/12 | Problema real, encerrado. A falha continuou |
+| `pool: 'threads'` | 3 execuções isoladas e 3 dentro do `npm test` | Isoladas passam; na cadeia **derruba o processo inteiro** com `0xC0000409` |
+| `isolate: false` | 3 execuções na cadeia | Pior: a queda leva 12 arquivos junto |
+| `cacheDir` separado por config | 4 execuções na cadeia | Sem efeito mensurável |
+
+### O que ficou
+
+- **`fileParallelism: false` na suíte e2e.** Sozinha, 3 de 3 com 358 de 358;
+  na cadeia, cerca de 3 de 4. Antes era 1 de 4. Custa 39 segundos (26s → 65s).
+- **`motor-config` saiu da suíte e2e** e virou `motor-config.disputa-spec.ts`,
+  que roda no passo sequencial. Ele ativa versões de teste do motor, e a versão
+  vigente é global: o `hoje.e2e-spec.ts` pede `/hoje` duas vezes e exige o mesmo
+  resultado, e uma troca de pesos no meio fazia o segundo pedido responder 77
+  onde o primeiro respondeu 74,5. Era uma falha de verdade, escondida atrás da
+  queda do worker.
+
+### Vitest 4 e a letra do drive
+
+Rodar o `npm test` da raiz a partir de um caminho com a letra do drive em
+**minúscula** (`c:\...`) quebra **todas** as suítes com
+`TypeError: Cannot read properties of undefined (reading 'config')` na linha do
+primeiro `describe`. Em maiúscula (`C:\...`), as mesmas suítes passam. Repetido
+4 vezes de cada lado.
+
+### O que continua em aberto
+
+A queda do worker não foi eliminada, só ficou rara. **Uma rodada vermelha
+precisa ser lida pelo tipo da falha:** "Worker exited unexpectedly" pede repetir;
+um teste com nome e asserção é falha de verdade e não se repete até passar.

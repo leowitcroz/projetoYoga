@@ -783,7 +783,7 @@ model EngineConfigVersion {
   /// `prisma migrate dev`, que vai propor um `DROP INDEX`. **Apague essa linha
   /// da migração gerada.** Sem o índice, duas versões podem ficar vigentes ao
   /// mesmo tempo e o motor passa a usar uma ou outra a cada requisição. O teste
-  /// "recusa uma segunda linha vigente", em `test/motor-config.e2e-spec.ts`,
+  /// "recusa uma segunda linha vigente", em `test/motor-config.disputa-spec.ts`,
   /// falha se isso acontecer.
   vigente   Boolean  @default(false)
   criadoEm  DateTime @default(now())
