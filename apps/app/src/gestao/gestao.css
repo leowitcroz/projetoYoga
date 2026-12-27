@@ -1,0 +1,120 @@
+/*
+ * A folha da área de gestão (F6.5.4).
+ *
+ * Global, e não `scoped`: são as classes que todas as telas da gestão
+ * dividem, e repeti-las em cada `<style scoped>` foi exatamente o caminho
+ * que fez a paleta do painel antigo divergir sem ninguém notar.
+ *
+ * Tudo aqui sai de `--life-*`. Nenhuma cor escrita à mão — `paleta.spec.ts`
+ * lê este diretório inteiro e falha se alguma aparecer.
+ */
+
+.gestao-tela {
+  --background: var(--life-fundo);
+}
+
+/* A medida de leitura do app; no computador ela não acompanha a janela. */
+.gestao-conteudo {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--life-largura-conteudo);
+  margin: 0 auto;
+  padding: calc(18px + var(--ion-safe-area-top, 0px)) 16px
+    calc(24px + var(--ion-safe-area-bottom, 0px));
+}
+
+.gestao-titulo {
+  margin: 0 0 4px;
+  font-family: var(--life-serif);
+  font-size: 1.5rem;
+  color: var(--life-texto);
+}
+
+.gestao-subtitulo {
+  margin: 0 0 18px;
+  font-size: 0.88rem;
+  color: var(--life-texto-medio);
+}
+
+.gestao-cartao {
+  display: block;
+  width: 100%;
+  padding: 14px;
+  background: var(--life-cartao);
+  border: 0;
+  border-radius: var(--life-raio);
+  color: var(--life-texto);
+  text-align: left;
+}
+
+.gestao-campo {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 11px 12px;
+  background: var(--life-superficie);
+  border: 1px solid var(--life-borda);
+  border-radius: var(--life-raio-pequeno);
+  color: var(--life-texto);
+  font-family: inherit;
+  font-size: 0.95rem;
+}
+
+.gestao-campo:focus-visible {
+  outline: 2px solid var(--life-azul-claro);
+  outline-offset: 1px;
+}
+
+.gestao-rotulo {
+  display: block;
+  margin-bottom: 5px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--life-texto-medio);
+}
+
+/*
+ * O erro usa a cor de atenção da marca, e não um vermelho qualquer: o app
+ * não grita com quem está preenchendo uma ficha de quarenta campos.
+ */
+.gestao-erro {
+  margin: 5px 0 0;
+  padding: 7px 10px;
+  background: var(--life-atencao-fundo);
+  border: 1px solid var(--life-atencao-borda);
+  border-radius: var(--life-raio-pequeno);
+  font-size: 0.82rem;
+  color: var(--life-texto);
+}
+
+/*
+ * A tabela só existe a partir de 1024px. No celular, quem desenha a mesma
+ * informação é o cartão — ver `ListaOuTabela`.
+ */
+.gestao-tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+
+.gestao-tabela th,
+.gestao-tabela td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--life-borda);
+  text-align: left;
+}
+
+.gestao-tabela th {
+  color: var(--life-texto-medio);
+  font-weight: 600;
+}
+
+/* Lista vazia explica; retângulo vazio não é resposta. */
+.gestao-vazio {
+  margin: 18px 0;
+  padding: 18px;
+  background: var(--life-apoio);
+  border-radius: var(--life-raio);
+  color: var(--life-texto-medio);
+  font-size: 0.9rem;
+  text-align: center;
+}

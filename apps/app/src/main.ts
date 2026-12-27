@@ -34,6 +34,9 @@ import '@ionic/vue/css/display.css';
 /* Theme variables */
 import './theme/variables.css';
 
+/* F6.5.4 — as classes que a area de gestao divide. */
+import './gestao/gestao.css';
+
 const app = createApp(App).use(IonicVue).use(router);
 
 // As respostas do cadastro ficam no aparelho até a conta existir (ONB-08).
