@@ -24,6 +24,17 @@ export function podeAbrirPesos(papel?: string): boolean {
   return papel === 'ADMIN';
 }
 
+/**
+ * ADM-06: quem aprova e devolve é o master. O professor envia e espera.
+ *
+ * O painel antigo mostrava os dois botões para qualquer um que abrisse a
+ * fila e deixava a API recusar. Funcionava, mas a professora via dois botões
+ * que nunca iam dar certo — e descobria isso depois de apertar.
+ */
+export function podeRevisar(papel?: string): boolean {
+  return papel === 'MASTER' || papel === 'ADMIN';
+}
+
 export function destinoDepoisDoLogin(papel?: string): string {
   return podeAbrirGestao(papel) ? '/gestao' : '/tabs/hoje';
 }
@@ -67,6 +78,11 @@ export const rotasDaGestao: RouteRecordRaw[] = [
   {
     path: '/gestao/cozinha',
     component: () => import('./views/CozinhaDaGestaoPage.vue'),
+    meta: { conta: true, gestao: true },
+  },
+  {
+    path: '/gestao/revisao',
+    component: () => import('./views/FilaDeRevisaoPage.vue'),
     meta: { conta: true, gestao: true },
   },
 ];
