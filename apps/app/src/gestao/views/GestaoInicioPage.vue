@@ -36,6 +36,8 @@ import { IonContent, IonIcon, IonPage } from '@ionic/vue';
 import { chevronForwardOutline } from 'ionicons/icons';
 import { computed } from 'vue';
 import { useRouter } from 'vue-router';
+import { buscarPerfilCompleto } from '@/servicos/eu';
+import { alternarModo } from '@/servicos/modo';
 import { sessao } from '@/servicos/sessao';
 import { podeAbrirPesos } from '../rotas';
 
@@ -113,8 +115,22 @@ const atalhos = computed(() => {
   return lista;
 });
 
-function verComoAluno() {
-  router.push('/tabs/hoje');
+/**
+ * O Modo Aluno e o app de verdade: quem nunca respondeu o cadastro vai
+ * para o cadastro. O perfil e buscado na hora porque a professora pode ter
+ * respondido numa visita anterior.
+ */
+async function verComoAluno() {
+  let fezOnboarding = true;
+  try {
+    const perfil = await buscarPerfilCompleto();
+    fezOnboarding = Boolean(perfil.objetivoPrincipal);
+  } catch {
+    // Sem resposta da API nao da para afirmar que falta onboarding; mandar
+    // ao cadastro quem ja o fez seria pior do que mandar a Home.
+  }
+
+  await router.push(await alternarModo({ fezOnboarding }));
 }
 </script>
 

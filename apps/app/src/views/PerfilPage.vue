@@ -14,6 +14,25 @@
         <p class="email">{{ usuario?.email }}</p>
 
         <ul class="atalhos">
+          <!--
+            F6.5.2 — so para quem tem papel de gestão. O aluno nunca vê esta
+            linha, e quem a vê chegou aqui pelo "Ver como aluno".
+          -->
+          <li v-if="ehEquipe">
+            <button
+              type="button"
+              class="atalho"
+              data-atalho="voltar-para-gestao"
+              @click="voltarParaGestao"
+            >
+              <ion-icon :icon="briefcaseOutline" />
+              <span>
+                <strong>Área do Professor</strong>
+                <small>Voltar para a gestão</small>
+              </span>
+              <ion-icon :icon="chevronForwardOutline" class="seta" />
+            </button>
+          </li>
           <li>
             <button
               type="button"
@@ -132,6 +151,7 @@
 import { IonContent, IonIcon, IonPage } from '@ionic/vue';
 import {
   bookmarkOutline,
+  briefcaseOutline,
   chevronForwardOutline,
   createOutline,
   documentTextOutline,
@@ -144,10 +164,20 @@ import {
 import { computed } from 'vue';
 import { useRouter } from 'vue-router';
 import MarcaDoTopo from '@/components/MarcaDoTopo.vue';
+import { alternarModo, modo } from '@/servicos/modo';
 import { sessao } from '@/servicos/sessao';
+import { podeAbrirGestao } from '@/gestao/rotas';
 
 const router = useRouter();
 const usuario = computed(() => sessao.value?.usuario);
+const ehEquipe = computed(() => podeAbrirGestao(usuario.value?.papel));
+
+async function voltarParaGestao() {
+  // Quem chegou aqui pela aba Eu sem alternar ainda está marcado como
+  // `gestao`; o destino é o mesmo, e o modo fica coerente dos dois jeitos.
+  if (modo.value === 'gestao') return void router.push('/gestao');
+  await router.push(await alternarModo());
+}
 
 function verPolitica() {
   router.push('/politica-de-privacidade');

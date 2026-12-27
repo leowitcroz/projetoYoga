@@ -17,6 +17,7 @@ vi.mock('vue-router', () => ({
 }));
 
 import PerfilPage from './PerfilPage.vue';
+import { sessao } from '@/servicos/sessao';
 
 function montar() {
   return mount(PerfilPage, {
@@ -41,6 +42,35 @@ describe('PerfilPage — os atalhos da aba Eu', () => {
       itens: atalhos.length,
       atalhos: atalhos.length,
     });
+  });
+
+  /*
+   * F6.5.2 — o caminho de volta. Quem é da equipe e foi ver o app como
+   * aluno precisa achar a porta de casa; o aluno nunca vê esta linha.
+   */
+  it('mostra o caminho de volta para a gestão só para quem é da equipe', () => {
+    for (const [papel, esperado] of [
+      ['PROFESSOR', true],
+      ['MASTER', true],
+      ['ADMIN', true],
+      ['ALUNO', false],
+      [undefined, false],
+    ] as const) {
+      sessao.value = {
+        accessToken: 'a',
+        refreshToken: 'r',
+        expiraEm: 0,
+        usuario: { id: '1', nome: 'Ana', email: 'ana@life.local', papel },
+      };
+      const tela = montar();
+
+      expect({ papel, mostra: tela.find('[data-atalho="voltar-para-gestao"]').exists() }).toEqual({
+        papel,
+        mostra: esperado,
+      });
+    }
+
+    sessao.value = null;
   });
 
   it('leva "Minha jornada" para a tela da jornada (EU-02)', async () => {
