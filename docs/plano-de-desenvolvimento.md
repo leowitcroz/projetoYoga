@@ -100,7 +100,7 @@ Validar o valor da personalização: mostrar que recomendar a prática certa par
 projetoYoga/
 ├── apps/
 │   ├── app/        Vue 3 + Ionic + Capacitor → web, Android, iOS (alunos)
-│   ├── admin/      Vue 3 + PrimeVue → painel de professores e admin
+│   ├── admin/      Painel de professores (sai na Fase 6.5, migrando para app/)
 │   └── api/        NestJS + Prisma + PostgreSQL
 ├── packages/
 │   ├── motor/      Motor LIFE em TypeScript puro, sem dependências de framework
@@ -115,7 +115,7 @@ projetoYoga/
 |---|---|---|
 | Linguagem | TypeScript 6.0 em tudo | O typescript-eslint ainda não suporta o TypeScript 7 |
 | App | Vue 3 (`<script setup>`), Ionic Vue, Capacitor, Pinia, Vue Router | |
-| Painel | Vue 3, PrimeVue, Pinia | |
+| Painel | Vue 3 (sem PrimeVue, que nunca foi usado) | **Migra para dentro do app na Fase 6.5**, com componentes Ionic e a paleta `--life-*` |
 | API | NestJS 12 (ESM), Prisma 7, PostgreSQL 16 | Prisma gera o cliente em `apps/api/src/generated/prisma`; API na porta 3100 |
 | Autenticação | JWT (access curto + refresh), senha com argon2 | |
 | Motor | `packages/motor`, função pura | Recebe dados + configuração e devolve o resultado |
@@ -351,7 +351,8 @@ Pipeline conforme a aba 08 da Matriz.
 | **4 · App núcleo** | Cadastro, onboarding, check-in, Hoje, Praticar e players | 2 | 3 | Não iniciada |
 | **5 · App completo** | Aprender, Ayurveda, Cozinha, Eu, lembretes, privacidade, web desktop | 3 e 4 | — | Não iniciada |
 | **6 · Aprendizado e métricas** | O sistema aprende com o uso; métricas no painel | 4 | 5 | Não iniciada |
-| **7 · Beta fechado** | Produção, lojas em teste fechado, usuários reais | 5 e 6 | — | Não iniciada |
+| **6.5 · Unificação da Gestão no App** | O painel passa para dentro do app, mobile-first; `apps/admin` deixa de existir | 6 | — | Em andamento |
+| **7 · Beta fechado** | Produção, lojas em teste fechado, usuários reais | 5, 6 e 6.5 | — | Não iniciada |
 
 ---
 
@@ -657,6 +658,77 @@ Pipeline conforme a aba 08 da Matriz.
 
 ---
 
+### Fase 6.5 · Unificação da Gestão no App
+
+**Status:** Em andamento (iniciada em 27/12/2026)
+
+**Objetivo:** acabar com o painel separado. Professor, master e admin passam a
+trabalhar dentro do próprio `apps/app`, no celular, com a mesma identidade
+visual dos alunos e um login só.
+
+**Por que agora:** o `apps/admin` é um segundo endereço que só abre no
+computador, com paleta própria que já divergiu da do app, sem renovação de
+token e com a sessão em `localStorage` em vez do cofre. Entrar na Fase 7 com
+isso significaria publicar dois produtos, pedir ao professor que catalogue de
+casa e levar ao beta uma interface que não se parece com o app.
+
+**Requisitos:** ADM-01 a ADM-10 (os mesmos; muda onde moram, não o que fazem).
+
+**Decisões de 26/12/2026** (seção 12): área fora das abas em `/gestao`;
+componentes Ionic; Modo Aluno com onboarding de verdade; `ADM-08` confortável
+no computador e apenas utilizável no celular; `apps/admin` apagado na etapa 6;
+menção a PrimeVue removida da seção 4.2.
+
+**Tarefas**
+
+*Etapa 1 — Login único*
+
+- [ ] **F6.5.1** A recusa `ContaDeEquipe` sai do app: quem tem papel diferente de `ALUNO` entra e é levado a `/gestao`. ADM-01 passa a significar "área de gestão", não "painel separado".
+- [ ] **F6.5.2** Alternar entre Área do Professor e Modo Aluno, com a escolha guardada no aparelho; o Modo Aluno usa o onboarding de verdade, sem dados de demonstração.
+
+*Etapa 2 — Camada de serviços*
+
+- [ ] **F6.5.3** Os serviços do painel passam para o app sobre o `api.ts` dele, ganhando renovação de token e sessão no cofre.
+
+*Etapa 3 — Identidade visual*
+
+- [ ] **F6.5.4** Os tokens próprios do painel (`--azul`, `--fundo`, `--texto`) morrem; a gestão usa `--life-*` e a tipografia do app.
+- [ ] **F6.5.5** Componentes Ionic de gestão (campo, seção de formulário, cartão de lista, cabeçalho) sobre a identidade do app.
+
+*Etapa 4 — Listas e fila*
+
+- [ ] **F6.5.6** As sete listas viram cartões no celular e voltam a tabela a partir de 1024px: práticas, trilhas, cursos, receitas, orientações, alunos e cozinha.
+- [ ] **F6.5.7** Fila de revisão com aprovar e devolver pelo celular: ADM-06.
+
+*Etapa 5 — Fichas*
+
+- [ ] **F6.5.8** Ficha da prática no celular, com a estrutura em blocos e as tags de segurança: ADM-02, ADM-03.
+- [ ] **F6.5.9** Fichas de trilha e de curso: ADM-05.
+- [ ] **F6.5.10** Fichas de receita e de orientação ayurvédica: ADM-07.
+
+*Etapa 6 — Métricas, configuração e desligamento*
+
+- [ ] **F6.5.11** Métricas no app, com o piso de agregação intacto: ADM-09.
+- [ ] **F6.5.12** Editor de pesos e taxonomia da Cozinha: ADM-08, COZ-04.
+- [ ] **F6.5.13** `apps/admin` é apagado num commit só; seções 4.1 e 4.2 reescritas (sai o terceiro app, sai a menção a PrimeVue); F7.5 passa a falar de um endereço, não dois.
+
+**Entregáveis:** área de gestão dentro do app, utilizável no celular; um app a
+menos no repositório.
+
+**Critérios de saída**
+
+- Um professor cria, edita e manda à revisão uma prática inteira **pelo celular**, sem abrir o computador.
+- Um master aprova e devolve pela fila, no celular.
+- Quem é professor entra pela mesma tela de login do aluno e alterna para o Modo Aluno sem sair da conta.
+- Nenhuma tela da gestão usa cor fora da paleta `--life-*`.
+- `apps/admin` não existe mais, e `npm run build` passa sem ele.
+- As regras de privacidade continuam de pé: nenhum dado de saúde individual em tela de gestão (ADM-10, PRIV-02).
+
+**Fora desta fase:** requisito novo de painel. É mudança de lugar e de forma,
+não de função.
+
+---
+
 ### Fase 7 · Beta fechado
 
 **Status:** Não iniciada
@@ -758,6 +830,7 @@ Toda ideia nova entra aqui antes de virar código.
 
 | Data | Pedido | Impacto | Decisão |
 |---|---|---|---|
+| 27/12/2026 | **A tela do passo 1 oferece 12 objetivos e o ONB-01 lista 7.** Os cinco a mais são `flexibilidade`, `respiracao`, `disposicao`, `pratica` e `meditacao` separado de `filosofia`/`ayurveda`. O limite de escolha (1 principal + até 2 secundários) **não é o problema e fica como está** — ele vem do ONB-01 e a API já o aplica com `@ArrayMaxSize(2)` | **Baixo hoje, a confirmar.** O objetivo escolhido alimenta o "Para você" da aba Praticar e a etapa 7 do motor; um vocabulário maior que o da Matriz pode deixar objetivo sem conteúdo que o case. Já há registro de 24/12 de que os vocabulários de tema e objetivo só coincidem em `ayurveda` e `filosofia` | **Anotado** por Leonardo em 27/12 para revisão posterior, sem travar nada agora: ou o ONB-01 passa a listar os 12, ou a tela volta aos 7. Precisa da confirmação do Marcos sobre qual lista é a verdadeira |
 | 26/12/2026 | **Acabar com o painel separado: professor, master e admin passam a trabalhar dentro do próprio `apps/app`, mobile-first.** Login único na tela do app; quem tem papel diferente de `ALUNO` cai na Área do Professor, com uma opção de menu para alternar com o Modo Aluno; mesma paleta `--life-*`, mesma tipografia e mesma linguagem visual dos alunos; e **tudo utilizável no celular** — fichas, listas, fila de revisão, métricas e editor de config — aproveitando o layout largo que já existe a partir de 1024px | **Alto.** São 7.094 linhas em `apps/admin`: 17 telas, 10 serviços, 22 rotas e 5 arquivos de teste, contra 18.913 linhas e 41 telas no app. Muda o **ADM-01**, que hoje diz "login do painel" e no código é uma **recusa explícita**: `conta.ts` lança `ContaDeEquipe` e barra professor no app do aluno — é essa recusa que cai. Muda a **seção 4.1** (um app a menos) e a **4.2** (que ainda promete PrimeVue no painel, coisa que nunca existiu). Muda o **F7.5**, que fala em publicar "o app web e o painel" como dois endereços. **A API não muda**: o `PapeisGuard` lê o papel do banco a cada pedido e só os controllers do painel o exigem, então o Modo Aluno já funciona do lado do servidor. O trabalho de celular concentra-se em **7 `<table>`** (conteúdos, trilhas, cursos, receitas, orientações, alunos, cozinha e pesos) e na **ficha de prática, de 809 linhas**. Não há upload de arquivo em lugar nenhum — imagem é URL —, então o seletor de arquivos do celular não entra na conta | **Aprovado** por Leonardo em 26/12, com as sete decisões: (1) a área de gestão fica **fora das abas**, em `/gestao`, com navegação própria — uma sétima aba que o aluno nunca vê piora a barra para todo mundo, e gestão tem profundidade que a barra não serve; (2) refeita com **componentes Ionic**, não Vue puro — sem isso a área do professor parece um site dentro do app; (3) o **Modo Aluno exige onboarding de verdade**, sem dados de demonstração — professor que vê o app com dado falso não está vendo o app; (4) o editor de pesos (ADM-08) **funciona no celular e é confortável no computador**, única exceção ao mobile-first, por ser tabela de pesos de uso raro e só de admin; (5) `apps/admin` é **apagado na Etapa 6, num commit só** — código morto que ainda compila atrai edição por engano, e o git guarda a história; (6) vira **fase própria entre a 6 e a 7**, a **Fase 6.5 · Unificação da Gestão no App**; (7) a menção a **PrimeVue sai da seção 4.2**. Levantamento de 26/12 com três achados que o pedido não previa: (a) **a paleta do painel já divergiu**, apesar de o `style.css` dele afirmar que é a mesma — o fundo é `#f2f7f9` (azul frio) contra `#f7f4ee` (creme) do app, o verde é `#35705f` contra `#4a6250`, e não há nem a serifada Playfair Display nem os raios `--life-raio`; (b) **o painel nunca renova o token** — só o app tem `/auth/refresh` —, então quem cataloga é posto para fora quando o access token vence, e a migração conserta isso de graça; (c) **a sessão do painel vive em `localStorage`**, enquanto o app guarda o token no cofre do sistema desde o F4.3 — migrar leva a equipe para o cofre também. Plano de migração e decisões em aberto apresentados a Leonardo em 26/12 |
 | 26/12/2026 | **A aba 06 da Matriz manda APR-003 e APR-004 lerem um evento de "Troca", e o app nunca emitiu `TROCADA`.** O enum e o DTO aceitam o tipo desde a F2.18, mas nenhuma tela o envia — e uma troca, sozinha, também não diria *para onde* a pessoa queria ir | **Médio.** Sem fonte de sinal, duas das oito regras de aprendizado ficariam escritas e mortas, e o critério de saída da Fase 6 não fecharia | **Aprovado** por Leonardo em 26/12: a direção vem do `intensidadePercebida` do feedback pós-prática (PRA-05), que já é coletado desde a F4.13 — `leve-demais` pede algo mais ativo (APR-003), `pesada-demais` pede algo mais tranquilo (APR-004). As duas direções são exclusivas e vence a maioria; empate não move nada. **Consequência:** o botão de trocar a prática continua não existindo no app, e o tipo `TROCADA` segue sem emissor — se ele nascer na Fase 7, as duas regras passam a ter duas fontes e isso precisa ser reconciliado |
 | 24/12/2026 | **As etapas 7, 8 e 9 do motor e a camada de jornada estavam marcadas prontas e não tinham um só chamador.** O `hoje.service.ts` chamava `recomendarDia(contexto, conteudos, { agora, config })` — sem `acervo` —, e cada etapa que não recebe o seu acervo simplesmente não acontece. F1.14 e F1.16 estavam `[x]` desde a Fase 1 | **Alto.** São três dos seis cards do HOME-04 e a camada inteira de jornada (JOR-001 a JOR-006): aula do dia, orientação ayurvédica e receitas nunca chegaram à Home, e o `/hoje` devolvia os campos vazios sem erro nenhum | **Corrigido em 24/12 no F4.8:** nasce `hoje/acervo.ts`, que monta `AcervoDoDia` do banco (aulas não concluídas, orientações ativas e aprovadas, receitas aprovadas com alérgeno normalizado) e passa ao motor. Coberto por cinco testes de unidade sem banco e três e2e. **Parte do acervo não existe no banco** e degrada em silêncio: `AulaDoAcervo.trilhaId`/`.praticaRelacionadaId`, `OrientacaoDoAcervo.sinais`, `ReceitaDoAcervo.digestao`/`.doshas`. Está anotado no código, campo por campo |
@@ -793,6 +866,7 @@ Toda ideia nova entra aqui antes de virar código.
 
 | Versão | Data | Mudança |
 |---|---|---|
+| 4.0 | 27/12/2026 | **Fase 6.5 · Unificação da Gestão no App**: o painel separado (`apps/admin`) passa para dentro do `apps/app`, mobile-first, com login único, área em `/gestao` fora das abas, componentes Ionic e a paleta `--life-*`. Treze tarefas em seis etapas; `apps/admin` é apagado na última. As seções 4.1 e 4.2 passam a dizer isso, e a menção a PrimeVue sai (seção 12) |
 | 3.9 | 24/12/2026 | Passada de conserto da revisão final da Fase 4: HOME-05 e CHK-02 passam a acontecer de verdade na Home (`onIonViewWillEnter`), o token legado migra para o cofre, o motor passa a receber o **dia do aparelho** e a semente do HOME-06, o evento `CONCLUIDA` vira idempotente, e a aba Ayurveda adota a etapa 8 do motor — **fecha a decisão B** (seção 12). Três e2e do HOME-04 deixam de passar vazios e a suíte deixa de esconder worker morto (seção 12) |
 | 3.8 | 24/12/2026 | Fase 4 concluída, menos o que depende de aparelho e do provedor de vídeo. As etapas 7, 8 e 9 e a jornada do motor ganham chamador (F4.8); `descoberta` e `jaPraticouHoje` entram no `ResultadoDia` (HOME-05, HOME-06); feedback pós-prática e os cinco tipos de evento (F4.13); resumo do perfil e retomada do onboarding (ONB-07, ONB-08); **consentimento de saúde em tela própria, que não existia** (ONB-03); escala por área corrigida (ONB-02); token em cofre do sistema (F4.3). O segundo `F4.14` vira **F4.16** (seção 12) |
 | 3.7 | 23/12/2026 | Fase 3 concluída: ficha de receita e de orientação ayurvédica no painel com o fluxo de aprovação (F3.7, fecha a P-08) e editor de pesos com versionamento e reversão (F3.11). O `EngineConfig` passa a viver no banco e o `/hoje` lê a versão vigente; a edição de conteúdo aprovado deixa de despublicar (seção 12) |
