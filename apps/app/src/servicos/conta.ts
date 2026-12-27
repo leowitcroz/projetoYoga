@@ -1,6 +1,6 @@
 import { chamar } from './api.js';
 import { esquecerCheckin } from './checkin-do-dia.js';
-import { limparRespostas, respostas } from './respostas.js';
+import { limparRespostas, respostas, type RespostasOnboarding } from './respostas.js';
 import {
   carregarSessaoSalva,
   ehContaDeEquipe,
@@ -25,6 +25,25 @@ export interface DadosDoCadastro {
 export type ResultadoDoCadastro =
   { precisaVerificarEmail: true; email: string } | ({ precisaVerificarEmail: false } & Sessao);
 
+/**
+ * Traduz o que está guardado no aparelho para o que a API aceita.
+ *
+ * São dois contratos diferentes, e não um só: `RespostasOnboarding` existe
+ * para a tela poder retomar de onde parou (ONB-08), e por isso guarda coisas
+ * que a API não quer — hoje o `consentimentoSaude`, que viaja como
+ * `aceiteSaude`, no topo do corpo. A API valida com `forbidNonWhitelisted`:
+ * um campo a mais não é ignorado, é **400 e cadastro recusado**.
+ *
+ * Por isso os campos são nomeados um a um, em vez de espalhar o objeto: um
+ * campo novo no aparelho passa a ser uma escolha de mandar, e não um
+ * cadastro quebrado em produção.
+ */
+function paraOnboardingDaApi(guardadas: RespostasOnboarding): Record<string, unknown> {
+  const paraApi: Record<string, unknown> = { ...guardadas };
+  delete paraApi.consentimentoSaude;
+  return paraApi;
+}
+
 /** AUTH-01 — cria a conta levando junto tudo o que foi respondido nos passos. */
 export async function criarConta(dados: DadosDoCadastro): Promise<ResultadoDoCadastro> {
   const resultado = await chamar<ResultadoDoCadastro>('/auth/registro', {
@@ -36,7 +55,7 @@ export async function criarConta(dados: DadosDoCadastro): Promise<ResultadoDoCad
       // Antes isto era `respostas.saude !== null`, ou seja: marcar uma condição
       // valia como consentir. Dado sensível não se consente por dedução.
       aceiteSaude: respostas.onboarding.consentimentoSaude === true,
-      onboarding: respostas.onboarding,
+      onboarding: paraOnboardingDaApi(respostas.onboarding),
       saude: respostas.saude ?? undefined,
     },
   });
