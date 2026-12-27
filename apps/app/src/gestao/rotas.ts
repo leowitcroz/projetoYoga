@@ -50,6 +50,19 @@ export const rotasDaGestao: RouteRecordRaw[] = [
     component: () => import('./views/ListaDePraticasPage.vue'),
     meta: { conta: true, gestao: true },
   },
+  // A rota literal vem antes da com parametro: sem isto, `/gestao/praticas/nova`
+  // casaria com `:id` e a ficha abriria tentando buscar uma pratica chamada
+  // "nova".
+  {
+    path: '/gestao/praticas/nova',
+    component: () => import('./views/FichaDaPraticaPage.vue'),
+    meta: { conta: true, gestao: true },
+  },
+  {
+    path: '/gestao/praticas/:id',
+    component: () => import('./views/FichaDaPraticaPage.vue'),
+    meta: { conta: true, gestao: true },
+  },
   {
     path: '/gestao/trilhas',
     component: () => import('./views/ListaDeTrilhasPage.vue'),
