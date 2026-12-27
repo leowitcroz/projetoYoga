@@ -308,10 +308,34 @@ async function continuar() {
   display: flex;
 }
 
+/*
+ * Os quatro niveis so cabem lado a lado quando o painel e largo o bastante
+ * para "Experiente", que pede ~62px mais o respiro. Duas situacoes ficam
+ * abaixo disso, e nas duas a grade cede para 2x2 — a palavra inteira vale
+ * mais que a linha unica:
+ *
+ * - aparelho estreito (320px): sobravam 57px por botao;
+ * - computador: a partir de 1024px o `ion-content` e limitado a 660px de
+ *   leitura (F5.7) e a arte leva 40% deles, entao o painel fica com 396px e
+ *   cada botao com 64px. A conta e a mesma do celular, por outro caminho.
+ */
+@media (max-width: 22rem), (min-width: 1024px) {
+  .niveis {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
 .nivel {
   flex: 1;
   min-width: 0;
   padding: 9px 2px;
+  /*
+   * O Ionic herda `overflow-wrap: break-word`, que parte a palavra em vez de
+   * deixa-la transbordar. Num botao de escolha isso vira "Experi/ente", que
+   * se le como outra coisa. Aqui a palavra nunca parte: se faltar espaco,
+   * quem cede e a grade, logo abaixo.
+   */
+  overflow-wrap: normal;
   background: rgba(255, 255, 255, 0.6);
   border: 1px solid #c3d2de;
   border-radius: 10px;
@@ -384,6 +408,39 @@ async function continuar() {
   .continuar {
     font-size: 1.05rem;
     padding: 16px;
+  }
+}
+
+/*
+ * No celular a arte nao divide a linha com o formulario.
+ *
+ * A moldura do cadastro reservava 38 a 41% da largura para a arte em
+ * qualquer tela. Num iPhone 13 (390px) isso deixava 202px para o conteudo, e
+ * como o Ionic herda `overflow-wrap: break-word`, as palavras partiam ao meio
+ * em vez de so apertar: "Basic/o", "Experi/ente". Abaixo de 1024px a moldura
+ * empilha — a arte vira faixa no topo, mostrando a marca e a frase, e o
+ * formulario vem abaixo em largura inteira, sobre superficie propria para o
+ * texto nao disputar leitura com a foto.
+ *
+ * Os 34vh da faixa seguem a arte, nao um palpite: a frase termina a 34,7% da
+ * altura da imagem, e como a proporcao dela (0,57) e proxima a de um celular,
+ * `cover` deixa esse ponto perto de 34vh em telas de 0,46 a 0,57.
+ */
+@media (max-width: 1023.98px) {
+  .layout {
+    flex-direction: column;
+  }
+
+  .lateral {
+    width: auto;
+    max-width: none;
+    height: 34vh;
+    min-height: 180px;
+  }
+
+  .painel {
+    background: rgba(247, 244, 238, 0.93);
+    border-radius: var(--life-raio) var(--life-raio) 0 0;
   }
 }
 </style>

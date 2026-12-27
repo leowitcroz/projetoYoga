@@ -507,4 +507,37 @@ onMounted(async () => {
     padding: 16px;
   }
 }
+
+/*
+ * No celular a arte nao divide a linha com o formulario.
+ *
+ * A moldura do cadastro reservava 38 a 41% da largura para a arte em
+ * qualquer tela. Num iPhone 13 (390px) isso deixava 202px para o conteudo, e
+ * como o Ionic herda `overflow-wrap: break-word`, as palavras partiam ao meio
+ * em vez de so apertar: "Basic/o", "Experi/ente". Abaixo de 1024px a moldura
+ * empilha — a arte vira faixa no topo, mostrando a marca e a frase, e o
+ * formulario vem abaixo em largura inteira, sobre superficie propria para o
+ * texto nao disputar leitura com a foto.
+ *
+ * Os 34vh da faixa seguem a arte, nao um palpite: a frase termina a 34,7% da
+ * altura da imagem, e como a proporcao dela (0,57) e proxima a de um celular,
+ * `cover` deixa esse ponto perto de 34vh em telas de 0,46 a 0,57.
+ */
+@media (max-width: 1023.98px) {
+  .layout {
+    flex-direction: column;
+  }
+
+  .lateral {
+    width: auto;
+    max-width: none;
+    height: 34vh;
+    min-height: 180px;
+  }
+
+  .painel {
+    background: rgba(247, 244, 238, 0.93);
+    border-radius: var(--life-raio) var(--life-raio) 0 0;
+  }
+}
 </style>
