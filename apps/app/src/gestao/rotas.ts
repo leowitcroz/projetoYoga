@@ -34,4 +34,39 @@ export const rotasDaGestao: RouteRecordRaw[] = [
     component: () => import('./views/GestaoInicioPage.vue'),
     meta: { conta: true, gestao: true },
   },
+  {
+    path: '/gestao/praticas',
+    component: () => import('./views/ListaDePraticasPage.vue'),
+    meta: { conta: true, gestao: true },
+  },
+  {
+    path: '/gestao/trilhas',
+    component: () => import('./views/ListaDeTrilhasPage.vue'),
+    meta: { conta: true, gestao: true },
+  },
+  {
+    path: '/gestao/cursos',
+    component: () => import('./views/ListaDeCursosPage.vue'),
+    meta: { conta: true, gestao: true },
+  },
+  {
+    path: '/gestao/receitas',
+    component: () => import('./views/ListaDeReceitasPage.vue'),
+    meta: { conta: true, gestao: true },
+  },
+  {
+    path: '/gestao/orientacoes',
+    component: () => import('./views/ListaDeOrientacoesPage.vue'),
+    meta: { conta: true, gestao: true },
+  },
+  {
+    path: '/gestao/alunos',
+    component: () => import('./views/ListaDeAlunosPage.vue'),
+    meta: { conta: true, gestao: true },
+  },
+  {
+    path: '/gestao/cozinha',
+    component: () => import('./views/CozinhaDaGestaoPage.vue'),
+    meta: { conta: true, gestao: true },
+  },
 ];
