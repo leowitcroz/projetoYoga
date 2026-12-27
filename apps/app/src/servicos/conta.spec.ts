@@ -32,7 +32,7 @@ vi.mock('./sessao.js', () => ({
 }));
 vi.mock('./checkin-do-dia.js', () => ({ esquecerCheckin: vi.fn() }));
 
-import { criarConta } from './conta';
+import { criarConta, entrar } from './conta';
 import { guardarPasso, limparRespostas, registrarConsentimentoSaude } from './respostas';
 
 const CADASTRO = {
@@ -80,6 +80,20 @@ describe('criarConta — o corpo que vai para /auth/registro', () => {
     await criarConta(CADASTRO);
 
     expect(corpoEnviado().aceiteSaude).toBe(false);
+  });
+
+  it('deixa conta de equipe entrar, porque a gestão agora vive aqui', async () => {
+    chamar.mockResolvedValue({
+      precisaVerificarEmail: false,
+      accessToken: 'a',
+      refreshToken: 'r',
+      expiraEm: 0,
+      usuario: { id: '1', nome: 'Ana', email: 'ana@life.local', papel: 'PROFESSOR' },
+    });
+
+    await expect(entrar('ana@life.local', 'senha')).resolves.toMatchObject({
+      usuario: { papel: 'PROFESSOR' },
+    });
   });
 
   it('manda as respostas dos passos que a API conhece', async () => {

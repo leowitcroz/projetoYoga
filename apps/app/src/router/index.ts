@@ -1,7 +1,8 @@
 import { createRouter, createWebHistory } from '@ionic/vue-router';
 import type { RouteRecordRaw } from 'vue-router';
 import TabsPage from '../views/TabsPage.vue';
-import { carregarSessaoSalva, estaLogado } from '@/servicos/sessao';
+import { carregarSessaoSalva, estaLogado, sessao } from '@/servicos/sessao';
+import { podeAbrirGestao, rotasDaGestao } from '@/gestao/rotas';
 
 // Abas vazias da Fase 0. As telas reais chegam nas Fases 4 e 5.
 
@@ -68,6 +69,7 @@ const routes: RouteRecordRaw[] = [
       { path: 'eu', component: () => import('@/views/PerfilPage.vue') },
     ],
   },
+  ...rotasDaGestao,
 ];
 
 const router = createRouter({
@@ -80,6 +82,13 @@ router.beforeEach(async (para) => {
   await carregarSessaoSalva();
 
   if (para.meta.conta && !estaLogado()) return '/login';
+
+  /*
+   * A área de gestão não abre para aluno (ADM-01). Isto esconde a porta;
+   * quem tranca é a API, que lê o papel do banco a cada pedido — o papel
+   * guardado aqui está no aparelho de quem pode editá-lo.
+   */
+  if (para.meta.gestao && !podeAbrirGestao(sessao.value?.usuario.papel)) return '/tabs/hoje';
 
   // Quem já entrou não precisa ver de novo a tela de boas-vindas nem o login.
   if ((para.path === '/' || para.path === '/login') && estaLogado()) return '/tabs/hoje';

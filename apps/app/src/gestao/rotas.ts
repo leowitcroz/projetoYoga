@@ -1,0 +1,37 @@
+import type { RouteRecordRaw } from 'vue-router';
+
+/**
+ * A área de gestão: onde professor, master e admin trabalham (F6.5.1).
+ *
+ * Fica **fora das abas**, de propósito. Uma sétima aba que o aluno nunca vê
+ * apertaria a barra para todo mundo, e a gestão tem profundidade (lista →
+ * ficha) que a barra de abas não serve bem.
+ *
+ * As três funções daqui respondem perguntas de navegação, não de permissão:
+ * o papel que elas leem vem do aparelho, e quem tem o aparelho pode editá-lo.
+ * **Quem decide o que cada pessoa pode é a API**, que lê o papel do banco a
+ * cada pedido (`PapeisGuard`). Aqui a gente só evita mostrar porta que não
+ * abre.
+ */
+const PAPEIS_DA_GESTAO = ['PROFESSOR', 'MASTER', 'ADMIN'];
+
+export function podeAbrirGestao(papel?: string): boolean {
+  return papel !== undefined && PAPEIS_DA_GESTAO.includes(papel);
+}
+
+/** ADM-08: mudar um peso muda a recomendação de todo mundo. Só admin. */
+export function podeAbrirPesos(papel?: string): boolean {
+  return papel === 'ADMIN';
+}
+
+export function destinoDepoisDoLogin(papel?: string): string {
+  return podeAbrirGestao(papel) ? '/gestao' : '/tabs/hoje';
+}
+
+export const rotasDaGestao: RouteRecordRaw[] = [
+  {
+    path: '/gestao',
+    component: () => import('./views/GestaoInicioPage.vue'),
+    meta: { conta: true, gestao: true },
+  },
+];

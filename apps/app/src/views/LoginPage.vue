@@ -85,7 +85,8 @@ import { useRouter } from 'vue-router';
 import logo from '@/assets/logo.png';
 import lotus from '@/assets/lotus.png';
 import { temErro, validarLogin, type ErrosLogin } from '@/utils/validacao';
-import { ContaDeEquipe, entrar as entrarNaConta } from '@/servicos/conta';
+import { entrar as entrarNaConta } from '@/servicos/conta';
+import { destinoDepoisDoLogin } from '@/gestao/rotas';
 import { ErroDaApi } from '@/servicos/api';
 
 const router = useRouter();
@@ -112,13 +113,10 @@ async function entrar() {
   erroDaApi.value = '';
   try {
     // AUTH-03. A sessão fica guardada no aparelho: da próxima vez entra direto.
-    await entrarNaConta(email.value, senha.value);
-    router.replace('/tabs/hoje');
+    const nova = await entrarNaConta(email.value, senha.value);
+    // F6.5.1 — a porta é a mesma; o destino é que muda com o papel.
+    router.replace(destinoDepoisDoLogin(nova.usuario.papel));
   } catch (erro) {
-    if (erro instanceof ContaDeEquipe) {
-      erroDaApi.value = erro.message;
-      return;
-    }
     erroDaApi.value = erro instanceof ErroDaApi ? erro.message : 'Não foi possível entrar agora';
   } finally {
     entrando.value = false;

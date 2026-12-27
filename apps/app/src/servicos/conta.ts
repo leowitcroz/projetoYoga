@@ -1,14 +1,7 @@
 import { chamar } from './api.js';
 import { esquecerCheckin } from './checkin-do-dia.js';
 import { limparRespostas, respostas, type RespostasOnboarding } from './respostas.js';
-import {
-  carregarSessaoSalva,
-  ehContaDeEquipe,
-  limparSessao,
-  salvarSessao,
-  sessao,
-  type Sessao,
-} from './sessao.js';
+import { carregarSessaoSalva, limparSessao, salvarSessao, sessao, type Sessao } from './sessao.js';
 
 export interface DadosDoCadastro {
   nome: string;
@@ -106,14 +99,6 @@ export function redefinirSenha(token: string, senha: string): Promise<{ redefini
 }
 
 /** AUTH-03 — login de quem já tem conta. */
-export class ContaDeEquipe extends Error {
-  constructor() {
-    super(
-      'Esta é uma conta de professor. O acesso de vocês é pelo painel, no computador — este aplicativo é dos alunos.',
-    );
-    this.name = 'ContaDeEquipe';
-  }
-}
 
 export async function entrar(email: string, senha: string): Promise<Sessao> {
   const nova = await chamar<Sessao>('/auth/login', {
@@ -122,8 +107,10 @@ export async function entrar(email: string, senha: string): Promise<Sessao> {
     corpo: { email, senha },
   });
 
-  // Conta de equipe não vira sessão no app de aluno (ADM-01).
-  if (ehContaDeEquipe(nova.usuario.papel)) throw new ContaDeEquipe();
+  // A recusa de conta de equipe morreu na F6.5.1: a gestão passou a viver
+  // dentro deste aplicativo, então professor, master e admin entram pela
+  // mesma porta. Quem decide para onde ir é `destinoDepoisDoLogin`, e quem
+  // decide o que cada um pode é a API, que lê o papel do banco a cada pedido.
 
   await salvarSessao(nova);
   // Entrou: as respostas do cadastro já estão na conta, podem sair do aparelho.
