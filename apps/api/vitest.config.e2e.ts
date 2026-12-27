@@ -37,8 +37,14 @@ export default defineConfig({
      * como falha** — somem da contagem. Era isso que fazia o portão fechar
      * verde com 280 de 301 testes.
      *
-     * Seis × 10 = 60 conexões, com folga para o resto da máquina.
+     * **Baixado de seis para quatro na F6.5.5.** Com seis, o "Worker exited
+     * unexpectedly" voltou a aparecer em toda rodada da raiz, onde esta
+     * suíte divide a máquina com as outras cinco: sozinha ela passava (382
+     * de 382), logo depois das outras caía para 337 e 360. Seis era folga
+     * para a suíte sozinha, não para ela junto do resto.
+     *
+     * Quatro × 10 = 40 conexões.
      */
-    maxWorkers: 6,
+    maxWorkers: 4,
   },
 });
