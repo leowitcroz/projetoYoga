@@ -100,8 +100,28 @@ export const rotasDaGestao: RouteRecordRaw[] = [
     meta: { conta: true, gestao: true },
   },
   {
+    path: '/gestao/receitas/nova',
+    component: () => import('./views/FichaDaReceitaPage.vue'),
+    meta: { conta: true, gestao: true },
+  },
+  {
+    path: '/gestao/receitas/:id',
+    component: () => import('./views/FichaDaReceitaPage.vue'),
+    meta: { conta: true, gestao: true },
+  },
+  {
     path: '/gestao/orientacoes',
     component: () => import('./views/ListaDeOrientacoesPage.vue'),
+    meta: { conta: true, gestao: true },
+  },
+  {
+    path: '/gestao/orientacoes/nova',
+    component: () => import('./views/FichaDaOrientacaoPage.vue'),
+    meta: { conta: true, gestao: true },
+  },
+  {
+    path: '/gestao/orientacoes/:id',
+    component: () => import('./views/FichaDaOrientacaoPage.vue'),
     meta: { conta: true, gestao: true },
   },
   {
