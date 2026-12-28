@@ -135,6 +135,11 @@ export const rotasDaGestao: RouteRecordRaw[] = [
     meta: { conta: true, gestao: true },
   },
   {
+    path: '/gestao/metricas',
+    component: () => import('./views/MetricasPage.vue'),
+    meta: { conta: true, gestao: true },
+  },
+  {
     path: '/gestao/revisao',
     component: () => import('./views/FilaDeRevisaoPage.vue'),
     meta: { conta: true, gestao: true },
