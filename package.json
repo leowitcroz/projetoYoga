@@ -6,8 +6,7 @@
     "packages/shared",
     "packages/motor",
     "apps/api",
-    "apps/app",
-    "apps/admin"
+    "apps/app"
   ],
   "engines": {
     "node": ">=22"
@@ -15,10 +14,9 @@
   "scripts": {
     "postinstall": "npm run build:packages",
     "build:packages": "npm run build -w @life/shared && npm run build -w @life/motor",
-    "build": "npm run build:packages && npm run build -w @life/api && npm run build -w @life/app && npm run build -w @life/admin",
+    "build": "npm run build:packages && npm run build -w @life/api && npm run build -w @life/app",
     "dev:api": "npm run start:dev -w @life/api",
     "dev:app": "npm run dev -w @life/app",
-    "dev:admin": "npm run dev -w @life/admin",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

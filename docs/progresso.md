@@ -435,3 +435,16 @@ O plano completo está em [plano-de-desenvolvimento.md](plano-de-desenvolvimento
 - Mudou de fase? Atualize o bloco "Onde estamos agora".
 - Decisão que vale para sempre (tecnologia, produto, regra) vai para [decisoes.md](decisoes.md), não aqui.
 - Ideia nova fora do escopo vai para a seção 12 do plano (Pedidos de mudança).
+
+## 28/12/2026 — Fase 6.5 concluída: a gestão mora dentro do app
+
+- **F6.5.6 · As sete listas** (`c08daed`): práticas, trilhas, cursos, receitas, orientações, alunos e cozinha viram cartão no celular e voltam a tabela a partir de 1024px. Nasceu `gestao/carregamento.ts` com o `usarLista`, porque página de pilha Ionic fica montada e precisa recarregar no `onIonViewWillEnter`.
+- **F6.5.7 · Fila de revisão** (`96cad4d`): aprovar e devolver pelo celular (ADM-06). O professor abre a fila e vê os itens, só sem os botões — o painel antigo mostrava os dois para qualquer um e deixava a API recusar depois do toque.
+- **F6.5.8 · Ficha da prática** (`65da772`): ADM-02 e ADM-03. As quatro marcas sensíveis nascem **sem resposta** e salvar exige respondê-las: no painel eram caixas desmarcadas, e uma invertida que ninguém lembrou de marcar virava prática sem invertida — o SEG-001 depende dessa marca. A demanda cardiovascular ficou em escala de 0 a 3, não sim/não, porque o SEG-010 bloqueia cirurgia recente já no nível 2.
+- **F6.5.9 · Fichas de trilha e de curso** (`f2be6d8`): ADM-05. A ordem das aulas muda por botão, não por arrastar — no celular o gesto de arrastar disputa com o de rolar. A trilha também deixou de poder ser pré-requisito de si mesma.
+- **F6.5.10 · Fichas de receita e de orientação** (`4883175`): COZ-01 e COZ-02. A lista de alérgenos virou resposta: existe "não tem nenhum destes", e sem resposta a receita não vai à revisão. Nutrição e visão ayurvédica em campos separados, e o mesmo para a leitura tradicional e a fisiológica da orientação.
+- **F6.5.11 · Métricas** (`5660868`): as oito métricas, um cartão por métrica, com o piso de agregação intacto (ADM-09) — recorte com menos de 5 alunos mostra o recado, e nenhum número.
+- **F6.5.12 · Pesos e taxonomia** (`254d382`): nasceu `rotaBloqueada`, e o guard do roteador passa a desviar quem não é admin de `/gestao/motor` — esconder o atalho no menu não bastava (ADM-08). A Cozinha ganhou criar, renomear, reordenar e desativar; apagar termo em uso mostra o que a API diz, com o número de receitas (COZ-04).
+- **F6.5.13 · O painel deixa de existir**: `apps/admin` apagado, `package.json` sem o workspace e sem `dev:admin`, seções 4.1, 4.2, F7.5 e a tabela de papéis reescritas.
+- **Os seis critérios de saída foram percorridos no navegador, em 390×844, antes de apagar**: a professora `ana@life.local` criou a prática "Hatha suave da manhã" e mandou à revisão; um master aprovou uma e devolveu outra pela fila; o Modo Aluno e a volta à gestão funcionam sem sair da conta; o master foi desviado ao digitar `/gestao/motor`; a lista de alunos não mostra dado de saúde; e a paleta é conferida por teste a cada rodada.
+- **Um defeito achado nessa passada**: a ficha da prática mandava `professor: ''` para a API, que exige 2 letras quando o campo vem — a prática inteira era recusada por um campo que ninguém preencheu. Consertado com teste que falhou antes.

@@ -38,7 +38,6 @@ Copie os arquivos de exemplo de variáveis de ambiente:
 ```bash
 cp apps/api/.env.example apps/api/.env
 cp apps/app/.env.example apps/app/.env
-cp apps/admin/.env.example apps/admin/.env
 ```
 
 ## Rodar
@@ -46,8 +45,7 @@ cp apps/admin/.env.example apps/admin/.env
 | Comando | O que faz | Endereço |
 |---|---|---|
 | `npm run dev:api` | API em modo desenvolvimento | http://localhost:3100/health |
-| `npm run dev:app` | App dos alunos no navegador | http://localhost:5173 |
-| `npm run dev:admin` | Painel | http://localhost:5174 |
+| `npm run dev:app` | App, para aluno e equipe, no navegador | http://localhost:5173 |
 | `npm run db:up` / `npm run db:down` | Liga / desliga o banco | `localhost:5433` |
 
 As portas 3100 (API) e 5433 (banco) foram escolhidas para não conflitar com outros projetos que usam 3000 e 5432.

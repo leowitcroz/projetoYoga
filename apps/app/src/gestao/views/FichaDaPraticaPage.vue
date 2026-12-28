@@ -544,10 +544,19 @@ function paraEnvio(): FichaDaPratica {
   copia.seguranca.revisadoParaGestacao = respostas.gestacao ?? false;
   copia.seguranca.demandaCardiovascular = respostas.demandaAlta ?? 0;
 
-  if (professor.value) copia.professor = professor.value;
-  if (capaUrl.value) copia.capaUrl = capaUrl.value;
-  if (videoUrl.value) copia.videoUrl = videoUrl.value;
-  if (trilhaId.value) copia.trilhaId = trilhaId.value;
+  // Ausente e vazio não são a mesma coisa para a API: o DTO exige 2 letras
+  // quando o campo vem, então mandar "" recusa a prática inteira por um campo
+  // que a pessoa nem preencheu. A ficha em branco traz `professor: ''`, por
+  // isso não basta só atribuir quando há valor: é preciso tirar quando não há.
+  for (const [campo, valor] of [
+    ['professor', professor.value],
+    ['capaUrl', capaUrl.value],
+    ['videoUrl', videoUrl.value],
+    ['trilhaId', trilhaId.value],
+  ] as const) {
+    if (valor.trim()) copia[campo] = valor.trim();
+    else delete copia[campo];
+  }
 
   // Lista vazia e campo ausente são a mesma coisa aqui: prática sem estrutura
   // descrita. Mandar [] faria a API gravar um array vazio sem motivo.

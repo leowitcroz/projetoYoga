@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
  * Os serviços da gestão (F6.5.3).
  *
  * O valor destes testes não é a regra de negócio — ela não mudou. É provar
- * que a migração do `apps/admin` não trocou um caminho de API nem um verbo
+ * que a migração do painel separado não trocou um caminho de API nem um verbo
  * HTTP pelo caminho, e que quem fala com a rede agora é o `api.ts` do app,
  * que renova a sessão. O painel antigo não renovava: um 401 no meio de uma
  * ficha de 800 linhas punha o professor para fora.

@@ -7,7 +7,7 @@ Registro das decisões tomadas. Atualize sempre que algo mudar.
 | Parte | Escolha |
 |---|---|
 | App celular + site do usuário | Vue 3 + Ionic + Capacitor (`apps/app`) |
-| Painel de professores/admin | Vue 3 + PrimeVue (`apps/admin`) |
+| Painel de professores/admin | Vue 3 + PrimeVue (`apps/admin`) — **apagado em 28/12/2026**: a gestão passou para dentro do `apps/app`, em `/gestao` (Fase 6.5). O PrimeVue nunca chegou a ser usado |
 | API | NestJS + PostgreSQL (`apps/api`) |
 | Motor de recomendação | TypeScript puro com testes (`packages/motor`), casos T01–T03 da matriz como critérios de aceite |
 | Vídeo e áudio | Serviço de streaming externo (Bunny, Mux ou Cloudflare), a definir |

@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
  * próxima tela de fora no dia em que ela nascesse — então este teste lê o
  * diretório inteiro.
  *
- * Foi assim que a paleta do `apps/admin` divergiu sem ninguém notar: o
+ * Foi assim que a paleta do painel separado divergiu sem ninguém notar: o
  * `style.css` dele ainda afirma em comentário que "a paleta é a mesma do
  * app", e o fundo era `#f2f7f9` contra `#f7f4ee`, o verde `#35705f` contra
  * `#4a6250`. Comentário não é teste.

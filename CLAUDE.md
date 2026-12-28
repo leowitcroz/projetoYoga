@@ -20,7 +20,7 @@ App de Yoga, Ayurveda, Ciência e Filosofia (celular + web) com motor de recomen
 
 ## Regras técnicas
 
-- Stack: Vue 3 + Ionic + Capacitor (`apps/app`), Vue 3 + PrimeVue (`apps/admin`), NestJS + Prisma + PostgreSQL (`apps/api`), motor em TypeScript puro (`packages/motor`).
+- Stack: Vue 3 + Ionic + Capacitor (`apps/app`, para aluno e equipe: a gestão fica em `/gestao`), NestJS + Prisma + PostgreSQL (`apps/api`), motor em TypeScript puro (`packages/motor`).
 - `packages/motor` não importa framework, banco nem HTTP. É determinístico.
 - Dados de saúde nunca aparecem em logs nem em endpoints do painel.
 - Textos do app em português, seguindo as regras de linguagem (seção 9 do plano).

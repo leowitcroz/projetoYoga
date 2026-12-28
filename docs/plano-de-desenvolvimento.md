@@ -51,7 +51,7 @@ Validar o valor da personalização: mostrar que recomendar a prática certa par
 - Feedback pós-prática e histórico de uso.
 - Aprendizado gradual do sistema (APR-001 a APR-008).
 - Painel de professores: catálogo, fichas, tags, trilhas, receitas e **aprovação pelo professor master**.
-- Painel admin: pesos e regras do motor (versionados), papéis e métricas agregadas.
+- Área de gestão, dentro do app: pesos e regras do motor (versionados), papéis e métricas agregadas.
 - Lembretes locais de prática.
 - Privacidade (LGPD): consentimentos, exportar dados, apagar dados de saúde, excluir conta.
 - Plataformas: **web** (navegador), **Android** e **iOS**, a partir do mesmo código.
@@ -84,11 +84,11 @@ Validar o valor da personalização: mostrar que recomendar a prática certa par
 | Papel | Onde | O que pode |
 |---|---|---|
 | **Aluno** | App | Usar o app. Único que vê os próprios dados de saúde |
-| **Professor** | Painel | Criar e catalogar os próprios conteúdos, definir trilhas, enviar para revisão, ver métricas agregadas dos próprios conteúdos |
-| **Professor master** | Painel | Tudo do professor + aprovar ou devolver conteúdos de qualquer professor. Hoje: Marcos Crozetta |
-| **Admin** | Painel | Gerenciar usuários e papéis, pesos e regras do motor, métricas gerais |
+| **Professor** | App, área de gestão | Criar e catalogar os próprios conteúdos, definir trilhas, enviar para revisão, ver métricas agregadas dos próprios conteúdos |
+| **Professor master** | App, área de gestão | Tudo do professor + aprovar ou devolver conteúdos de qualquer professor. Hoje: Marcos Crozetta |
+| **Admin** | App, área de gestão | Gerenciar usuários e papéis, pesos e regras do motor, métricas gerais |
 
-**Regra de privacidade:** nenhum papel do painel vê dados de saúde individuais de alunos.
+**Regra de privacidade:** nenhum papel da equipe vê dados de saúde individuais de alunos.
 
 ---
 
@@ -99,8 +99,7 @@ Validar o valor da personalização: mostrar que recomendar a prática certa par
 ```
 projetoYoga/
 ├── apps/
-│   ├── app/        Vue 3 + Ionic + Capacitor → web, Android, iOS (alunos)
-│   ├── admin/      Painel de professores (sai na Fase 6.5, migrando para app/)
+│   ├── app/        Vue 3 + Ionic + Capacitor → web, Android, iOS (alunos e equipe)
 │   └── api/        NestJS + Prisma + PostgreSQL
 ├── packages/
 │   ├── motor/      Motor LIFE em TypeScript puro, sem dependências de framework
@@ -114,8 +113,7 @@ projetoYoga/
 | Camada | Escolha | Observação |
 |---|---|---|
 | Linguagem | TypeScript 6.0 em tudo | O typescript-eslint ainda não suporta o TypeScript 7 |
-| App | Vue 3 (`<script setup>`), Ionic Vue, Capacitor, Pinia, Vue Router | |
-| Painel | Vue 3 (sem PrimeVue, que nunca foi usado) | **Migra para dentro do app na Fase 6.5**, com componentes Ionic e a paleta `--life-*` |
+| App | Vue 3 (`<script setup>`), Ionic Vue, Capacitor, Pinia, Vue Router | Atende aluno e equipe: a gestão vive em `/gestao`, fora das abas, com os mesmos componentes e a paleta `--life-*` (Fase 6.5) |
 | API | NestJS 12 (ESM), Prisma 7, PostgreSQL 16 | Prisma gera o cliente em `apps/api/src/generated/prisma`; API na porta 3100 |
 | Autenticação | JWT (access curto + refresh), senha com argon2 | |
 | Motor | `packages/motor`, função pura | Recebe dados + configuração e devolve o resultado |
@@ -351,7 +349,7 @@ Pipeline conforme a aba 08 da Matriz.
 | **4 · App núcleo** | Cadastro, onboarding, check-in, Hoje, Praticar e players | 2 | 3 | Não iniciada |
 | **5 · App completo** | Aprender, Ayurveda, Cozinha, Eu, lembretes, privacidade, web desktop | 3 e 4 | — | Não iniciada |
 | **6 · Aprendizado e métricas** | O sistema aprende com o uso; métricas no painel | 4 | 5 | Não iniciada |
-| **6.5 · Unificação da Gestão no App** | O painel passa para dentro do app, mobile-first; `apps/admin` deixa de existir | 6 | — | Em andamento |
+| **6.5 · Unificação da Gestão no App** | O painel passa para dentro do app, mobile-first; `apps/admin` deixa de existir | 6 | — | **Concluída** |
 | **7 · Beta fechado** | Produção, lojas em teste fechado, usuários reais | 5, 6 e 6.5 | — | Não iniciada |
 
 ---
@@ -683,34 +681,34 @@ menção a PrimeVue removida da seção 4.2.
 
 *Etapa 1 — Login único*
 
-- [ ] **F6.5.1** A recusa `ContaDeEquipe` sai do app: quem tem papel diferente de `ALUNO` entra e é levado a `/gestao`. ADM-01 passa a significar "área de gestão", não "painel separado".
-- [ ] **F6.5.2** Alternar entre Área do Professor e Modo Aluno, com a escolha guardada no aparelho; o Modo Aluno usa o onboarding de verdade, sem dados de demonstração.
+- [x] **F6.5.1** A recusa `ContaDeEquipe` sai do app: quem tem papel diferente de `ALUNO` entra e é levado a `/gestao`. ADM-01 passa a significar "área de gestão", não "painel separado".
+- [x] **F6.5.2** Alternar entre Área do Professor e Modo Aluno, com a escolha guardada no aparelho; o Modo Aluno usa o onboarding de verdade, sem dados de demonstração.
 
 *Etapa 2 — Camada de serviços*
 
-- [ ] **F6.5.3** Os serviços do painel passam para o app sobre o `api.ts` dele, ganhando renovação de token e sessão no cofre.
+- [x] **F6.5.3** Os serviços do painel passam para o app sobre o `api.ts` dele, ganhando renovação de token e sessão no cofre.
 
 *Etapa 3 — Identidade visual*
 
-- [ ] **F6.5.4** Os tokens próprios do painel (`--azul`, `--fundo`, `--texto`) morrem; a gestão usa `--life-*` e a tipografia do app.
-- [ ] **F6.5.5** Componentes Ionic de gestão (campo, seção de formulário, cartão de lista, cabeçalho) sobre a identidade do app.
+- [x] **F6.5.4** Os tokens próprios do painel (`--azul`, `--fundo`, `--texto`) morrem; a gestão usa `--life-*` e a tipografia do app.
+- [x] **F6.5.5** Componentes Ionic de gestão (campo, seção de formulário, cartão de lista, cabeçalho) sobre a identidade do app.
 
 *Etapa 4 — Listas e fila*
 
-- [ ] **F6.5.6** As sete listas viram cartões no celular e voltam a tabela a partir de 1024px: práticas, trilhas, cursos, receitas, orientações, alunos e cozinha.
-- [ ] **F6.5.7** Fila de revisão com aprovar e devolver pelo celular: ADM-06.
+- [x] **F6.5.6** As sete listas viram cartões no celular e voltam a tabela a partir de 1024px: práticas, trilhas, cursos, receitas, orientações, alunos e cozinha.
+- [x] **F6.5.7** Fila de revisão com aprovar e devolver pelo celular: ADM-06.
 
 *Etapa 5 — Fichas*
 
-- [ ] **F6.5.8** Ficha da prática no celular, com a estrutura em blocos e as tags de segurança: ADM-02, ADM-03.
-- [ ] **F6.5.9** Fichas de trilha e de curso: ADM-05.
-- [ ] **F6.5.10** Fichas de receita e de orientação ayurvédica: ADM-07.
+- [x] **F6.5.8** Ficha da prática no celular, com a estrutura em blocos e as tags de segurança: ADM-02, ADM-03.
+- [x] **F6.5.9** Fichas de trilha e de curso: ADM-05.
+- [x] **F6.5.10** Fichas de receita e de orientação ayurvédica: ADM-07.
 
 *Etapa 6 — Métricas, configuração e desligamento*
 
-- [ ] **F6.5.11** Métricas no app, com o piso de agregação intacto: ADM-09.
-- [ ] **F6.5.12** Editor de pesos e taxonomia da Cozinha: ADM-08, COZ-04.
-- [ ] **F6.5.13** `apps/admin` é apagado num commit só; seções 4.1 e 4.2 reescritas (sai o terceiro app, sai a menção a PrimeVue); F7.5 passa a falar de um endereço, não dois.
+- [x] **F6.5.11** Métricas no app, com o piso de agregação intacto: ADM-09.
+- [x] **F6.5.12** Editor de pesos e taxonomia da Cozinha: ADM-08, COZ-04.
+- [x] **F6.5.13** `apps/admin` é apagado num commit só; seções 4.1 e 4.2 reescritas (sai o terceiro app, sai a menção a PrimeVue); F7.5 passa a falar de um endereço, não dois.
 
 **Entregáveis:** área de gestão dentro do app, utilizável no celular; um app a
 menos no repositório.
@@ -748,7 +746,7 @@ não de função.
 
 *Produção*
 - [ ] **F7.4** Hospedagem da API e do banco, com backup diário (P-04).
-- [ ] **F7.5** Publicar o app web e o painel com domínio próprio e HTTPS.
+- [ ] **F7.5** Publicar o app web com domínio próprio e HTTPS. É **um** endereço: a gestão vive dentro dele, em `/gestao` (Fase 6.5).
 - [ ] **F7.6** Provedor de e-mail real para verificação e recuperação de senha.
 - [ ] **F7.7** Monitoramento de erros, com remoção de dados de saúde dos relatórios.
 - [ ] **F7.8** Revisão de segurança: dependências, limites de tentativa, permissões por papel, segredos fora do código.
@@ -866,6 +864,7 @@ Toda ideia nova entra aqui antes de virar código.
 
 | Versão | Data | Mudança |
 |---|---|---|
+| 4.1 | 28/12/2026 | **Fase 6.5 concluída.** A gestão inteira vive em `/gestao`, dentro do `apps/app`: login único, sete listas em cartão, fila de revisão, as cinco fichas, métricas, pesos do motor e taxonomia da Cozinha — tudo pelo celular. `apps/admin` apagado; a seção 4.1 perde o terceiro app, a 4.2 perde a linha do painel (e a menção a PrimeVue), a tabela de papéis passa a dizer "App, área de gestão", e o F7.5 passa a falar de **um** endereço. Três coisas que a migração consertou de passagem: o ADM-03 passa a exigir resposta nas quatro marcas sensíveis em vez de assumir "não" (o padrão silencioso era o próprio risco do SEG-001), o COZ-01 ganha a resposta "não tem nenhum destes" — lista vazia era ambígua para o filtro de alérgenos —, e o ADM-08 passa a desviar quem não é admin **na rota**, não só no menu |
 | 4.0 | 27/12/2026 | **Fase 6.5 · Unificação da Gestão no App**: o painel separado (`apps/admin`) passa para dentro do `apps/app`, mobile-first, com login único, área em `/gestao` fora das abas, componentes Ionic e a paleta `--life-*`. Treze tarefas em seis etapas; `apps/admin` é apagado na última. As seções 4.1 e 4.2 passam a dizer isso, e a menção a PrimeVue sai (seção 12) |
 | 3.9 | 24/12/2026 | Passada de conserto da revisão final da Fase 4: HOME-05 e CHK-02 passam a acontecer de verdade na Home (`onIonViewWillEnter`), o token legado migra para o cofre, o motor passa a receber o **dia do aparelho** e a semente do HOME-06, o evento `CONCLUIDA` vira idempotente, e a aba Ayurveda adota a etapa 8 do motor — **fecha a decisão B** (seção 12). Três e2e do HOME-04 deixam de passar vazios e a suíte deixa de esconder worker morto (seção 12) |
 | 3.8 | 24/12/2026 | Fase 4 concluída, menos o que depende de aparelho e do provedor de vídeo. As etapas 7, 8 e 9 e a jornada do motor ganham chamador (F4.8); `descoberta` e `jaPraticouHoje` entram no `ResultadoDia` (HOME-05, HOME-06); feedback pós-prática e os cinco tipos de evento (F4.13); resumo do perfil e retomada do onboarding (ONB-07, ONB-08); **consentimento de saúde em tela própria, que não existia** (ONB-03); escala por área corrigida (ONB-02); token em cofre do sistema (F4.3). O segundo `F4.14` vira **F4.16** (seção 12) |

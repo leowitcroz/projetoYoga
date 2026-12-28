@@ -203,6 +203,28 @@ describe('a ficha da prática', () => {
     });
   });
 
+  /*
+   * Os campos de texto opcionais nascem como string vazia na ficha em branco,
+   * e o DTO da API exige 2 caracteres quando o campo vem. Mandar "" é mandar
+   * um campo inválido: a prática inteira é recusada por um campo que a pessoa
+   * nem preencheu.
+   */
+  it('campo de texto vazio não vai para a API', async () => {
+    const tela = await montar();
+    await preencherOMinimo(tela);
+
+    await tela.get('[data-salvar]').trigger('click');
+    await flushPromises();
+
+    const [ficha] = criarConteudo.mock.calls.at(0) ?? [];
+    for (const campo of ['professor', 'capaUrl', 'videoUrl', 'trilhaId']) {
+      expect({ campo, valor: (ficha as Record<string, unknown>)[campo] }).toEqual({
+        campo,
+        valor: undefined,
+      });
+    }
+  });
+
   // Review Focus: a API responde 403 na prática de outro professor.
   it('diz em português quando a prática é de outro professor', async () => {
     buscarConteudo.mockRejectedValue(new ErroDaApi(403, 'Forbidden'));
