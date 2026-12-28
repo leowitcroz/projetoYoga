@@ -267,7 +267,11 @@ describe('a taxonomia da Cozinha', () => {
     await tela.get('[data-acrescentar]').trigger('click');
     await flushPromises();
 
-    expect(criarTermo).toHaveBeenCalledWith('categorias', { nome: 'Lanche da tarde' });
+    // A ordem que vai junto é assunto do teste "entra depois do último".
+    expect(criarTermo).toHaveBeenCalledWith(
+      'categorias',
+      expect.objectContaining({ nome: 'Lanche da tarde' }),
+    );
   });
 
   it('não acrescenta termo sem nome', async () => {
@@ -309,6 +313,62 @@ describe('a taxonomia da Cozinha', () => {
     await flushPromises();
 
     expect(atualizarTermo).toHaveBeenCalledWith('categorias', 'c1', { ativo: false });
+  });
+
+  /*
+   * Reordenar são dois PATCH, e o primeiro já foi aplicado quando o segundo
+   * falha: os dois termos ficam com a mesma ordem no servidor. Se a tela não
+   * recarregar, ela segue mostrando uma ordem que o banco não tem, e quem
+   * reordenou não fica sabendo.
+   */
+  it('reordenar que falha no meio recarrega a lista do servidor', async () => {
+    atualizarTermo.mockResolvedValueOnce(TERMOS[1]).mockRejectedValueOnce(new Error('sem rede'));
+
+    const tela = await montarCozinha();
+    const chamadasAntes = listarTermos.mock.calls.length;
+    await tela.get('[data-termo="c2"] [data-subir]').trigger('click');
+    await flushPromises();
+
+    expect(listarTermos.mock.calls.length).toBeGreaterThan(chamadasAntes);
+    expect(tela.get('.gestao-erro').text()).toContain('sem rede');
+  });
+
+  /*
+   * O termo novo entra no fim, não na frente. O schema tem `ordem Int
+   * @default(0)`: sem mandar a ordem, o filtro novo aparece antes de todos no
+   * app do aluno — e dois termos criados seguidos ficam ambos em 0, o que faz
+   * as setas de reordenar trocarem 0 por 0 e não fazerem nada.
+   */
+  it('o termo novo entra depois do último, não na frente', async () => {
+    const tela = await montarCozinha();
+
+    await tela.get('[data-campo="novo-termo"] input').setValue('Lanche da tarde');
+    await tela.get('[data-acrescentar]').trigger('click');
+    await flushPromises();
+
+    expect(criarTermo).toHaveBeenCalledWith('categorias', {
+      nome: 'Lanche da tarde',
+      ordem: 3,
+    });
+  });
+
+  /*
+   * O ícone é o que distingue um chip do outro na aba Cozinha do aluno. O
+   * painel apagado tinha o seletor; sem ele aqui, toda categoria criada daqui
+   * em diante cai no mesmo fallback de folha e não há onde trocar.
+   */
+  it('dá para escolher o ícone de um termo', async () => {
+    const tela = await montarCozinha();
+
+    await tela.get('[data-termo="c1"] [data-renomear]').trigger('click');
+    await tela.get('[data-campo="icone"] select').setValue('cafe-outline');
+    await tela.get('[data-confirmar-renomeio]').trigger('click');
+    await flushPromises();
+
+    expect(atualizarTermo).toHaveBeenCalledWith('categorias', 'c1', {
+      nome: 'Café da manhã',
+      icone: 'cafe-outline',
+    });
   });
 
   // COZ-04: apagar termo em uso é recusado, não avisado.

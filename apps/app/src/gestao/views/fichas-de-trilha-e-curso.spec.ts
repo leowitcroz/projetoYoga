@@ -299,6 +299,54 @@ describe('a ficha do curso', () => {
     expect(enviarCursoParaRevisao).toHaveBeenCalledWith('c1');
   });
 
+  /*
+   * As outras três fichas com fluxo de aprovação salvam antes de enviar. Sem
+   * isso, a professora que corrige o que o master pediu e toca direto em
+   * "Enviar para revisão" manda de volta exatamente o texto devolvido — a
+   * correção fica no celular dela, e os dois botões ficam lado a lado.
+   */
+  it('enviar à revisão salva a ficha antes', async () => {
+    buscarCurso.mockResolvedValue({
+      titulo: 'Fisiologia do movimento',
+      tema: 'fisiologia',
+      nivel: 2,
+      status: 'DEVOLVIDO',
+      comentarioRevisao: 'Reescreva o título da aula 1.',
+      aulas: [{ id: 'au1', titulo: 'O diafragma', tipo: 'video', duracaoMin: 12 }],
+    });
+
+    const tela = await montarCurso('c1');
+    await tela.get('[data-aula] [data-campo="aula-titulo"] input').setValue('Como o diafragma age');
+    await tela.get('[data-enviar]').trigger('click');
+    await flushPromises();
+
+    expect(atualizarCurso).toHaveBeenCalledWith(
+      'c1',
+      expect.objectContaining({
+        aulas: [expect.objectContaining({ titulo: 'Como o diafragma age' })],
+      }),
+    );
+    expect(enviarCursoParaRevisao).toHaveBeenCalledWith('c1');
+  });
+
+  it('o curso com texto que promete resultado não vai à revisão', async () => {
+    buscarCurso.mockResolvedValue({
+      titulo: 'Fisiologia do movimento',
+      tema: 'fisiologia',
+      nivel: 2,
+      status: 'RASCUNHO',
+      aulas: [{ id: 'au1', titulo: 'O diafragma', tipo: 'video', duracaoMin: 12 }],
+    });
+
+    const tela = await montarCurso('c1');
+    await tela.get('[data-campo="titulo"] input').setValue('Yoga que cura a ansiedade');
+    await tela.get('[data-enviar]').trigger('click');
+    await flushPromises();
+
+    expect(enviarCursoParaRevisao).not.toHaveBeenCalled();
+    expect(tela.get('[data-erro]').text()).toContain('cura');
+  });
+
   it('a aula de leitura não manda vídeo para a API', async () => {
     const tela = await montarCurso();
     await tela.get('[data-campo="titulo"] input').setValue('Fisiologia do movimento');

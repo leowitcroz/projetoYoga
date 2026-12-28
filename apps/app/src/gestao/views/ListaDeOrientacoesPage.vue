@@ -39,6 +39,7 @@ const RAIZ = '/gestao/orientacoes';
 const COLUNAS: ColunaDaLista[] = [
   { chave: 'titulo', rotulo: 'Orientação', principal: true },
   { chave: 'dosha', rotulo: 'Dosha' },
+  { chave: 'autor', rotulo: 'Autor' },
   { chave: 'situacao', rotulo: 'Situação' },
 ];
 
@@ -55,6 +56,7 @@ const linhas = computed(() =>
     id: orientacao.id,
     titulo: orientacao.titulo,
     dosha: nomeDoDosha(orientacao.dosha),
+    autor: orientacao.autor?.nome ?? 'Sem autor registrado',
     situacao: situacaoDoConteudo(
       NOME_DO_STATUS[orientacao.status],
       orientacao.comentarioRevisao,

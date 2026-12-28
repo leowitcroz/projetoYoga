@@ -40,6 +40,7 @@ const COLUNAS: ColunaDaLista[] = [
   { chave: 'titulo', rotulo: 'Curso', principal: true },
   { chave: 'tema', rotulo: 'Tema' },
   { chave: 'aulas', rotulo: 'Aulas' },
+  { chave: 'autor', rotulo: 'Autor' },
   { chave: 'situacao', rotulo: 'Situação' },
 ];
 
@@ -52,6 +53,7 @@ const linhas = computed(() =>
     titulo: curso.titulo,
     tema: `${curso.tema} · nível ${curso.nivel}`,
     aulas: curso.aulas,
+    autor: curso.autor?.nome ?? 'Sem autor registrado',
     situacao: situacaoDoConteudo(
       NOME_DO_STATUS[curso.status],
       curso.comentarioRevisao,

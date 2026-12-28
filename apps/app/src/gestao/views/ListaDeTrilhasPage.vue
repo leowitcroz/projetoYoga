@@ -38,6 +38,7 @@ const COLUNAS: ColunaDaLista[] = [
   { chave: 'nome', rotulo: 'Trilha', principal: true },
   { chave: 'aulas', rotulo: 'Aulas' },
   { chave: 'preRequisito', rotulo: 'Pré-requisito' },
+  { chave: 'autor', rotulo: 'Autor' },
   { chave: 'pendencias', rotulo: 'Pendências' },
 ];
 
@@ -50,6 +51,7 @@ const linhas = computed(() =>
     nome: trilha.nome,
     aulas: `${trilha.aulasCadastradas} de ${trilha.totalAulas}`,
     preRequisito: trilha.preRequisito?.nome ?? 'Abre sozinha',
+    autor: trilha.autor?.nome ?? 'Sem autor registrado',
     pendencias: trilha.problemas?.length ? trilha.problemas.join(' · ') : 'Nenhuma',
   })),
 );

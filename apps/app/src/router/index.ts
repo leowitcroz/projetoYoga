@@ -1,8 +1,9 @@
 import { createRouter, createWebHistory } from '@ionic/vue-router';
 import type { RouteRecordRaw } from 'vue-router';
 import TabsPage from '../views/TabsPage.vue';
+import { modo } from '@/servicos/modo';
 import { carregarSessaoSalva, estaLogado, sessao } from '@/servicos/sessao';
-import { rotaBloqueada, rotasDaGestao } from '@/gestao/rotas';
+import { destinoDaAbertura, rotaBloqueada, rotasDaGestao } from '@/gestao/rotas';
 
 // Abas vazias da Fase 0. As telas reais chegam nas Fases 4 e 5.
 
@@ -93,7 +94,11 @@ router.beforeEach(async (para) => {
   if (desvio) return desvio;
 
   // Quem já entrou não precisa ver de novo a tela de boas-vindas nem o login.
-  if ((para.path === '/' || para.path === '/login') && estaLogado()) return '/tabs/hoje';
+  // O destino depende do papel e do modo guardado: quem é da equipe reabre o
+  // app onde estava trabalhando, e não na Home do aluno.
+  if ((para.path === '/' || para.path === '/login') && estaLogado()) {
+    return destinoDaAbertura(sessao.value?.usuario.papel, modo.value);
+  }
 
   return true;
 });

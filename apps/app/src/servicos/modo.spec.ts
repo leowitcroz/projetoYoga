@@ -39,6 +39,24 @@ describe('modo de uso', () => {
     expect(modo.value).toBe('aluno');
   });
 
+  /*
+   * A escolha só é lembrada se alguém a ler na partida. `carregarModo` existia
+   * e não tinha chamador nenhum em produção: o `definirModo` escrevia numa
+   * chave que ninguém lia, e o teste acima passava porque chama a função à
+   * mão. Este aqui confere o chamador.
+   */
+  it('a partida do app lê o modo guardado', async () => {
+    const { readFile } = await import('node:fs/promises');
+    const { fileURLToPath } = await import('node:url');
+    const { dirname, join } = await import('node:path');
+
+    const main = await readFile(
+      join(dirname(fileURLToPath(import.meta.url)), '..', 'main.ts'),
+      'utf8',
+    );
+    expect(main).toContain('carregarModo');
+  });
+
   it('começa na gestão quando nunca houve escolha', async () => {
     const { __caixa } = (await import('./armazenamento.js')) as unknown as {
       __caixa: Map<string, unknown>;

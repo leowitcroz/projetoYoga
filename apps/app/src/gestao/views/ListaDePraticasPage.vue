@@ -39,6 +39,7 @@ const COLUNAS: ColunaDaLista[] = [
   { chave: 'titulo', rotulo: 'Prática', principal: true },
   { chave: 'modalidade', rotulo: 'Modalidade' },
   { chave: 'duracao', rotulo: 'Duração' },
+  { chave: 'autor', rotulo: 'Autor' },
   { chave: 'situacao', rotulo: 'Situação' },
 ];
 
@@ -51,6 +52,7 @@ const linhas = computed(() =>
     titulo: pratica.titulo,
     modalidade: pratica.modalidade,
     duracao: `${pratica.duracaoMin} min`,
+    autor: pratica.autor?.nome ?? 'Sem autor registrado',
     situacao: situacaoDoConteudo(NOME_DO_STATUS[pratica.status], pratica.comentarioRevisao),
   })),
 );

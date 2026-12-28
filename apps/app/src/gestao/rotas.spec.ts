@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  destinoDaAbertura,
   destinoDepoisDoLogin,
   podeAbrirGestao,
   podeAbrirPesos,
@@ -22,6 +23,31 @@ describe('a porta da gestão', () => {
         destino: '/gestao',
       });
     }
+  });
+
+  /*
+   * Reabrir o app não é entrar de novo. O guard mandava todo mundo para
+   * `/tabs/hoje` quando a rota inicial era `/` — regra de antes da fase, de
+   * quando conta de equipe nem entrava no app. A professora que fechasse e
+   * reabrisse caía na Home do aluno, provavelmente vazia porque ela não fez
+   * onboarding, e tinha de ir em Eu → Área do Professor toda vez.
+   */
+  it('quem é da equipe reabre o app na gestão', () => {
+    for (const papel of ['PROFESSOR', 'MASTER', 'ADMIN']) {
+      expect({ papel, destino: destinoDaAbertura(papel, 'gestao') }).toEqual({
+        papel,
+        destino: '/gestao',
+      });
+    }
+  });
+
+  it('quem escolheu o Modo Aluno reabre no app do aluno', () => {
+    expect(destinoDaAbertura('PROFESSOR', 'aluno')).toBe('/tabs/hoje');
+  });
+
+  it('o aluno reabre na aba Hoje, qualquer que seja o modo guardado', () => {
+    expect(destinoDaAbertura('ALUNO', 'gestao')).toBe('/tabs/hoje');
+    expect(destinoDaAbertura(undefined, 'gestao')).toBe('/tabs/hoje');
   });
 
   it('leva aluno para a aba Hoje', () => {

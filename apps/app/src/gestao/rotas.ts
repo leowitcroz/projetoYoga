@@ -73,6 +73,23 @@ export function rotaBloqueada(
   return null;
 }
 
+/**
+ * Para onde abrir o app quem já está logado.
+ *
+ * Reabrir não é entrar de novo: a pessoa da equipe que fechou o app no meio
+ * do trabalho volta para onde estava trabalhando. Antes, a rota inicial `/`
+ * mandava todo mundo para a Home do aluno — regra de quando conta de equipe
+ * nem entrava aqui —, e a professora que não fez onboarding caía numa Home
+ * sem nada e tinha de ir em Eu → Área do Professor a cada abertura.
+ *
+ * O modo vem de fora de propósito: quem o guarda é `servicos/modo.ts`, e este
+ * arquivo responde só perguntas de navegação.
+ */
+export function destinoDaAbertura(papel?: string, modo: 'gestao' | 'aluno' = 'gestao'): string {
+  if (!podeAbrirGestao(papel)) return '/tabs/hoje';
+  return modo === 'aluno' ? '/tabs/hoje' : '/gestao';
+}
+
 export function destinoDepoisDoLogin(papel?: string): string {
   return podeAbrirGestao(papel) ? '/gestao' : '/tabs/hoje';
 }

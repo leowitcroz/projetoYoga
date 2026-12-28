@@ -225,6 +225,72 @@ describe('a ficha da prática', () => {
     }
   });
 
+  /*
+   * A escala de objetivos e de caracteristicas e de 0 a 5, nao de 0 a 3: e o
+   * que o `CaracteristicasDto` aceita (`@Max(5)`) e o que o motor espera.
+   * Com teto 3, `score.ts` divide por 5 um valor que nunca passa de 3 — a
+   * pratica perfeita para o dia marca 60% do que ela vale — e o
+   * `DOMINANTE_A_PARTIR_DE = 4` do aprendizado nunca casa nada.
+   * As cargas e o ayurveda continuam de 0 a 3 (`@Max(3)`).
+   */
+  it('objetivo e caracteristica chegam a 5; carga e ayurveda param em 3', async () => {
+    const tela = await montar();
+    await preencherOMinimo(tela);
+
+    const niveis = (seletor: string) => tela.findAll(`${seletor} button`).length;
+    expect({
+      caracteristica: niveis('[data-dimensao="intensidade"]'),
+      objetivo: niveis('[data-objetivo="sono"]'),
+      carga: niveis('[data-carga="cargaLombar"]'),
+      ayurveda: niveis('[data-dosha="vata"]'),
+    }).toEqual({ caracteristica: 6, objetivo: 6, carga: 4, ayurveda: 4 });
+  });
+
+  it('o nivel 5 de uma caracteristica chega a API como 5', async () => {
+    const tela = await montar();
+    await preencherOMinimo(tela);
+
+    const ultimo = tela.findAll('[data-dimensao="intensidade"] button')[5];
+    if (!ultimo) throw new Error('a escala de intensidade nao tem o nivel 5');
+    await ultimo.trigger('click');
+    await tela.get('[data-salvar]').trigger('click');
+    await flushPromises();
+
+    const [ficha] = criarConteudo.mock.calls.at(0) ?? [];
+    expect((ficha as { caracteristicas: Record<string, number> }).caracteristicas.intensidade).toBe(
+      5,
+    );
+  });
+
+  /*
+   * O painel antigo gravava de 0 a 5. Abrir uma dessas pratica numa escala de
+   * quatro paradas nao marcava botao nenhum: a professora via a escala em
+   * branco, e qualquer toque rebaixava o 5 para no maximo 3, em silencio.
+   */
+  it('a pratica gravada com 5 abre com o 5 marcado', async () => {
+    buscarConteudo.mockResolvedValue({
+      titulo: 'Vinyasa forte',
+      modalidade: 'vinyasa',
+      area: 'asanas',
+      duracaoMin: 45,
+      nivelTecnico: 3,
+      demandaFisica: 3,
+      status: 'RASCUNHO',
+      seguranca: { invertida: true, retencaoRespiratoria: false, demandaCardiovascular: 2 },
+      objetivos: { forca: 5 },
+      caracteristicas: { intensidade: 5 },
+    });
+
+    const tela = await montar('p1');
+
+    const marcados = (seletor: string) =>
+      tela.findAll(`${seletor} button`).findIndex((botao) => botao.classes('escolhido'));
+    expect({
+      intensidade: marcados('[data-dimensao="intensidade"]'),
+      forca: marcados('[data-objetivo="forca"]'),
+    }).toEqual({ intensidade: 5, forca: 5 });
+  });
+
   // Review Focus: a API responde 403 na prática de outro professor.
   it('diz em português quando a prática é de outro professor', async () => {
     buscarConteudo.mockRejectedValue(new ErroDaApi(403, 'Forbidden'));

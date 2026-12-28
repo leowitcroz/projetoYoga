@@ -132,17 +132,18 @@
             SEG-007 baixa a prioridade dela para quem tem pressão alta. Por isso aqui não é sim ou
             não.
           </p>
-          <EscalaDeQuatro
+          <EscalaDeNiveis
             :model-value="respostas.demandaAlta ?? -1"
             rotulo="Demanda cardiovascular"
             @update:model-value="respostas.demandaAlta = $event"
           />
         </div>
 
-        <EscalaDeQuatro
+        <EscalaDeNiveis
           v-for="carga in CARGAS"
           :key="carga.valor"
           v-model="ficha.seguranca[carga.valor]"
+          :data-carga="carga.valor"
           :rotulo="carga.nome"
         />
 
@@ -166,10 +167,11 @@
         titulo="Para que serve"
         ajuda="Quanto esta prática entrega de cada objetivo. É o que faz ela aparecer para quem pediu aquilo."
       >
-        <EscalaDeQuatro
+        <EscalaDeNiveis
           v-for="objetivo in OBJETIVOS"
           :key="objetivo.valor"
           :model-value="ficha.objetivos[objetivo.valor] ?? 0"
+          :data-objetivo="objetivo.valor"
           :rotulo="objetivo.nome"
           :rotulos="QUANTO"
           @update:model-value="definirObjetivo(objetivo.valor, $event)"
@@ -177,22 +179,25 @@
       </SecaoDoFormulario>
 
       <SecaoDoFormulario titulo="Como ela é" ajuda="O que o motor cruza com o estado do dia.">
-        <EscalaDeQuatro
+        <EscalaDeNiveis
           v-for="dimensao in DIMENSOES"
           :key="dimensao.valor"
           v-model="ficha.caracteristicas[dimensao.valor]"
+          :data-dimensao="dimensao.valor"
           :rotulo="dimensao.nome"
           :rotulos="QUANTO"
         />
       </SecaoDoFormulario>
 
       <SecaoDoFormulario titulo="Ayurveda" ajuda="Para qual dosha esta prática puxa.">
-        <EscalaDeQuatro
+        <!-- Ayurveda é `@Max(3)`, como as cargas: aqui vale a escala de quatro. -->
+        <EscalaDeNiveis
           v-for="dosha in DOSHAS"
           :key="dosha.valor"
           :model-value="ficha.ayurveda?.[dosha.valor] ?? 0"
+          :data-dosha="dosha.valor"
           :rotulo="dosha.nome"
-          :rotulos="QUANTO"
+          :rotulos="QUANTO_ATE_TRES"
           @update:model-value="definirAyurveda(dosha.valor, $event)"
         />
       </SecaoDoFormulario>
@@ -262,7 +267,7 @@ import { computed, onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 
 import CampoDeTexto from '../componentes/CampoDeTexto.vue';
-import EscalaDeQuatro from '../componentes/EscalaDeQuatro.vue';
+import EscalaDeNiveis from '../componentes/EscalaDeNiveis.vue';
 import MolduraDaGestao from '../componentes/MolduraDaGestao.vue';
 import SecaoDoFormulario from '../componentes/SecaoDoFormulario.vue';
 import {
@@ -395,13 +400,24 @@ const CARGAS: { valor: Carga; nome: string }[] = [
   { valor: 'mudancaRapidaPosicao', nome: 'Mudanças rápidas de posição' },
 ];
 
+/** Os quatro níveis do ayurveda (0 a 3), que é `@Max(3)` na API. */
+const QUANTO_ATE_TRES = ['Nada', 'Pouco', 'Médio', 'Muito'];
+
 const DOSHAS = [
   { valor: 'vata', nome: 'Vata' },
   { valor: 'pitta', nome: 'Pitta' },
   { valor: 'kapha', nome: 'Kapha' },
 ];
 
-const QUANTO = ['Nada', 'Pouco', 'Médio', 'Muito'];
+/**
+ * Os seis níveis de objetivo e de característica (0 a 5).
+ *
+ * Não são quatro: o `CaracteristicasDto` aceita `@Max(5)` e o motor conta com
+ * esse teto. Com quatro paradas, o máximo da tela valia 3 de 5 — a prática
+ * perfeita para o dia marcava 60% do que vale (`score.ts` divide por 5), e
+ * nenhuma prática nova chegava ao `DOMINANTE_A_PARTIR_DE = 4` do aprendizado.
+ */
+const QUANTO = ['Nada', 'Quase nada', 'Pouco', 'Médio', 'Bastante', 'Muito'];
 
 /** As três perguntas de sim ou não que o ADM-03 exige. */
 const MARCAS = [

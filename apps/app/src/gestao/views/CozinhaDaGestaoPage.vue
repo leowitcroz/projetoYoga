@@ -99,6 +99,18 @@
               este filtro deixa de abrir.
             </p>
             <CampoDeTexto v-model="nomeRenomeado" data-campo="renomeio" rotulo="Nome novo" />
+
+            <div class="gestao-campo-grupo" data-campo="icone">
+              <label class="gestao-rotulo" :for="`icone-${termo.id}`">Ícone</label>
+              <select :id="`icone-${termo.id}`" v-model="iconeEscolhido" class="gestao-campo">
+                <option value="">Folha (o padrão)</option>
+                <option v-for="nome in ICONES" :key="nome" :value="nome">{{ nome }}</option>
+              </select>
+              <p class="aviso">
+                É o desenho que aparece no chip do filtro, na aba Cozinha. Sem escolher, todos os
+                termos ficam com a mesma folha.
+              </p>
+            </div>
             <ion-button
               size="small"
               data-confirmar-renomeio
@@ -142,6 +154,7 @@ import CampoDeTexto from '../componentes/CampoDeTexto.vue';
 import MolduraDaGestao from '../componentes/MolduraDaGestao.vue';
 import { usarLista } from '../carregamento';
 import {
+  ICONES,
   atualizarTermo,
   criarTermo,
   listarTermos,
@@ -195,6 +208,7 @@ const grupoAtual = computed(() => GRUPOS.find((opcao) => opcao.tipo === aba.valu
 
 const nomeNovo = ref('');
 const nomeRenomeado = ref('');
+const iconeEscolhido = ref('');
 const renomeando = ref('');
 const removendo = ref('');
 const trabalhando = ref(false);
@@ -207,10 +221,14 @@ async function tentar(acao: () => Promise<unknown>): Promise<void> {
   falha.value = '';
   try {
     await acao();
-    await recarregar();
   } catch (problema) {
     falha.value = problema instanceof Error ? problema.message : 'Não foi possível fazer isso';
   } finally {
+    // Recarrega mesmo quando falhou: `trocarOrdem` manda dois PATCH, e se o
+    // segundo cair o primeiro já foi aplicado. Sem este recarregamento a tela
+    // segue mostrando uma ordem que o banco não tem, e quem reordenou não
+    // descobre.
+    await recarregar();
     trabalhando.value = false;
   }
 }
@@ -222,24 +240,44 @@ async function acrescentar(): Promise<void> {
     return;
   }
 
-  await tentar(() => criarTermo(aba.value, { nome }));
+  // A ordem vai junto. O schema tem `ordem Int @default(0)`: sem ela, o termo
+  // novo aparece na frente de todos no filtro do aluno, e dois criados
+  // seguidos ficam ambos em 0 — aí as setas trocam 0 por 0 e não fazem nada.
+  await tentar(() => criarTermo(aba.value, { nome, ordem: proximaOrdem() }));
   nomeNovo.value = '';
+}
+
+/** Depois do último: o maior `ordem` que existe, mais um. */
+function proximaOrdem(): number {
+  return itens.value.reduce((maior, termo) => Math.max(maior, termo.ordem), 0) + 1;
 }
 
 function abrirRenomeio(termo: TermoDaCozinha): void {
   renomeando.value = termo.id;
   removendo.value = '';
   nomeRenomeado.value = termo.nome;
+  iconeEscolhido.value = termo.icone ?? '';
 }
 
 async function renomear(termo: TermoDaCozinha): Promise<void> {
   const nome = nomeRenomeado.value.trim();
-  if (!nome || nome === termo.nome) {
+  const icone = iconeEscolhido.value;
+  const mudouNome = Boolean(nome) && nome !== termo.nome;
+  const mudouIcone = icone !== (termo.icone ?? '');
+
+  if (!mudouNome && !mudouIcone) {
     renomeando.value = '';
     return;
   }
 
-  await tentar(() => atualizarTermo(aba.value, termo.id, { nome }));
+  // Manda só o que mudou. O PATCH aceita campos soltos, e enviar o nome igual
+  // de volta faria a API recalcular o endereço do filtro sem necessidade.
+  const mudancas: { nome?: string; icone?: string } = {};
+  if (mudouNome) mudancas.nome = nome;
+  else if (mudouIcone) mudancas.nome = termo.nome;
+  if (mudouIcone) mudancas.icone = icone;
+
+  await tentar(() => atualizarTermo(aba.value, termo.id, mudancas));
   renomeando.value = '';
 }
 

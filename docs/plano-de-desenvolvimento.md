@@ -305,7 +305,7 @@ Pipeline conforme a aba 08 da Matriz.
 
 | ID | Requisito | Critérios de aceite |
 |---|---|---|
-| ADM-01 | Login do painel | Somente professor, master e admin |
+| ADM-01 | Entrada na área de gestão | Somente professor, master e admin. Mesma tela de login do aluno; o destino é que muda (Fase 6.5) |
 | ADM-02 | Cadastro de conteúdo | Ficha completa da aba 07 da Matriz, com campos obrigatórios validados. Inclui a **estrutura da prática**: os blocos em ordem (preparação, āsanas, prāṇāyāma, meditação, yoga nidra, relaxamento, kriyās) com os minutos de cada um, somando a duração total |
 | ADM-03 | Tags de segurança | Todos os campos de `ContentSafety`; conteúdo com invertida, retenção, demanda alta ou gestação exige marcação explícita |
 | ADM-04 | Upload de mídia | Envio para o provedor de streaming; duração preenchida automaticamente |
@@ -321,7 +321,7 @@ Pipeline conforme a aba 08 da Matriz.
 | ID | Requisito | Critérios de aceite |
 |---|---|---|
 | PRIV-01 | Registro de consentimentos | Versão da política, data e hora de aceite e de revogação |
-| PRIV-02 | Dados sensíveis isolados | Tabelas 🔒 sem acesso pelo painel; nunca aparecem em logs |
+| PRIV-02 | Dados sensíveis isolados | Tabelas 🔒 sem acesso por nenhuma tela nem rota da gestão; nunca aparecem em logs |
 | PRIV-03 | Logs de acesso | IP e data/hora guardados por 6 meses e apagados depois |
 | PRIV-04 | Política no app | Link visível no cadastro e em Eu |
 | PRIV-05 | Criptografia | HTTPS em tudo; senhas com hash |
@@ -658,7 +658,7 @@ Pipeline conforme a aba 08 da Matriz.
 
 ### Fase 6.5 · Unificação da Gestão no App
 
-**Status:** Em andamento (iniciada em 27/12/2026)
+**Status:** Concluída (27 e 28/12/2026)
 
 **Objetivo:** acabar com o painel separado. Professor, master e admin passam a
 trabalhar dentro do próprio `apps/app`, no celular, com a mesma identidade

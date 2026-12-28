@@ -40,6 +40,7 @@ const COLUNAS: ColunaDaLista[] = [
   { chave: 'titulo', rotulo: 'Receita', principal: true },
   { chave: 'categoria', rotulo: 'Categoria' },
   { chave: 'tempo', rotulo: 'Tempo' },
+  { chave: 'autor', rotulo: 'Autor' },
   { chave: 'situacao', rotulo: 'Situação' },
 ];
 
@@ -52,6 +53,7 @@ const linhas = computed(() =>
     titulo: receita.titulo,
     categoria: receita.categoria?.nome ?? 'Sem categoria',
     tempo: `${receita.tempoMin} min`,
+    autor: receita.autor?.nome ?? 'Sem autor registrado',
     situacao: situacaoDoConteudo(
       NOME_DO_STATUS[receita.status],
       receita.comentarioRevisao,

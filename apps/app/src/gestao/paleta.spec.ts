@@ -1,4 +1,6 @@
 import { readdir, readFile } from 'node:fs/promises';
+import { dirname, isAbsolute } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 /**
@@ -20,7 +22,20 @@ interface Achado {
   achado: string;
 }
 
-const PASTA = new URL('.', import.meta.url).pathname.replace(/^\//, '');
+/*
+ * `dirname(fileURLToPath(import.meta.url))`, e não `new URL('.', ...)`.
+ *
+ * Sob jsdom o `URL` global é o do jsdom, e ele resolve caminho relativo
+ * contra o `baseURI` do documento: `new URL('.', import.meta.url)` devolve
+ * `http://localhost:3000/src/gestao/` em vez da pasta no disco. A forma
+ * antiga — `.pathname.replace(/^\//, '')` — então virava `src/gestao/`, que
+ * o `readdir` resolvia contra o cwd e, por acaso de o cwd ser `apps/app`,
+ * existia. Deixava de existir em qualquer outro cwd, e no Linux, quando o
+ * `URL` é o do Node, vira `home/runner/...`: caminho relativo que não existe.
+ * Convertendo o `import.meta.url` direto, sem base relativa, nada disso
+ * acontece.
+ */
+const PASTA = dirname(fileURLToPath(import.meta.url));
 
 async function arquivosDaGestao(raiz = PASTA): Promise<string[]> {
   const achados: string[] = [];
@@ -76,6 +91,17 @@ function coresLiterais(): Promise<Achado[]> {
 describe('a gestão veste a identidade do app', () => {
   it('nenhum arquivo da gestão usa os tokens do painel antigo', async () => {
     expect(await ocorrenciasEm(DO_PAINEL_ANTIGO)).toEqual([]);
+  });
+
+  /*
+   * A guarda da guarda: se a pasta resolver para um caminho relativo, o
+   * `readdir` devolve lista vazia ou lança, e os dois testes acima passam
+   * sem ler arquivo nenhum. Foi assim que a forma antiga de resolver o
+   * caminho sobreviveu — ela só quebra no Linux, e o Windows não acusava.
+   */
+  it('a pasta da gestão resolve para um caminho absoluto e com arquivos', async () => {
+    expect(isAbsolute(PASTA)).toBe(true);
+    expect((await arquivosDaGestao()).length).toBeGreaterThan(10);
   });
 
   it('nenhum arquivo da gestão traz cor escrita à mão', async () => {

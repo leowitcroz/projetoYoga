@@ -1,6 +1,7 @@
 import { createApp } from 'vue';
 import App from './App.vue';
 import router from './router';
+import { carregarModo } from './servicos/modo';
 import { carregarRespostasSalvas } from './servicos/respostas';
 
 import { IonicVue } from '@ionic/vue';
@@ -39,8 +40,10 @@ import './gestao/gestao.css';
 
 const app = createApp(App).use(IonicVue).use(router);
 
-// As respostas do cadastro ficam no aparelho até a conta existir (ONB-08).
-carregarRespostasSalvas()
+// As respostas do cadastro ficam no aparelho até a conta existir (ONB-08), e o
+// modo de uso da equipe também (F6.5.2) — sem ler o modo aqui, a escolha fica
+// gravada e ninguém a usa, e quem é da equipe reabre o app na Home do aluno.
+Promise.all([carregarRespostasSalvas(), carregarModo()])
   .then(() => router.isReady())
   .then(() => {
     app.mount('#app');

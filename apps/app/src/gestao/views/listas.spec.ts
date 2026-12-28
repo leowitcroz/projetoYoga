@@ -200,6 +200,69 @@ describe('as listas da gestão', () => {
     }
   });
 
+  /*
+   * O autor some da lista e a lista passa a mentir por omissão: para o master,
+   * que vê o conteúdo de todos os professores, duas práticas com o mesmo
+   * título viram duas linhas idênticas. Na fila de revisão o autor aparece;
+   * nas listas, sumiu na migração — e o plano dizia para manter as colunas
+   * que a tela do painel mostrava.
+   */
+  it('as listas dizem de quem é cada conteúdo', async () => {
+    const autor = { nome: 'Ana Professora' };
+    listarConteudos.mockResolvedValue([
+      { id: '1', titulo: 'Hatha da manhã', duracaoMin: 20, status: 'APROVADO', autor },
+    ]);
+    listarTrilhas.mockResolvedValue([
+      { id: 't1', nome: 'Coluna', totalAulas: 8, aulasCadastradas: 8, problemas: [], autor },
+    ]);
+    listarCursos.mockResolvedValue([
+      {
+        id: 'c1',
+        titulo: 'Fisiologia',
+        tema: 'fisiologia',
+        nivel: 2,
+        aulas: 3,
+        status: 'APROVADO',
+        autor,
+      },
+    ]);
+    listarReceitas.mockResolvedValue([
+      {
+        id: 'r1',
+        titulo: 'Kitchari',
+        tempoMin: 40,
+        dificuldade: 'facil',
+        status: 'APROVADO',
+        autor,
+      },
+    ]);
+    listarOrientacoes.mockResolvedValue([
+      {
+        id: 'o1',
+        titulo: 'Vata no outono',
+        dosha: 'vata',
+        resumo: 'O vento seca',
+        ativo: true,
+        status: 'APROVADO',
+        autor,
+      },
+    ]);
+
+    for (const pagina of [
+      ListaDePraticasPage,
+      ListaDeTrilhasPage,
+      ListaDeCursosPage,
+      ListaDeReceitasPage,
+      ListaDeOrientacoesPage,
+    ]) {
+      const tela = await montar(pagina);
+      expect({ tela: pagina.__name, texto: tela.text().includes('Ana Professora') }).toEqual({
+        tela: pagina.__name,
+        texto: true,
+      });
+    }
+  });
+
   it('a Cozinha troca entre categorias e objetivos', async () => {
     listarTermos.mockImplementation((tipo: string) =>
       Promise.resolve(

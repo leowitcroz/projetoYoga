@@ -339,14 +339,22 @@ async function salvar(): Promise<void> {
 }
 
 async function enviar(): Promise<void> {
-  erro.value = '';
+  if (!conferir()) return;
+
+  salvando.value = true;
   try {
+    // A ficha vai junto, como nas outras três. Quem corrige o que o master
+    // pediu e toca direto aqui mandaria de volta o texto que ele devolveu, e
+    // a correção ficaria só no celular.
+    await atualizarCurso(idAtual.value, paraEnvio());
     await enviarCursoParaRevisao(idAtual.value);
     status.value = 'EM_REVISAO';
     comentario.value = '';
     recado.value = 'Curso enviado para o master revisar.';
   } catch (problema) {
     erro.value = problema instanceof Error ? problema.message : 'Não foi possível enviar';
+  } finally {
+    salvando.value = false;
   }
 }
 

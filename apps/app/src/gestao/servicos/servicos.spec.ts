@@ -114,7 +114,12 @@ describe('os serviços da gestão falam com os mesmos endereços do painel', () 
    */
   it('nenhum serviço da gestão tem um `api` próprio', async () => {
     const { readdir, readFile } = await import('node:fs/promises');
-    const pasta = new URL('.', import.meta.url).pathname.replace(/^\//, '');
+    const { fileURLToPath } = await import('node:url');
+    const { dirname } = await import('node:path');
+    // Convertendo o `import.meta.url` direto: sob jsdom o `URL` global
+    // resolve `new URL('.', ...)` contra o endereço do servidor de teste, não
+    // contra o arquivo no disco. Ver o comentário em `gestao/paleta.spec.ts`.
+    const pasta = dirname(fileURLToPath(import.meta.url));
 
     const suspeitos: string[] = [];
     for (const arquivo of await readdir(pasta)) {
