@@ -68,9 +68,30 @@ export const rotasDaGestao: RouteRecordRaw[] = [
     component: () => import('./views/ListaDeTrilhasPage.vue'),
     meta: { conta: true, gestao: true },
   },
+  // A rota literal vem antes da com parametro, pelo mesmo motivo das praticas.
+  {
+    path: '/gestao/trilhas/nova',
+    component: () => import('./views/FichaDaTrilhaPage.vue'),
+    meta: { conta: true, gestao: true },
+  },
+  {
+    path: '/gestao/trilhas/:id',
+    component: () => import('./views/FichaDaTrilhaPage.vue'),
+    meta: { conta: true, gestao: true },
+  },
   {
     path: '/gestao/cursos',
     component: () => import('./views/ListaDeCursosPage.vue'),
+    meta: { conta: true, gestao: true },
+  },
+  {
+    path: '/gestao/cursos/novo',
+    component: () => import('./views/FichaDoCursoPage.vue'),
+    meta: { conta: true, gestao: true },
+  },
+  {
+    path: '/gestao/cursos/:id',
+    component: () => import('./views/FichaDoCursoPage.vue'),
     meta: { conta: true, gestao: true },
   },
   {
