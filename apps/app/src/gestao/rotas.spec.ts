@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { destinoDepoisDoLogin, podeAbrirGestao, podeAbrirPesos, rotasDaGestao } from './rotas';
+import {
+  destinoDepoisDoLogin,
+  podeAbrirGestao,
+  podeAbrirPesos,
+  rotaBloqueada,
+  rotasDaGestao,
+} from './rotas';
 
 /**
  * A porta da área de gestão (F6.5.1, ADM-01).
@@ -44,10 +50,34 @@ describe('a porta da gestão', () => {
   it('toda rota da gestão exige conta e se identifica como gestão', () => {
     expect(rotasDaGestao.length).toBeGreaterThan(0);
     for (const rota of rotasDaGestao) {
-      expect({ path: rota.path, meta: rota.meta }).toEqual({
+      expect({ path: rota.path, conta: rota.meta?.conta, gestao: rota.meta?.gestao }).toEqual({
         path: rota.path,
-        meta: { conta: true, gestao: true },
+        conta: true,
+        gestao: true,
       });
     }
+  });
+
+  /*
+   * ADM-08: esconder o atalho no menu não basta. Quem digita o endereço
+   * entraria na tela, mexeria nos pesos e só descobriria no 403 da API — e a
+   * tela cheia de campos sugere que a pessoa pode usá-los.
+   */
+  it('a rota dos pesos se marca como rota de pesos', () => {
+    const motor = rotasDaGestao.find((rota) => rota.path === '/gestao/motor');
+    expect(motor?.meta?.pesos).toBe(true);
+  });
+
+  it('quem não é admin não entra na rota de pesos nem digitando o endereço', () => {
+    const meta = { gestao: true, pesos: true };
+    expect(rotaBloqueada(meta, 'PROFESSOR')).toBe('/gestao');
+    expect(rotaBloqueada(meta, 'MASTER')).toBe('/gestao');
+    expect(rotaBloqueada(meta, 'ADMIN')).toBe(null);
+  });
+
+  it('o aluno continua fora da gestão inteira, e vai para a Home', () => {
+    expect(rotaBloqueada({ gestao: true }, 'ALUNO')).toBe('/tabs/hoje');
+    expect(rotaBloqueada({ gestao: true }, 'PROFESSOR')).toBe(null);
+    expect(rotaBloqueada({}, 'ALUNO')).toBe(null);
   });
 });
