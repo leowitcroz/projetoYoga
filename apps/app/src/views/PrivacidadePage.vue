@@ -256,7 +256,9 @@ async function excluir(): Promise<void> {
 }
 
 .botao.claro {
-  background: var(--life-verde-claro);
+  /* Sem a borda, o botão claro se perde no fundo creme da página. */
+  border: 1px solid var(--life-verde-claro);
+  background: var(--life-verde-suave);
   color: var(--life-verde-texto);
 }
 

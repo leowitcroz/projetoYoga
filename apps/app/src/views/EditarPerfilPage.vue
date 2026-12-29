@@ -450,7 +450,7 @@ void carregar();
 
 .opcao.marcado {
   border-color: var(--life-verde-texto);
-  background: var(--life-verde-claro);
+  background: var(--life-verde-suave);
   color: var(--life-verde-texto);
 }
 
@@ -495,7 +495,7 @@ void carregar();
 
 .nivel.marcado {
   border-color: var(--life-verde-texto);
-  background: var(--life-verde-claro);
+  background: var(--life-verde-suave);
   color: var(--life-verde-texto);
 }
 

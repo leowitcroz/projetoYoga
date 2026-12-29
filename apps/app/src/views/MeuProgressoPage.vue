@@ -177,8 +177,15 @@ onIonViewWillEnter(carregar);
 
 .semana {
   padding: 18px;
-  border-radius: 18px;
-  background: var(--life-verde-claro);
+  /*
+   * O fundo era `--life-verde-claro` (#6b8471), que de claro só tem o nome:
+   * é o verde médio da marca. Com o texto em `--life-verde-texto` por cima,
+   * o cartão ficava em 1,8:1 — ilegível. O verde suave põe o mesmo texto em
+   * 6,2:1, e a borda devolve ao cartão o destaque que a cor cheia dava.
+   */
+  border: 1px solid var(--life-verde-claro);
+  border-radius: var(--life-raio);
+  background: var(--life-verde-suave);
   text-align: center;
 }
 
@@ -237,8 +244,18 @@ onIonViewWillEnter(carregar);
 }
 
 .rodape {
+  /*
+   * Era uma frase solta no fim da página, do tamanho de uma nota de rodapé
+   * jurídica. É a única linha da tela que fala com quem teve uma semana
+   * fraca, então ganhou a superfície de apoio que o resto do app já usa para
+   * o que explica alguma coisa.
+   */
   margin: 18px 0 0;
-  font-size: 0.8rem;
-  color: var(--life-cinza-texto);
+  padding: 14px 16px;
+  border-radius: var(--life-raio);
+  background: var(--life-apoio);
+  color: var(--life-texto);
+  font-size: 0.85rem;
+  line-height: 1.5;
 }
 </style>
