@@ -1,6 +1,7 @@
 // Script solto: diferente da API, aqui ninguém carrega o .env por nós.
 import 'dotenv/config';
 import { CATALOGO_DE_TESTE } from '@life/motor';
+import { CATALOGO_DE_DEV, NOMES_DAS_TRILHAS_DE_DEV } from './catalogo-de-dev.js';
 import { PrismaService } from './prisma/prisma.service.js';
 import { paraLinha } from './hoje/tradutor.js';
 import { semearCursos } from './aprender/semear-cursos.js';
@@ -31,7 +32,17 @@ import { semearConfigDoMotor } from './comum/semear-config-do-motor.js';
  */
 const NOMES_DAS_TRILHAS: Record<string, string> = {
   'TRILHA-MOB-01': 'Mobilidade da coluna',
+  ...NOMES_DAS_TRILHAS_DE_DEV,
 };
+
+/**
+ * Tudo o que vai para o banco de desenvolvimento.
+ *
+ * O catálogo do motor vem primeiro e intocado: ele é a base dos testes
+ * unitários, e conteúdo novo entra pelo `catalogo-de-dev.ts`, ao lado. A
+ * concatenação acontece aqui, no único lugar que grava no banco.
+ */
+const CATALOGO_PARA_O_BANCO = [...CATALOGO_DE_TESTE, ...CATALOGO_DE_DEV];
 
 /**
  * Estrutura fictícia para as práticas de teste (PRA-07).
@@ -87,7 +98,7 @@ async function main(): Promise<void> {
   try {
     // As trilhas primeiro: as aulas apontam para elas.
     const aulasPorTrilha = new Map<string, number>();
-    for (const conteudo of CATALOGO_DE_TESTE) {
+    for (const conteudo of CATALOGO_PARA_O_BANCO) {
       if (conteudo.trilhaId) {
         aulasPorTrilha.set(conteudo.trilhaId, (aulasPorTrilha.get(conteudo.trilhaId) ?? 0) + 1);
       }
@@ -105,7 +116,7 @@ async function main(): Promise<void> {
     // O vídeo não vem do catálogo do motor: o `packages/motor` não sabe o que
     // é um arquivo de mídia, e não é aqui que ele vai aprender. A prática de
     // teste recebe a mídia na gravação, que é coisa da API.
-    for (const [posicao, conteudo] of CATALOGO_DE_TESTE.entries()) {
+    for (const [posicao, conteudo] of CATALOGO_PARA_O_BANCO.entries()) {
       const linha = {
         ...paraLinha(conteudo),
         estrutura: estruturaDeTeste(conteudo.modalidade, conteudo.duracaoMin),
