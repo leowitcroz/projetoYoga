@@ -21,7 +21,13 @@ function ehProximaDaTrilha(conteudo: Conteudo, contexto: ContextoUsuario): boole
     .filter((item) => item.trilhaId === conteudo.trilhaId && item.ordemTrilha !== undefined)
     .sort((a, b) => (b.ordemTrilha ?? 0) - (a.ordemTrilha ?? 0))[0];
 
-  if (!ultima) return conteudo.ordemTrilha === 1;
+  // Sem nenhuma conclusão desta trilha não há o que continuar. Devolvia `true`
+  // para a aula 1, e isso dava +10 de continuidade a quem acabou de entrar no
+  // app — um bônus por um fato que não aconteceu. Media-se o estrago na
+  // bateria de 29/12: em 13 dos 16 cenários de 60 minutos, esses +10 eram a
+  // única razão de uma prática de 20 minutos ganhar de uma do tamanho do tempo
+  // que a pessoa reservou.
+  if (!ultima) return false;
   return conteudo.ordemTrilha === (ultima.ordemTrilha ?? 0) + 1;
 }
 

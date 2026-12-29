@@ -6,6 +6,7 @@ import type {
   StatusSeguranca,
 } from '@life/shared';
 import type { EngineConfig } from './configuracao.js';
+import { foiConcluida } from './historico.js';
 
 /**
  * Etapas 2 e 3 do fluxo (MOT-03, MOT-04): tempo e nível técnico.
@@ -53,6 +54,41 @@ export function duracaoMaxima(minutos: number, config: EngineConfig): number {
   return minutos >= config.tempo.aberturaAPartirDe ? Number.POSITIVE_INFINITY : minutos;
 }
 
+/**
+ * A aula de trilha que viria antes desta já foi concluída? (PER-008)
+ *
+ * Devolve o motivo da exclusão quando a aula pula o ponto em que a pessoa
+ * parou, e `undefined` quando ela é a próxima devida — ou quando não é aula de
+ * trilha nenhuma.
+ *
+ * Até 29/12/2026 ninguém guardava essa ordem na prática do dia: o que a
+ * segurava, sem querer, era o bônus de continuidade, que ia para a aula 1 de
+ * toda trilha e a empurrava para o topo. Tirado o bônus de quem nunca começou
+ * a trilha, a aula 2 passou à frente da aula 1 só por ter score base maior, e
+ * quem acabou de entrar no app recebia a segunda aula de um programa como
+ * prática do dia. São dois trabalhos diferentes, e agora cada um tem o seu
+ * lugar: o modificador premia continuidade, este filtro guarda a ordem.
+ *
+ * É a mesma regra que a etapa 7 já aplica às aulas (`aprenda-hoje`), e por isso
+ * a conta de "onde parou" é a de lá: a maior ordem concluída, com as entradas
+ * sem ordem fora da conta.
+ */
+function ordemPulada(conteudo: Conteudo, contexto: ContextoUsuario): string | undefined {
+  if (conteudo.trilhaId === undefined || conteudo.ordemTrilha === undefined) return undefined;
+
+  const ordens = contexto.historico
+    .filter(foiConcluida)
+    .filter((item) => item.trilhaId === conteudo.trilhaId && item.ordemTrilha !== undefined)
+    .map((item) => item.ordemTrilha!);
+
+  const ondeParou = ordens.length > 0 ? Math.max(...ordens) : 0;
+  if (conteudo.ordemTrilha <= ondeParou + 1) return undefined;
+
+  return ondeParou === 0
+    ? `É a aula ${conteudo.ordemTrilha} de uma trilha que você ainda não começou`
+    : `É a aula ${conteudo.ordemTrilha} e você parou na ${ondeParou}`;
+}
+
 export function filtrarPorTempoENivel(
   seguros: Candidatura[],
   contexto: ContextoUsuario,
@@ -82,6 +118,17 @@ export function filtrarPorTempoENivel(
         conteudoId: conteudo.id,
         regra: 'MOT-04',
         motivo: `Nível ${conteudo.nivelTecnico} acima do que a experiência em ${conteudo.area} abre (${teto})`,
+      });
+      continue;
+    }
+
+    // PER-008: a ordem da trilha é pré-requisito, não sugestão.
+    const pulada = ordemPulada(conteudo, contexto);
+    if (pulada !== undefined) {
+      exclusoes.push({
+        conteudoId: conteudo.id,
+        regra: 'PER-008',
+        motivo: pulada,
       });
       continue;
     }

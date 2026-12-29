@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Conteudo } from '@life/shared';
 import { CATALOGO_DE_TESTE } from './catalogo-de-teste.js';
-import { ANA_T01, contextoDeTeste } from './contexto-de-teste.js';
+import { ANA_T01, CHECKIN_NEUTRO, contextoDeTeste } from './contexto-de-teste.js';
 import { recomendarDia } from './recomendar.js';
 
 const NOITE = new Date(2026, 8, 28, 21, 0);
@@ -569,6 +569,63 @@ describe('MOT-18 — pergunta adaptativa (CTX-001)', () => {
 
     const resultado = recomendarDia(contexto, soSensiveis, { agora: MANHA });
     expect(resultado.perguntaPendente).toBeUndefined();
+  });
+});
+
+describe('PER-008 — a ordem da trilha', () => {
+  it('quem nunca praticou a trilha não recebe a aula 2 antes da aula 1', () => {
+    // Enquanto o bônus de continuidade ia para a aula 1 de toda trilha, eram
+    // esses +10 que, sem querer, seguravam a ordem de entrada. Tirado o bônus,
+    // a aula 2 (base 67,86) passou à frente da aula 1 (66,86) só por ter score
+    // base maior — e quem nunca praticou recebia a segunda aula de uma trilha
+    // como prática do dia. A etapa 7 já trata ordem como pré-requisito; a
+    // prática do dia não tratava.
+    const contexto = contextoDeTeste({
+      perfil: {
+        objetivoPrincipal: 'mobilidade',
+        objetivosSecundarios: [],
+        experiencia: { asanas: 'basico' },
+        modalidadesPreferidas: [],
+      },
+      checkin: { ...CHECKIN_NEUTRO, tempo: 30 },
+      historico: [],
+    });
+
+    const resultado = recomendarDia(contexto, CATALOGO_DE_TESTE, { agora: MANHA });
+
+    // PRAT-011 é a aula 2 da TRILHA-MOB-01.
+    expect(resultado.principal?.conteudo.id).not.toBe('PRAT-011');
+    expect(resultado.auditoria.exclusoes).toContainEqual({
+      conteudoId: 'PRAT-011',
+      regra: 'PER-008',
+      motivo: 'É a aula 2 de uma trilha que você ainda não começou',
+    });
+  });
+
+  it('quem concluiu a aula 1 passa a receber a aula 2', () => {
+    const contexto = contextoDeTeste({
+      perfil: {
+        objetivoPrincipal: 'mobilidade',
+        objetivosSecundarios: [],
+        experiencia: { asanas: 'basico' },
+        modalidadesPreferidas: [],
+      },
+      checkin: { ...CHECKIN_NEUTRO, tempo: 30 },
+      historico: [
+        {
+          conteudoId: 'PRAT-010',
+          dia: '2026-12-20',
+          trilhaId: 'TRILHA-MOB-01',
+          ordemTrilha: 1,
+          evento: 'CONCLUIDA',
+        },
+      ],
+    });
+
+    const resultado = recomendarDia(contexto, CATALOGO_DE_TESTE, { agora: MANHA });
+
+    expect(resultado.auditoria.exclusoes.map((item) => item.conteudoId)).not.toContain('PRAT-011');
+    expect(resultado.principal?.conteudo.id).toBe('PRAT-011');
   });
 });
 

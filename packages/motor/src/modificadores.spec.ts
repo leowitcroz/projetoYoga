@@ -80,6 +80,44 @@ describe('MOT-07 — modificadores', () => {
     expect(escolhida?.id).toBe('PRAT-002');
   });
 
+  it('PER-008: quem nunca praticou a trilha não ganha bônus de continuidade na aula 1', () => {
+    // Continuidade é dar seguimento ao que se começou. Quem nunca fez nenhuma
+    // aula da trilha não tem o que continuar, e o bônus estava premiando um
+    // fato que não existe: a primeira aula de toda trilha levava +10 mesmo
+    // para quem acabou de entrar no app.
+    const contexto = contextoDeTeste({ historico: [] });
+
+    const aplicados = aplicarModificadores(
+      conteudo('PRAT-010'),
+      'livre',
+      contexto,
+      CONFIG_V1,
+      HOJE,
+    );
+
+    expect(aplicados.map((item) => item.regra)).not.toContain('PER-008');
+  });
+
+  it('PER-008: praticar outra trilha não abre bônus na aula 1 desta', () => {
+    // O histórico não está vazio, mas não tem nada desta trilha. É o mesmo
+    // caso: não há o que continuar aqui.
+    const contexto = contextoDeTeste({
+      historico: [
+        { conteudoId: 'PRAT-005', dia: '2026-09-20', trilhaId: 'OUTRA-TRILHA', ordemTrilha: 1 },
+      ],
+    });
+
+    const aplicados = aplicarModificadores(
+      conteudo('PRAT-010'),
+      'livre',
+      contexto,
+      CONFIG_V1,
+      HOJE,
+    );
+
+    expect(aplicados.map((item) => item.regra)).not.toContain('PER-008');
+  });
+
   it('PER-008: pular a ordem da trilha não ganha bônus', () => {
     const contexto = contextoDeTeste({
       historico: [
@@ -97,16 +135,10 @@ describe('MOT-07 — modificadores', () => {
     expect(aplicados.map((item) => item.regra)).not.toContain('PER-008');
   });
 
-  it('quem nunca começou a trilha recebe o bônus na aula 1', () => {
-    const aplicados = aplicarModificadores(
-      conteudo('PRAT-010'),
-      'livre',
-      contextoDeTeste(),
-      CONFIG_V1,
-      HOJE,
-    );
-    expect(aplicados.map((item) => item.regra)).toContain('PER-008');
-  });
+  // Aqui ficava 'quem nunca começou a trilha recebe o bônus na aula 1', que
+  // afirmava o comportamento contrário e não dizia por quê. Saiu em 29/12 com a
+  // correção do PER-008 (seção 12 do plano): o caso que ele cobria é o mesmo
+  // dos dois testes acima, com o sinal trocado.
 
   it('praticado ontem: −15', () => {
     const contexto = contextoDeTeste({
