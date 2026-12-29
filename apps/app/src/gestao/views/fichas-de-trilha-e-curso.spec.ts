@@ -347,6 +347,25 @@ describe('a ficha do curso', () => {
     expect(tela.get('[data-erro]').text()).toContain('cura');
   });
 
+  it('a aula de vídeo leva para a API o endereço que a pessoa digitou', async () => {
+    const tela = await montarCurso();
+    await tela.get('[data-campo="titulo"] input').setValue('Fisiologia do movimento');
+    await tela.get('[data-nova-aula]').trigger('click');
+    await tela.get('[data-aula] [data-campo="aula-titulo"] input').setValue('O diafragma');
+    await tela
+      .get('[data-aula] [data-campo="aula-video"] input')
+      .setValue('https://youtu.be/abc123');
+    await tela.get('[data-salvar]').trigger('click');
+    await flushPromises();
+
+    const [ficha] = criarCurso.mock.calls.at(0) ?? [];
+    expect((ficha as { aulas: Record<string, unknown>[] }).aulas[0]).toMatchObject({
+      tipo: 'video',
+      videoProvedor: 'youtube',
+      videoId: 'https://youtu.be/abc123',
+    });
+  });
+
   it('a aula de leitura não manda vídeo para a API', async () => {
     const tela = await montarCurso();
     await tela.get('[data-campo="titulo"] input').setValue('Fisiologia do movimento');
