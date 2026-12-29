@@ -22,6 +22,7 @@ export default defineConfig({
   plugins: [tsconfigPaths()],
   test: {
     globals: true,
+    setupFiles: ['./test/ambiente-de-teste.ts'],
     root: './',
     include: ['**/*.disputa-spec.ts'],
     fileParallelism: false,

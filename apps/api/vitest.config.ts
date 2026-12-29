@@ -7,6 +7,7 @@ export default defineConfig({
   plugins: [tsconfigPaths()],
   test: {
     globals: true,
+    setupFiles: ['./test/ambiente-de-teste.ts'],
     root: './',
     include: ['**/*.spec.ts'],
   },
