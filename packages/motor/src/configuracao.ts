@@ -85,6 +85,14 @@ export interface JanelaDeTempo {
    * Quanto perde, no máximo, a prática que usa muito menos tempo do que o
    * disponível. É de propósito menor que o peso do estado do dia (30): assim a
    * prática certa para hoje ainda ganha de uma do tamanho certo que não serve.
+   *
+   * E é de propósito **acima de 20**. A Matriz 1.1 trazia 15, e com 15 a
+   * penalidade de quem usa um terço do tempo reservado dá exatamente −10 — o
+   * mesmo valor do bônus de continuidade de trilha (`modificadores.
+   * continuidade`). Os dois se cancelavam, e o tempo sumia da decisão: quem
+   * estava bem e separava uma hora recebia uma prática de 20 minutos. Para o
+   * tempo superar a continuidade quando metade do tempo seria desperdiçada é
+   * preciso `penalidadeMaxima × 0,5 > 10`. Ver a seção 12 do plano.
    */
   penalidadeMaxima: number;
 }
@@ -142,6 +150,16 @@ export interface ConfigAprendizado {
   historicoMaximo: number;
   /** Ocorrências mínimas por regra (coluna da aba 06). */
   ocorrenciasMinimas: Record<AprPonderada, number>;
+  /**
+   * Quantos minutos em volta da faixa concluída ainda contam como "desta
+   * duração" no APR-001.
+   *
+   * Sem folga a faixa fica rígida demais: quem conclui sempre 25 minutos não
+   * receberia empurrão nenhum numa prática de 30, que para a pessoa é a mesma
+   * coisa. Cinco minutos é a mesma folga que o `tempo.tolerancia` usa para
+   * decidir o que é "do tamanho pedido".
+   */
+  toleranciaDaFaixa: number;
   /** Efeito máximo em pontos por regra (coluna da aba 06). */
   efeitos: Record<AprPonderada, number>;
   /**
@@ -440,7 +458,7 @@ export const CONFIG_V1: EngineConfig = {
     repeticaoTresDias: -8,
     fatiaDeDescoberta: 0.15,
   },
-  tempo: { tolerancia: 5, aberturaAPartirDe: 60, penalidadeMaxima: 15 },
+  tempo: { tolerancia: 5, aberturaAPartirDe: 60, penalidadeMaxima: 22 },
   seguranca,
   estado,
   demandaMaximaConservadora: 2,
@@ -470,6 +488,7 @@ export const CONFIG_V1: EngineConfig = {
       'APR-006': 3,
       'APR-008': 5,
     },
+    toleranciaDaFaixa: 5,
     efeitos: {
       'APR-001': 5,
       'APR-002': -5,

@@ -132,6 +132,46 @@ describe('Aprendizado — o que a duração ensina', () => {
     expect(pontos.some((item) => item.regra === 'APR-001')).toBe(false);
   });
 
+  it('APR-001: quem conclui práticas longas recebe o empurrão nas longas', () => {
+    // A faixa é aprendida, não fixa. Antes de 29/12/2026 ela era 20 a 30 min
+    // escrita em código: quem só concluía práticas de 50 minutos não recebia
+    // empurrão nenhum, e o APR-001 ficava sem efeito justamente para quem
+    // mais tinha hábito formado.
+    const contexto = contextoDeTeste({
+      historico: concluidas(5, { duracaoMin: 50 }),
+      checkin: { tempo: 60 },
+    });
+
+    const pontos = modificadoresDeAprendizado(praticaDe(50), contexto, CONFIG_V1, 'livre', HOJE);
+
+    expect(pontos).toContainEqual(expect.objectContaining({ regra: 'APR-001', pontos: 5 }));
+  });
+
+  it('APR-001: quem conclui práticas longas não é empurrado para as curtas', () => {
+    const contexto = contextoDeTeste({
+      historico: concluidas(5, { duracaoMin: 50 }),
+      checkin: { tempo: 60 },
+    });
+
+    const pontos = modificadoresDeAprendizado(praticaDe(20), contexto, CONFIG_V1, 'livre', HOJE);
+
+    expect(pontos.some((item) => item.regra === 'APR-001')).toBe(false);
+  });
+
+  it('APR-001: a faixa acompanha o miolo do histórico, não os extremos', () => {
+    // Quatro de 30 e uma de 10: a de 10 é a exceção, e não pode arrastar a
+    // faixa para baixo. Por isso a conta usa o primeiro e o terceiro quartis,
+    // e não o menor e o maior.
+    const contexto = contextoDeTeste({
+      historico: [...concluidas(4, { duracaoMin: 30 }), ...concluidas(1, { duracaoMin: 10 })],
+      checkin: { tempo: 60 },
+    });
+
+    const pontos = modificadoresDeAprendizado(praticaDe(10), contexto, CONFIG_V1, 'livre', HOJE);
+
+    expect(pontos.some((item) => item.regra === 'APR-001')).toBe(false);
+  });
+
   it('APR-002: cinco práticas de 45+ min interrompidas puxam a duração longa para baixo', () => {
     const contexto = contextoDeTeste({
       historico: interrompidas(5, { duracaoMin: 60 }),

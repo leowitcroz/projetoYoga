@@ -571,3 +571,64 @@ describe('MOT-18 — pergunta adaptativa (CTX-001)', () => {
     expect(resultado.perguntaPendente).toBeUndefined();
   });
 });
+
+describe('MOT-03 — quem reservou tempo recebe prática do tamanho do tempo', () => {
+  /**
+   * O caso que Leonardo encontrou testando no celular, em 29/12/2026: bem em
+   * tudo, 60 minutos reservados, e o motor devolveu uma prática de 20.
+   *
+   * A auditoria mostrou que a prática longa tinha score **base maior** e
+   * perdia pelo modificador: `PER-008 +10` de continuidade de trilha cancelava
+   * exatamente o `MOT-03 -10` da penalidade de tempo, porque
+   * `penalidadeMaxima` (15) vezes a sobra de dois terços dá 10 — o mesmo
+   * número. O tempo saía da decisão por coincidência aritmética.
+   *
+   * O teste prende o efeito, não o número: a prática escolhida precisa usar
+   * pelo menos metade do tempo que a pessoa separou.
+   */
+  const bemComUmaHora = contextoDeTeste({
+    perfil: {
+      objetivoPrincipal: 'mobilidade',
+      objetivosSecundarios: ['forca', 'estresse'],
+      experiencia: {
+        asanas: 'experiente',
+        pranayama: 'experiente',
+        meditacao: 'experiente',
+        nidra: 'experiente',
+      },
+      modalidadesPreferidas: ['hatha'],
+    },
+    checkin: {
+      sono: 'bom',
+      energia: 'alta',
+      corpo: 'disposto',
+      dor: 'nenhuma',
+      estresse: 'tranquilo',
+      digestao: 'normal',
+      humor: 'equilibrado',
+      tempo: 60,
+    },
+  });
+
+  const resultado = recomendarDia(bemComUmaHora, CATALOGO_DE_TESTE, { agora: MANHA });
+
+  it('quem está bem e reservou 60 minutos não recebe uma prática de 20', () => {
+    expect(resultado.principal?.conteudo.duracaoMin).toBeGreaterThanOrEqual(30);
+  });
+
+  it('a continuidade da trilha não cancela a penalidade de tempo', () => {
+    // Se os dois modificadores se anulam, o tempo deixa de existir como
+    // critério: é o defeito de origem, e não um detalhe do catálogo.
+    const porId = new Map(
+      resultado.auditoria.ranking.map((item) => [item.conteudo.id, item] as const),
+    );
+
+    for (const candidato of porId.values()) {
+      const tempo = candidato.modificadores.find((item) => item.regra === 'MOT-03');
+      const trilha = candidato.modificadores.find((item) => item.regra === 'PER-008');
+      if (!tempo || !trilha) continue;
+
+      expect(tempo.pontos + trilha.pontos).toBeLessThan(0);
+    }
+  });
+});

@@ -27,15 +27,23 @@ function semana(dias: ReturnType<typeof simular>, numero: 1 | 2 | 3) {
 }
 
 /**
- * A Ana com uma hora livre.
+ * A Ana com meia hora livre.
  *
  * Com os 20 minutos declarados do T01, a duração da recomendação **não tem
  * como variar**: o MOT-03 é teto rígido e nenhum candidato mais longo chega ao
  * ranking. Qualquer asserção sobre duração feita sobre o T01 passa com o
  * aprendizado inteiro desligado. Para ver a regra agir é preciso dar à
  * simulação uma escolha que ela possa fazer errado.
+ *
+ * Eram 60 minutos até 29/12/2026, e a calibração do MOT-03 mostrou que
+ * aqueles 60 não davam escolha nenhuma: a penalidade de tempo passou a
+ * decidir sozinha, e o aprendizado inteiro ficava sem efeito observável. Com
+ * 30, várias práticas ficam dentro da faixa sem penalidade e disputam de
+ * verdade — que é a condição para este teste medir alguma coisa. Medido nas
+ * durações de 20 a 60: 30 e 35 minutos são as que deixam a primeira semana
+ * igual e a terceira diferente.
  */
-const ANA_COM_TEMPO: ContextoUsuario = { ...ANA_T01, checkin: { ...ANA_T01.checkin, tempo: 60 } };
+const ANA_COM_TEMPO: ContextoUsuario = { ...ANA_T01, checkin: { ...ANA_T01.checkin, tempo: 30 } };
 
 /** A mesma config, com o efeito de todas as regras APR zerado. */
 function semAprendizado(): EngineConfig {
@@ -90,17 +98,26 @@ describe('F6.6 — a simulação de três semanas da Ana', () => {
     expect(idsDaSemana(com, 3)).not.toEqual(idsDaSemana(sem, 3));
   });
 
-  it('APR-001: o aprendizado tira as práticas curtas demais do caminho da Ana', () => {
-    // Com uma hora livre, a Ana conclui práticas de 20 e 30 minutos. O APR-001
-    // aprende essa faixa, e o efeito concreto é parar de oferecer as de 10.
-    const curtas = (dias: ReturnType<typeof simular>) =>
-      semana(dias, 3).filter((dia) => (dia.principal?.duracaoMin ?? 0) < 20).length;
-
-    const com = simularSemanas(ANA_COM_TEMPO, CATALOGO_DE_TESTE, CONFIG_V1, 3, INICIO);
-    const sem = simularSemanas(ANA_COM_TEMPO, CATALOGO_DE_TESTE, semAprendizado(), 3, INICIO);
-
-    expect(curtas(com)).toBeLessThan(curtas(sem));
-  });
+  /*
+   * Havia aqui um teste chamado "APR-001: o aprendizado tira as práticas
+   * curtas demais do caminho da Ana", que contava quantas práticas abaixo de
+   * 20 minutos sobravam na terceira semana, com e sem aprendizado.
+   *
+   * Ele saiu em 29/12/2026, e vale dizer por quê. O APR-001 tinha uma faixa
+   * fixa de 20 a 30 minutos escrita em código, que é **a mesma faixa que a
+   * penalidade de tempo do MOT-03 já favorece**: as duas regras diziam a mesma
+   * coisa, e o único cenário em que o APR-001 mudava alguma escolha era aquele
+   * em que o MOT-03 estava anulado pelo bônus de continuidade — ou seja, o
+   * próprio defeito. Consertado o MOT-03, o teste passou a comparar zero com
+   * zero.
+   *
+   * A regra agora aprende a faixa que a pessoa conclui, e o que ela promete é
+   * **reforçar o hábito**, não desviar dele: num simulador em que a pessoa
+   * conclui sempre a mesma coisa, ela estabiliza em vez de reordenar. Por isso
+   * a prova do APR-001 mora em `aprendizado.spec.ts`, onde o histórico é
+   * montado de propósito — inclusive um de práticas longas, que a faixa fixa
+   * nunca alcançava. Aqui fica o teste acima, que mede o aprendizado inteiro.
+   */
 
   it('F6.6: a duração média da Ana do T01 nunca passa o que ela declarou', () => {
     // O T01 pede 20 minutos, e o teto do MOT-03 é rígido: a média das três

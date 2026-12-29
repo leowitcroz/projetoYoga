@@ -30,9 +30,6 @@ import { diasAtras, foiConcluida } from './historico.js';
  *    janela de recência, e não uma preferência que ficou gravada um dia.
  */
 
-/** A faixa de duração que o APR-001 aprende. */
-const CURTA = { minimo: 20, maximo: 30 };
-
 /** A partir de quanto tempo o APR-002 chama a prática de longa. */
 const LONGA_A_PARTIR_DE = 45;
 
@@ -89,8 +86,47 @@ function naJanela(historico: PraticaRealizada[], hoje: string, janela: number): 
   return historico.filter((item) => diasAtras(item.dia, hoje) <= janela);
 }
 
-function ehCurta(duracaoMin: number | undefined): boolean {
-  return duracaoMin !== undefined && duracaoMin >= CURTA.minimo && duracaoMin <= CURTA.maximo;
+/**
+ * A faixa de duração que a pessoa vem concluindo (APR-001).
+ *
+ * Até 29/12/2026 esta faixa era `20 a 30 min`, escrita em código. Isso tinha
+ * dois problemas. O primeiro: quem forma hábito em 50 minutos nunca recebia o
+ * empurrão, e a regra ficava sem efeito justamente para quem tinha mais
+ * história. O segundo apareceu ao calibrar o MOT-03 — a faixa fixa era a mesma
+ * que a penalidade de tempo já favorece, de modo que as duas regras diziam a
+ * mesma coisa e o APR-001 não mudava decisão nenhuma. Agora o MOT-03 cuida do
+ * tempo **de hoje** e o APR-001 cuida do hábito, que é outra coisa.
+ *
+ * Usa o primeiro e o terceiro quartis, e não o menor e o maior: uma única
+ * prática de 10 minutos numa semana de 30 é exceção, e não pode arrastar a
+ * faixa inteira. A tolerância em volta evita que quem conclui sempre 25 fique
+ * sem empurrão numa de 30.
+ *
+ * `undefined` quando não há durações suficientes para falar em faixa.
+ */
+function faixaConcluida(
+  concluidas: PraticaRealizada[],
+  tolerancia: number,
+): { minimo: number; maximo: number } | undefined {
+  const duracoes = concluidas
+    .map((item) => item.duracaoMin)
+    .filter((valor): valor is number => valor !== undefined)
+    .sort((a, b) => a - b);
+
+  if (duracoes.length === 0) return undefined;
+
+  const quartil = (parte: number) =>
+    duracoes[Math.min(duracoes.length - 1, Math.floor(parte * duracoes.length))]!;
+
+  return { minimo: quartil(0.25) - tolerancia, maximo: quartil(0.75) + tolerancia };
+}
+
+function naFaixa(
+  duracaoMin: number | undefined,
+  faixa: { minimo: number; maximo: number } | undefined,
+): boolean {
+  if (duracaoMin === undefined || faixa === undefined) return false;
+  return duracaoMin >= faixa.minimo && duracaoMin <= faixa.maximo;
 }
 
 function ehLonga(duracaoMin: number | undefined): boolean {
@@ -115,19 +151,18 @@ export function modificadoresDeAprendizado(
   const recentes = naJanela(contexto.historico, hoje, janelaAlta);
   const aplicados: ModificadorAplicado[] = [];
 
-  // APR-001 — práticas de 20 a 30 min concluídas.
+  // APR-001 — a faixa de duração que a pessoa vem concluindo.
   //
   // A proteção da aba 06 é "não ultrapassa tempo disponível hoje": o que a
   // pessoa vem concluindo não pode empurrar uma prática que não cabe no tempo
   // que ela acabou de declarar no check-in. O hábito é sobre o passado; o
   // tempo de hoje é sobre hoje, e hoje ganha.
-  const curtasConcluidas = recentes.filter(
-    (item) => foiConcluida(item) && ehCurta(item.duracaoMin),
-  ).length;
+  const concluidas = recentes.filter(foiConcluida);
+  const faixa = faixaConcluida(concluidas, config.aprendizado.toleranciaDaFaixa);
 
   if (
-    curtasConcluidas >= ocorrenciasMinimas['APR-001'] &&
-    ehCurta(conteudo.duracaoMin) &&
+    concluidas.length >= ocorrenciasMinimas['APR-001'] &&
+    naFaixa(conteudo.duracaoMin, faixa) &&
     conteudo.duracaoMin <= contexto.checkin.tempo
   ) {
     aplicados.push({

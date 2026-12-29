@@ -69,7 +69,7 @@ describe('lerConfig', () => {
     expect(lida.modificadores.repeticaoOntem).toBe(-15);
     expect(lida.modificadores.fatiaDeDescoberta).toBe(0.15);
     expect(lida.tempo.tolerancia).toBe(10);
-    expect(lida.tempo.penalidadeMaxima).toBe(15);
+    expect(lida.tempo.penalidadeMaxima).toBe(22);
   });
 
   it('nenhum número da config lida sai indefinido ou NaN', () => {
