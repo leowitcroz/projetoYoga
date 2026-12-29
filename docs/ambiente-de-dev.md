@@ -34,6 +34,32 @@ O `.env` do app pode ficar vazio: sem `VITE_API_URL`, o app fala com a API no
 mesmo endereço pelo qual foi aberto, na porta 3100. É isso que faz o celular
 funcionar sem configurar nada.
 
+### Criar conta sem passar pela confirmação de e-mail
+
+No `apps/api/.env` de desenvolvimento, deixe:
+
+```
+EXIGIR_EMAIL_VERIFICADO=0
+```
+
+Com `1` (o valor do `.env.example`, e o que vale em produção), o cadastro cria
+a conta mas **não abre sessão**: a pessoa só entra depois de clicar no link que
+chegou por e-mail (AUTH-02). Em desenvolvimento esse e-mail vai para o Mailpit,
+em http://localhost:8025 — mas o link dentro dele aponta para o `APP_URL`, que
+é `http://localhost:5173`, e **o celular não alcança esse endereço**. Por isso,
+para testar no aparelho, a exigência fica desligada: o cadastro já devolve a
+sessão e cai direto na Home.
+
+Nada de código muda com isso — o app trata os dois casos desde a Fase 2. O
+envio do e-mail continua acontecendo (e aparecendo no Mailpit); o que muda é
+só se a confirmação é exigida para entrar.
+
+> Em produção isto volta a `1`. A conta de equipe criada pelo
+> `criar-conta-de-equipe` já nasce com o e-mail confirmado, então ela entra nos
+> dois modos — foi por isso que a `ana@life.local` sempre funcionou.
+
+Se a API já estiver no ar, reinicie-a: o valor é lido na subida.
+
 ## 3. Migração
 
 ```bash
