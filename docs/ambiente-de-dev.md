@@ -133,12 +133,17 @@ npm run dev:api
 ```
 
 ```bash
-npm run dev:app -- --host
+npm run dev -w @life/app -- --host
 ```
 
 O `--host` **não é opcional para testar no celular**: sem ele o Vite escuta só
 em `localhost` e o aparelho não alcança. A API já escuta em `0.0.0.0` por conta
 própria.
+
+Repare na forma do segundo comando: é `npm run dev -w @life/app`, e **não**
+`npm run dev:app`. O atalho `dev:app` da raiz chama outro `npm` por dentro, e
+esse `npm` do meio engole o `--host` antes que ele chegue ao Vite — o que dá
+`EUNKNOWNCONFIG Unknown cli flag: --host`, e o Vite sobe só em `localhost`.
 
 Confira antes de pegar o celular:
 
